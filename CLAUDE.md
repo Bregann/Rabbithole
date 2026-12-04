@@ -1,18 +1,25 @@
 # Rabbithole — Project Conventions
 
-Rabbithole is a self-hosted music discovery app. It reads each user's listening data from
-ListenBrainz (scrobbled from Navidrome), ranks suggestions with AudioMuse, builds private
-per-user playlists in Navidrome, and lets users explore and request missing albums via Lidarr.
+Rabbithole is a self-hosted music player for a household. One Docker container serves the API and the web app at
+`rabbithole.bregan.me`; the same Expo codebase builds the Android app, and an Electron shell wraps the web app for desktop.
+Everyone signs in with their own **Navidrome** account and plays their own library and playlists. Navidrome stays the
+music server; discovery (Deezer, ListenBrainz, Lidarr, AudioMuse) and podcasts come after v1.
 
-These rules follow the same design ethos as ShutterStream, Orbit and RetroTrack. **Follow them strictly.**
-When in doubt, copy how ShutterStream does it (the newest reference: `Result` instead of exceptions).
-Orbit's `GlobalExceptionHandler` and RetroTrack's try/catch controllers are the old style — do not copy those.
+**`docs/BRIEF.md` is the product plan** (scope, decisions, design, build order). This file is how the code is written.
+
+Rabbithole follows the same architecture as Ben's other projects. **Follow them strictly; when in doubt, copy them:**
+- **ShutterStream**: the newest backend. `Result` instead of exceptions, `ResultExtensions`, Program.cs layout, tests.
+- **Orbit**: Expo app patterns (`orbit.app`), app token auth (`RefreshAppToken`), test infrastructure.
+- **RetroTrack**: Expo app (`retrotrack.app`), Android release pipeline, Electron release, Expo SDK check.
+
+Orbit's and RetroTrack's exception-based controllers (`GlobalExceptionHandler`, try/catch) are the old style. Do not copy those.
 
 Core principles:
 - **Small components.** One responsibility per class/component/file. If a file is doing two jobs, split it.
 - **Everything through DI.** Every service and helper has an interface and is injected. No `new`-ing services, no statics with state.
-- **Split properly.** Controllers, services, DTOs, models, interfaces, enums and exceptions each live in their own folder, one type per file.
+- **Split properly.** Controllers, services, DTOs, models, interfaces, enums each live in their own folder, one type per file.
 - **Tests for every service.** No service ships without an integration test fixture.
+- **Vertical slices.** Build one feature end to end (API → app on web and Android) and get it running before starting the next.
 
 ---
 
@@ -20,93 +27,52 @@ Core principles:
 
 ```
 Rabbithole.sln
-├── Rabbithole.AppHost/          # Aspire orchestration (local dev + publish)
-├── Rabbithole.Core/             # ASP.NET Core API host — thin
+├── Rabbithole.Core/                 # ASP.NET Core API host — thin
 │   ├── Controllers/
 │   ├── Extensions/ResultExtensions.cs
+│   ├── RateLimitPolicies.cs
 │   └── Program.cs
-├── Rabbithole.Domain/           # All business logic
+├── Rabbithole.Domain/               # All business logic
 │   ├── Database/
 │   │   ├── Context/AppDbContext.cs
 │   │   ├── Models/
 │   │   └── Migrations/
-│   ├── DTOs/<Feature>/Requests/ # <Action>Request.cs — what the API accepts
-│   ├── DTOs/<Feature>/Responses/# <Action>Dto.cs — what the API returns (with its …Item types in the same file)
-│   ├── DTOs/<Feature>/          # Internal service types that never cross the API (e.g. LibrarySnapshot)
-│   ├── DTOs/Shared/             # …Item types used by several features
-│   ├── DTOs/ThirdParty/<Service>/ # Upstream shapes (Navidrome, Deezer, ListenBrainz, Lidarr, AudioMuse)
+│   ├── DTOs/<Feature>/Requests/     # <Action>Request.cs — what the API accepts
+│   ├── DTOs/<Feature>/Responses/    # <Action>Dto.cs — what the API returns (with its …Item types in the same file)
+│   ├── DTOs/<Feature>/              # Internal service types that never cross the API (e.g. StreamResult)
+│   ├── DTOs/Shared/                 # …Item types used by several features
+│   ├── DTOs/<Upstream>/             # Upstream API shapes, e.g. DTOs/Navidrome (like ShutterStream's DTOs/Gemini)
 │   ├── Enums/
-│   ├── Exceptions/
+│   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/                 # Our own helpers only: settings, user context, credentials, JWT, library state, seeding, Hangfire
-│   ├── ThirdParty/<Service>/    # <Service>ApiClient.cs — one folder per external API
-│   ├── Interfaces/Api/<Feature>/
-│   ├── Interfaces/Helpers/
-│   ├── Interfaces/ThirdParty/   # I<Service>ApiClient.cs
-│   ├── Results/Result.cs        # Result / Result<T> (copied from ShutterStream)
+│   ├── Helpers/                     # Our helpers AND external API clients (NavidromeClient), HangfireJobSetup, DatabaseSeedHelper
+│   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
+│   ├── Interfaces/Helpers/          # I<Name>Helper.cs / I<Name>Client.cs
+│   ├── Results/Result.cs            # Result / Result<T> (copied from ShutterStream)
 │   └── Services/<Feature>/
 ├── Rabbithole.Tests/
-│   ├── Infrastructure/          # TestContainerSetup, DatabaseIntegrationTestBase, TestDatabaseSeedHelper, MockFactory
-│   ├── Services/<Feature>/      # <Service>IntegrationTests.cs
-│   └── Extensions/              # Plain unit tests
-├── rabbithole.web/              # Vite + React + Mantine SPA (built into Core's wwwroot), in the .sln as rabbithole.web.esproj
-├── Dockerfile                   # Single production image: web build → API publish → one container
+│   ├── Infrastructure/              # TestContainerSetup, DatabaseIntegrationTestBase, TestDatabaseSeedHelper, MockFactory
+│   ├── Services/<Feature>/          # <Service>IntegrationTests.cs
+│   ├── Helpers/                     # Helper and client tests (e.g. NavidromeClientTests with a mocked HttpMessageHandler)
+│   └── Extensions/                  # Plain unit tests
+├── rabbithole.app/                  # Expo app: web + Android
+├── rabbithole.desktop/              # Electron shell around the web app
+├── docs/BRIEF.md
+├── Dockerfile                       # Single production image: web export → API publish → one container
 ├── docker-compose.example.yml
-├── unraid/rabbithole.xml        # Unraid template
+├── unraid/rabbithole.xml
 ├── .editorconfig
 ├── renovate.json
-└── .github/workflows/           # ci.yml, PushToDocker.yml
+└── .github/
+    ├── workflows/                   # ci.yml, PushToDocker.yml, release-android.yml, release-desktop.yml, expo-sdk-check.yml
+    └── scripts/                     # play-next-version-code.mjs, android-release-signing.mjs (from RetroTrack)
 ```
 
-Features (use these names for folders across Domain, Tests and web; never name a feature `System`, it shadows the .NET namespace):
-`Auth`, `Artists`, `Discover` (feed + weekly picks), `Library`, `Playlists`, `Player`, `Requests` (Lidarr),
-`Feedback` (blocklist), `Settings`, `Status` (setup health), `Sync` (weekly playlist job).
-DTOs used by several features (`ArtistSummaryItem`, `TrackItem`, `LibrarySongItem`, `SuggestedTrackItem`) live in `DTOs/Shared`.
+Features (use these names for folders across Domain, Tests and the app; never name a feature `System`, it shadows the .NET namespace):
+- **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
+- **Later:** `Discover`, `Requests` (Lidarr), `Feedback` (blocklist), `Podcasts`.
 
----
-
-## Aspire and the single image
-
-**Rabbithole ships as ONE Docker image.** ASP.NET Core serves both the API (`/api/*`) and the built React SPA (from `wwwroot`).
-This is why the frontend is a static Vite SPA, not Next.js: a Next.js server would need its own Node runtime and a second container.
-
-- `Rabbithole.AppHost` wires everything for local development:
-
-```csharp
-var postgres = builder.AddPostgres("postgres").WithDataVolume();
-var db = postgres.AddDatabase("rabbithole");
-
-var api = builder.AddProject<Projects.Rabbithole_Core>("api")
-    .WithReference(db)
-    .WaitFor(db);
-
-var web = builder.AddViteApp("web", "../rabbithole.web")
-    .WithReference(api)
-    .WaitFor(api);
-
-// At publish time, copy the built SPA into the API container's wwwroot → one image
-api.PublishWithContainerFiles(web, "./wwwroot");
-```
-
-- In dev (`aspire run`), the Vite dev server runs separately with hot reload and proxies `/api` to the API (see Frontend).
-- In production, `Program.cs` serves the SPA. `PublishWithContainerFiles` only copies the files; the API must serve them:
-
-```csharp
-app.UseDefaultFiles();
-app.UseStaticFiles();
-// ... auth, controllers, hangfire ...
-app.MapControllers();
-app.MapFallbackToFile("index.html"); // client-side routes
-```
-
-- Aspire **replaces** the `#if DEBUG` Testcontainers block used in Orbit's `Program.cs`. `Program.cs` gets its connection string from configuration
-  (`builder.Configuration.GetConnectionString("rabbithole")`), which Aspire injects in dev via `WithReference(db)` and the `ConnectionStrings__rabbithole` env var provides in production.
-  No `#if DEBUG` connection-string switching.
-- There is no ServiceDefaults project: Rabbithole is one service, so it isn't worth a shared project.
-  Core maps `/health` itself. Logs go to Serilog/Seq as in the other projects.
-- Because API and SPA share an origin in production, **no CORS policy is needed in production**. Cookies are same-site.
-- Tests still use Testcontainers directly (see Tests), not Aspire.
-- Postgres is external to the image (users point `ConnectionStrings__rabbithole` at their existing Postgres container).
+DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
 
 ---
 
@@ -114,20 +80,61 @@ app.MapFallbackToFile("index.html"); // client-side routes
 
 ### Style
 - .NET latest, `Nullable` and `ImplicitUsings` enabled, `LangVersion latest`.
-- Follow `.editorconfig` (copied from Orbit): 4-space indent, LF, final newline.
-- **Block-scoped namespaces** (`namespace X { ... }`), matching the reference repos. Namespace must match the folder.
-- **Primary constructors** for DI: `public class FooService(AppDbContext context, IBarHelper barHelper) : IFooService`.
+- Follow `.editorconfig` (copied from ShutterStream): 4-space indent, LF, final newline.
+  `dotnet_sort_system_directives_first = false`, so usings sort alphabetically (`Microsoft`, `Rabbithole`, `Serilog`, `System`).
+- **Block-scoped namespaces** (`namespace X { ... }`). Namespace must match the folder.
+- **Primary constructors** for DI: `public class LibraryService(AppDbContext context, INavidromeClient navidromeClient) : ILibraryService`.
 - One public type per file. File name = type name.
+- XML `<summary>` comments on anything whose purpose isn't obvious (ShutterStream style); comments explain *why*.
 - CI runs `dotnet format --verify-no-changes`. Format before committing.
+
+### Program.cs (same shape as ShutterStream's)
+- **Serilog** first: async file sink at `/app/Logs/log.log` (7-day retention), console, Seq at `http://192.168.1.20:5341`,
+  enriched with `Application = "Rabbithole-Api"` (+ `-Test` in Development).
+- Controllers, `AddHttpContextAccessor`, Swagger **in DEBUG only**.
+- Helpers registered as singletons; external clients with `AddHttpClient<IClient, Client>(c => c.Timeout = …)`; services **scoped**,
+  grouped and commented by feature.
+- `AddProblemDetails()` + `app.UseExceptionHandler()`: unhandled exceptions become a generic 500 with no internals exposed.
+- JWT bearer auth. The token comes from the `Authorization` header (Android/desktop) or the access-token cookie (web), read in
+  `JwtBearerEvents.OnMessageReceived`.
+- Rate limiter with named policies in `RateLimitPolicies` (`Login`). Rabbithole sits behind Nginx Proxy Manager, so configure
+  `ForwardedHeaders` (trust the proxy) and partition the login limit by client IP and username.
+- **`#if DEBUG`**: start a Postgres **Testcontainer**, use Hangfire memory storage, `EnsureDeleted` + `EnsureCreated`, then
+  `DatabaseSeedHelper.SeedDatabase(...)` (guarded so it only runs against the test container's connection string).
+- **`#else`**: connection string from the `RabbitholeConnString` env var, Hangfire Postgres storage, `MigrateAsync()` on start.
+- `IEnvironmentalSettingHelper.LoadEnvironmentalSettings()` at startup.
+- Serve the web app: `UseDefaultFiles()`, `UseStaticFiles()`, then auth, `MapControllers()`, Hangfire dashboard,
+  `MapFallbackToFile("index.html")`.
+- **No CORS policy in production.** The web app is same-origin, and the Android/desktop apps aren't browser origins.
+  The only CORS policy is `#if DEBUG`, for the Expo dev server (`http://localhost:8081`, with credentials).
+- Hangfire dashboard at `/hangfire` behind basic auth (credentials from `EnvironmentalSettingHelper`); recurring jobs set up in
+  `HangfireJobSetup.SetupRecurringJobs()` outside DEBUG.
+
+### Configuration
+- Env vars (Unraid template / compose) are only the bootstrap values, as in ShutterStream: `RabbitholeConnString` (needed to reach the
+  database at all), `JwtKey`, `JwtValidIssuer`, `JwtValidAudience`.
+- **Every other setting lives in the `EnvironmentalSettings` table**, keyed by `EnvironmentalSettingEnum`, via `IEnvironmentalSettingHelper`
+  (singleton, loaded at startup). That includes `NavidromeUrl`. Production rows are added to the table by hand; never add a new env var
+  or `launchSettings.json` entry for an app setting.
+- In DEBUG, the env vars above come from `Properties/launchSettings.json`, and `DatabaseSeedHelper` seeds the settings table
+  (`NavidromeUrl` from the `NAVIDROME_URL` shell variable, as ShutterStream seeds `GEMINI_API_KEY`).
+- **Fake Navidrome in DEBUG.** A real Navidrome is the normal dev setup. If the `NavidromeUrl` setting is empty in a DEBUG build, a DEBUG-only
+  `INavidromeClient` factory in `Program.cs` hands out `FakeNavidromeClient` (`Domain/Helpers`) instead, so the app runs with no server
+  (settings load after the container is built, so this has to be decided when the client is resolved, not when it's registered). It accepts any
+  username and password, serves a small fixed library (artists, albums, songs and playlists, with generated cover art and short
+  generated audio clips so streaming and seeking work), and keeps playlist edits, stars and the play queue in memory. It logs a
+  `[Navidrome] Using the fake library` warning at startup. It never exists outside DEBUG, so production still fails fast
+  without a URL.
 
 ### Controllers (`Rabbithole.Core/Controllers`)
 - Thin. One service call per action. **No business logic, no try/catch, no DbContext.**
-- Return `ActionResult<T>` / `ActionResult`. A service that can fail returns a `Result`, and the action returns
-  `result.ToActionResult()`. A service that can't fail returns the DTO, and the action returns `Ok(dto)`.
+- A service that can fail returns a `Result` and the action returns `result.ToActionResult()`. A service that can't fail returns
+  the DTO and the action returns `Ok(dto)`.
 - `[Route("api/[controller]/[action]")]`, `[ApiController]`, `[Authorize]` on the class (opt out with `[AllowAnonymous]` per action).
 - Inject `I<Feature>Service` via primary constructor.
-- GET returns the response DTO directly. Mutations return `IActionResult` (`Ok()` / `Ok(id)`).
 - Query params via `[FromQuery]`, bodies via `[FromBody] <Name>Request`.
+- Binary endpoints (stream, cover art) follow ShutterStream's `PhotoImageResult`: the service returns a `Result<…Result>` (an internal
+  DTO with the stream, content type and length/range) and the controller returns `File(...)` / the proxied response.
 
 ```csharp
 namespace Rabbithole.Core.Controllers
@@ -135,19 +142,19 @@ namespace Rabbithole.Core.Controllers
     [Route("api/[controller]/[action]")]
     [ApiController]
     [Authorize]
-    public class FeedbackController(IFeedbackService feedbackService) : ControllerBase
+    public class PlaylistsController(IPlaylistsService playlistsService) : ControllerBase
     {
-        [HttpPost]
-        public async Task<ActionResult<int>> BlockArtist([FromBody] BlockArtistRequest request)
+        [HttpGet]
+        public async Task<ActionResult<GetPlaylistDto>> GetPlaylist([FromQuery] string playlistId)
         {
-            var result = await feedbackService.BlockArtist(request);
+            var result = await playlistsService.GetPlaylist(playlistId);
             return result.ToActionResult();
         }
 
-        [HttpDelete]
-        public async Task<ActionResult> UnblockArtist([FromQuery] int blockedArtistId)
+        [HttpPost]
+        public async Task<ActionResult> RenamePlaylist([FromBody] RenamePlaylistRequest request)
         {
-            var result = await feedbackService.UnblockArtist(blockedArtistId);
+            var result = await playlistsService.RenamePlaylist(request);
             return result.ToActionResult();
         }
     }
@@ -156,134 +163,133 @@ namespace Rabbithole.Core.Controllers
 
 ### Errors: `Result`, not exceptions
 - Expected, user-facing failures are part of the method signature: services return `Result` or `Result<T>`
-  (`Domain/Results/Result.cs`, same as ShutterStream).
+  (`Domain/Results/Result.cs`, copied from ShutterStream).
   - `Result.Fail(...)` → 400, `Result.NotFoundFail(...)` → 404, `Result.ConflictFail(...)` → 409, `Result.UnauthorizedFail(...)` → 401.
   - Generic forms: `Result.Ok(value)`, `Result.Fail<T>(...)`, etc. Check `Success` before reading `Value`.
   - `Error` must always be safe to show the user.
-- `Core/Extensions/ResultExtensions.cs` maps a failed result to ProblemDetails with the right status code
-  (`ToActionResult()` / `ToErrorResponse()`). To add a new failure kind, add it to `ResultErrorType` and map it there.
-- **There is no `GlobalExceptionHandler`.** Genuinely exceptional situations still throw and become a generic 500
-  via `AddProblemDetails()` + `UseExceptionHandler()`: an upstream that's unreachable (`ExternalServiceException`),
-  missing config, broken invariants, database failures.
-- API clients return `null` (or `false`) for "not found" upstream and let the service decide which `Result` that is.
+- `Core/Extensions/ResultExtensions.cs` (copied from ShutterStream) maps a failed result to ProblemDetails with the right status
+  (`ToActionResult()` / `ToErrorResponse()`). To add a failure kind, add it to `ResultErrorType` and map it there.
+- **There is no `GlobalExceptionHandler`.** Genuinely exceptional situations still throw and become a 500: an upstream that's
+  unreachable or returns garbage (`ExternalServiceException`), missing config, broken invariants, database failures.
+- External clients return `null` (or `false`) for "not found" upstream and let the service decide which `Result` that is.
   Clients never return `Result`.
 
 ### Services (`Domain/Services/<Feature>`)
-- Every service implements an interface in `Domain/Interfaces/Api/<Feature>/I<Name>Service.cs`.
-- Registered **scoped** in `Program.cs`, grouped and commented by feature.
+- Every service implements `Domain/Interfaces/Api/<Feature>/I<Name>Service.cs`.
 - Get the current user through `IUserContextHelper` (claims), never by passing HttpContext around.
-- Keep services focused. If a service needs more than ~5 dependencies or grows past a few hundred lines, split it
-  (e.g. `DiscoverFeedService`, `DiscoverRankingService`, `DiscoverMatchingService`).
+- Keep services focused. More than ~5 dependencies or a few hundred lines → split (e.g. `LibraryBrowseService`, `LibrarySearchService`).
 - Return DTOs, never EF models.
 
-### Third-party APIs (`Domain/ThirdParty/<Service>` + `Interfaces/ThirdParty` + `DTOs/ThirdParty/<Service>`)
-Every external system sits behind its own interface so it can be mocked:
+### External APIs (`Domain/Helpers` + `Interfaces/Helpers` + `DTOs/<Upstream>`)
+Same as ShutterStream (`GeminiCaptionHelper`, `ProjectMonitorClient`) and RetroTrack (`RetroAchievementsHelper`): the client
+lives in `Helpers/`, its interface in `Interfaces/Helpers/`, its request/response shapes in `DTOs/<Upstream>/`.
 
-| Interface | Talks to | Registered with |
+| Interface | Talks to | When |
 |---|---|---|
-| `INavidromeApiClient` | Navidrome Subsonic API (auth check, search, playlists) | `AddHttpClient` |
-| `IListenBrainzApiClient` | ListenBrainz recommendations / playlists | `AddHttpClient` |
-| `ILidarrApiClient` | Lidarr artist/album lookup + add | `AddHttpClient` |
-| `IAudioMuseApiClient` | AudioMuse similarity | `AddHttpClient` |
-| `IDeezerApiClient` | Artist search, related artists, top tracks, albums, 30-second previews (no key) | `AddHttpClient` |
+| `INavidromeClient` | Navidrome Subsonic API: ping, browse, search, playlists, stream, cover art, scrobble, star, play queue | v1 |
+| `IDeezerClient` | Artist search, related artists, top tracks, previews (no key) | later |
+| `IListenBrainzClient` | Stats, Weekly Exploration | later |
+| `ILidarrClient` | Artist/album lookup + add | later |
+| `IAudioMuseClient` | Sonic similarity | later |
 
-- Clients only translate HTTP ↔ `DTOs/ThirdParty/<Service>` types. No business rules in clients.
-- Use `HttpClient` typed clients with explicit timeouts.
-- Upstream failures (unreachable, unexpected response) throw `ExternalServiceException`. "Not found" returns `null`.
+- Clients only translate HTTP ↔ `DTOs/<Upstream>` types. No business rules in clients.
+- Typed `HttpClient` with an explicit timeout.
+- Upstream unreachable / unexpected response → throw `ExternalServiceException`. "Not found" → `null`.
+- Subsonic reports errors as HTTP 200 with `status: "failed"` (40 = wrong credentials, 70 = not found); binary endpoints report
+  errors as a JSON/XML body. Handle both in `NavidromeClient`.
+- Compare names across services only through `NormaliseArtistName()` / `NormaliseTitle()` (`Extensions/StringNormalisationExtensions`).
 
-### Helpers
-- `IUserContextHelper` — current user id / username from claims.
-- `IEnvironmentalSettingHelper` — singleton, settings stored in the `EnvironmentalSettings` table, keyed by `EnvironmentalSettingEnum`
-  (service URLs, API keys, schedule, weekly request cap). Loaded at startup.
-- `ICredentialProtector` — wraps ASP.NET Data Protection to encrypt stored Navidrome credentials. Never store them in plain text.
-  Keys persist in Postgres (`DataProtectionKeys`), so encrypted passwords survive container rebuilds.
-- `ICurrentUserHelper` — the signed-in user's id, decrypted Navidrome credentials and `LibrarySnapshot`, in one scoped helper.
-  Use it instead of injecting `IUserContextHelper` + `INavidromeCredentialHelper` + `ILibraryStateHelper` separately.
-- `ILibraryStateHelper` / `LibrarySnapshot` — labels any artist name as `InLibrary`, `InLidarr` or `New`, and knows the user's
-  blocked artists. Build one snapshot per request; never call Navidrome/Lidarr per artist.
-- Names are compared across services with `NormaliseArtistName()` / `NormaliseTitle()` (`Extensions/StringNormalisationExtensions`). Never compare raw names.
+### Helpers (our own)
+- `IUserContextHelper`: current user id / username from claims.
+- `IEnvironmentalSettingHelper`: singleton settings from the `EnvironmentalSettings` table.
+- `ICredentialProtector`: wraps ASP.NET Data Protection to encrypt the stored Navidrome password (Subsonic token auth needs
+  `md5(password + salt)`, so it must be reversible). Keys persist in Postgres (`DataProtectionKeys`) so they survive rebuilds.
+  Never store credentials in plain text.
+- `ICurrentUserHelper`: the signed-in user's id and decrypted Navidrome credentials in one scoped helper.
 
 ### Database (`Domain/Database`)
 - EF Core + Npgsql + **lazy-loading proxies**. Navigation properties are `virtual`.
-- Models use data annotations like the reference repos: `[Key, DatabaseGenerated(...)]`, `[Required]`, `required` properties,
-  `[ForeignKey("...")]`, `[DeleteBehavior(...)]`.
-- Queries project straight into DTOs with `.Select(...)` and `ToArrayAsync()`.
+- Models use data annotations: `[Key, DatabaseGenerated(...)]`, `[Required]`, `required` properties, `[ForeignKey("...")]`, `[DeleteBehavior(...)]`.
+- Queries project straight into DTOs with `.Select(...)`.
 - Updates and deletes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`; check the affected row count and return `Result.NotFoundFail(...)` when it's 0.
-- Store all times as UTC (`DateTime.SpecifyKind(..., DateTimeKind.Utc)`).
-- Migrations live in `Database/Migrations`. Never edit an applied migration.
+- Store all times as UTC.
+- Migrations live in `Database/Migrations`. **Ben creates them with `dotnet ef`; never hand-write or edit a migration.**
+- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings. Library data, playlists,
+  stars and the play queue stay in Navidrome.
 
-### DTOs (`Domain/DTOs/<Feature>`) — same as ShutterStream
-- What the API accepts: `DTOs/<Feature>/Requests/<Action>Request.cs`, namespace `…DTOs.<Feature>.Requests`.
-- What the API returns: `DTOs/<Feature>/Responses/<Action>Dto.cs` (e.g. `GetArtistDto`, `CreateRequestDto`), namespace `…DTOs.<Feature>.Responses`.
-- `…Item` types that belong to one response live **in that response's file** (e.g. `AlbumItem` inside `GetArtistDto.cs`).
+### DTOs (`Domain/DTOs/<Feature>`)
+- Requests: `DTOs/<Feature>/Requests/<Action>Request.cs`, namespace `…DTOs.<Feature>.Requests`.
+- Responses: `DTOs/<Feature>/Responses/<Action>Dto.cs` (e.g. `GetAlbumDto`), namespace `…DTOs.<Feature>.Responses`.
+- `…Item` types that belong to one response live **in that response's file** (e.g. `AlbumSongItem` inside `GetAlbumDto.cs`).
   `…Item` types used across features live in `DTOs/Shared/`, one per file.
-- Internal types that never cross the API (`LoginResult`, `LibrarySnapshot`, `SeedArtistsResult`) sit directly in `DTOs/<Feature>/`.
-- Third-party shapes live in `DTOs/ThirdParty/<Service>/` and may group one service's types in a file. Their properties are
-  nullable/defaulted, never `required`, because upstream data can't be trusted.
+- Internal types that never cross the API sit directly in `DTOs/<Feature>/`.
+- Upstream shapes in `DTOs/<Upstream>/` may group one service's types in a file; their properties are nullable/defaulted, never `required`.
 - Use `required` properties; arrays default to `[]`. Return arrays, not `List<T>`.
-- The `Requests` feature ends up with `DTOs/Requests/Requests/`; that's expected, keep the rule consistent.
+
+### Auth (same as Orbit)
+- Sign in with the **Navidrome** username/password: `AuthService` validates via Subsonic `ping`, then creates/updates the local `User`
+  and stores the encrypted password. No separate registration.
+- JWT access token + refresh token (rotated on every refresh, stored in `UserRefreshTokens` as in ShutterStream).
+- **Web:** access token and HttpOnly refresh token in cookies; refresh on 401 via `RefreshToken`.
+- **Android/desktop:** tokens returned in `LoginUserResponse`, kept in `expo-secure-store`, sent as `Authorization: Bearer`;
+  refresh via `RefreshAppToken` with the refresh token in the body.
+- Login is rate limited (`RateLimitPolicies.Login`).
 
 ### Scheduled jobs
-- Hangfire with Postgres storage; dashboard at `/hangfire` behind basic auth (credentials from `EnvironmentalSettingHelper`).
-- All recurring jobs are registered in `Helpers/HangfireJobSetup.RegisterJobs()` and point at **interfaces**:
-  `RecurringJob.AddOrUpdate<IWeeklyDiscoverySyncService>("WeeklyDiscoverySync", s => s.RunForAllUsers(), "0 3 * * 1");`
-- Job services fan out per user and must be idempotent (re-running a week must not duplicate playlists or requests).
-
-### Auth
-- Users sign in with their **Navidrome** username/password. `AuthService` validates via `INavidromeApiClient` (Subsonic `ping`),
-  then creates/updates the local `User` row. There is no separate registration.
-- JWT access token in a cookie + HttpOnly refresh token cookie, refreshed on 401 — same as Orbit.
+- Hangfire (Postgres storage in production, memory in DEBUG). Recurring jobs registered in `HangfireJobSetup.SetupRecurringJobs()` against
+  **interfaces**. Job services fan out per user and must be idempotent.
 
 ### Logging
-- Serilog: async file sink at `/app/Logs/log.log` (7-day retention), console, and Seq.
-- Log with structured templates: `Log.Information("[Sync] Built playlist for {Username} with {Count} tracks", username, count);`
-- Prefix with `[Area]` like the reference repos.
+- Structured templates with an `[Area]` prefix: `Log.Information("[Player] Scrobbled {SongId} for {Username}", songId, username);`
 
 ---
 
 ## Tests (`Rabbithole.Tests`)
 
+Same as ShutterStream and Orbit:
 - **NUnit + Moq + Testcontainers (PostgreSQL).** `Using Include="NUnit.Framework"` in the csproj.
 - `TestContainerSetup` (`[SetUpFixture]`) starts one Postgres container for the whole run.
 - `DatabaseIntegrationTestBase` gives every test a **fresh migrated database** (`EnsureDeletedAsync` + `MigrateAsync`) and exposes
-  `DbContext`, `CustomSetUp()` and `CustomTearDown()`.
-- `TestDatabaseSeedHelper` has small, focused seed methods (`SeedTestUser`, `SeedTestBlockedArtists`, ...). Seed the minimum.
-- `MockFactory` creates mocks for external dependencies only (`CreateNavidromeApiClient()`, `CreateListenBrainzApiClient()`,
-  `CreateLidarrApiClient()`, `CreateAudioMuseApiClient()`, `CreateUserContextHelper()`, ...).
+  `DbContext`, `CustomSetUp()` and `CustomTearDown()`. Disposables are released in the `[TearDown]` method (NUnit analyzer).
+- `TestDatabaseSeedHelper` has small, focused seed methods (`SeedTestUser`, ...). Seed the minimum.
+- `MockFactory` creates mocks for external dependencies only (`CreateNavidromeClient()`, `CreateUserContextHelper()`,
+  `CreateBackgroundJobClient()`, ...).
 - **Never mock the database or `DbSet`s.**
-- One `<Service>IntegrationTests` fixture per service, under `Services/<Feature>/`.
-- Test names: `Method_Scenario_ExpectedResult` (e.g. `BlockArtist_WhenAlreadyBlocked_ShouldReturnConflict`).
+- One `<Service>IntegrationTests` fixture per service under `Services/<Feature>/`; client tests under `Helpers/` with a mocked `HttpMessageHandler`.
+- Test names: `Method_Scenario_ExpectedResult` (e.g. `RenamePlaylist_WhenPlaylistMissing_ShouldReturnNotFound`).
 - Arrange / Act / Assert comments; NUnit constraint syntax (`Assert.That(x, Is.EqualTo(y))`).
-- Every service method gets a happy-path test **and** its failure cases: assert `result.Success`, `result.ErrorType`
-  and `result.Error` for each `Result` failure, and `Assert.ThrowsAsync` only for genuinely exceptional paths.
-- Pure logic (ranking maths, matching, extensions) gets plain unit tests without the database.
+- Every service method gets a happy-path test **and** its failure cases: assert `result.Success`, `result.ErrorType` and
+  `result.Error` for each `Result` failure, and `Assert.ThrowsAsync` only for genuinely exceptional paths.
 
 ```csharp
-namespace Rabbithole.Tests.Services.Feedback
+namespace Rabbithole.Tests.Services.Playlists
 {
     [TestFixture]
-    public class FeedbackServiceIntegrationTests : DatabaseIntegrationTestBase
+    public class PlaylistsServiceIntegrationTests : DatabaseIntegrationTestBase
     {
-        private FeedbackService _feedbackService = null!;
+        private PlaylistsService _playlistsService = null!;
+        private Mock<INavidromeClient> _navidromeClient = null!;
 
         protected override async Task CustomSetUp()
         {
             await TestDatabaseSeedHelper.SeedTestUser(DbContext);
-            _feedbackService = new FeedbackService(DbContext, MockFactory.CreateUserContextHelper().Object, new MemoryCache(new MemoryCacheOptions()));
+            _navidromeClient = MockFactory.CreateNavidromeClient();
+            _playlistsService = new PlaylistsService(_navidromeClient.Object, MockFactory.CreateCurrentUserHelper().Object);
         }
 
         [Test]
-        public async Task BlockArtist_WithNewArtist_ShouldPersistToDatabase()
+        public async Task GetPlaylist_WhenPlaylistMissing_ShouldReturnNotFound()
         {
             // Arrange
-            var request = new BlockArtistRequest { ArtistMbid = "a74b1b7f-71a5-4011-9441-d0b5e4122711" };
+            _navidromeClient.Setup(x => x.GetPlaylist(It.IsAny<NavidromeCredentials>(), "missing")).ReturnsAsync((NavidromePlaylist?)null);
 
             // Act
-            var result = await _feedbackService.BlockArtist(request);
+            var result = await _playlistsService.GetPlaylist("missing");
 
             // Assert
-            Assert.That(result.Success, Is.True);
-            Assert.That(await DbContext.BlockedArtists.CountAsync(), Is.EqualTo(1));
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
+            Assert.That(result.Error, Is.EqualTo("Playlist not found"));
         }
     }
 }
@@ -291,82 +297,119 @@ namespace Rabbithole.Tests.Services.Feedback
 
 ---
 
-## Frontend (`rabbithole.web`)
+## App (`rabbithole.app`)
 
-Vite + React + TypeScript SPA with React Router, Mantine, `@tabler/icons-react`, TanStack Query and dayjs.
-The structure and habits follow `orbit.web`, adapted for a SPA (no server components or SSR prefetch).
+One **Expo** (Expo Router, TypeScript) codebase builds the **web** app (served from the API's `wwwroot`) and the **Android** app.
+Structure and habits follow `orbit.app` and `retrotrack.app`.
 
 ```
-rabbithole.web/
-├── index.html
-├── vite.config.ts                 # dev proxy: /api → API URL injected by Aspire
-├── src/
-│   ├── main.tsx                   # mounts <Providers><App/></Providers>
-│   ├── App.tsx                    # route table only
-│   ├── providers.tsx              # MantineProvider, QueryClientProvider, Notifications, AuthProvider
-│   ├── theme.ts                   # Mantine theme (dark, violet)
-│   ├── components/pages/<X>Component.tsx   # one per route: orchestrates data + layout
-│   ├── components/<feature>/      # small feature components
-│   ├── components/common/         # shared bits (DeleteConfirmationModal, EmptyState, ...)
-│   ├── components/navigation/     # Navigation, ClientLayout, ProtectedRoute
-│   ├── context/authContext.tsx
-│   ├── helpers/apiClient.ts
-│   ├── helpers/QueryKeys.ts
-│   ├── helpers/mutations/useMutationPost|Put|Patch|Delete.ts
-│   ├── helpers/notificationHelper.ts
-│   ├── helpers/<feature>Helper.ts # pure formatting/label functions
-│   ├── interfaces/api/<feature>/  # mirrors the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its …Item interfaces)
-│   └── css/<name>.module.css
+rabbithole.app/
+├── app/                             # Expo Router routes
+│   ├── _layout.tsx                  # providers: QueryClient, Auth, Theme, Player
+│   ├── (auth)/login.tsx
+│   ├── (tabs)/_layout.tsx           # web/desktop: icon rail + queue panel + player bar; Android: bottom tabs + mini player
+│   ├── (tabs)/index.tsx | search.tsx | library.tsx
+│   └── (stack)/album/[id].tsx | artist/[id].tsx | playlist/[id].tsx | now-playing.tsx | settings.tsx
+├── components/<feature>/            # small, render-only feature components
+├── components/common/               # Button, IconButton, Cover, TrackRow, Chip, SectionHeader, EmptyState, ...
+├── components/player/               # PlayerBar, MiniPlayer, QueuePanel, SeekBar
+├── constants/theme.ts               # themes (Dark, Light, Midnight, OLED, Slate), accents, Theme type
+├── context/                         # authContext.tsx, themeContext.tsx, playerContext.tsx
+├── helpers/apiClient.ts             # axios clients, 401 → refresh → retry once (Orbit's)
+├── helpers/QueryKeys.ts
+├── helpers/keychainHelper.ts        # expo-secure-store (native); no-op on web (cookies)
+├── helpers/mutations/               # useMutationPost | Put | Patch | Delete
+├── helpers/<feature>Helper.ts       # pure formatting/label functions
+├── hooks/                           # useResponsive, useThemedStyles, cross-page actions
+├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its …Item interfaces)
+├── player/                          # usePlayer() + player.native.ts (react-native-track-player) / player.web.ts (<audio> + Media Session)
+├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
+└── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
 
 ### Rules
-- **`App.tsx` is only the route table.** Each route points to a `components/pages/<X>Component`. Protected routes are wrapped in `ProtectedRoute`.
-- **Page components orchestrate; feature components render.** Queries and mutations live in the page component
-  (or a dedicated `use<Thing>` hook in `hooks/`). Feature components get typed props and callbacks and don't fetch.
-- **Small components.** A card, a modal, a toolbar, a filter bar = separate files. Modals are their own components
-  (`RequestAlbumModal`, `BlockArtistModal`).
+- **Routes orchestrate; components render.** Queries and mutations live in the route file (or a `use<Thing>` hook in `hooks/`).
+  Feature components get typed props and callbacks and never fetch.
+- **Small components.** A card, a row, a modal, a toolbar = separate files. Modals are their own components.
 - Props interface named `<Component>Props`, declared above the component; default export the component.
-- Unused callback params are prefixed with `_` (`onRequest: (_albumId: string) => void`).
-- All API calls go through `apiClient` (`doQueryGet`, `doPost`, ...) using **relative URLs** (`/api/discover/GetFeed`).
-  Same origin in production; the Vite proxy handles dev. Keep Orbit's 401 → `RefreshToken` → retry-once behaviour.
-- Queries use the `QueryKeys` enum. Mutations use the `useMutation*` hooks with `invalidateQuery` and `notificationHelper`
-  success/error notifications.
-- Types in `interfaces/api/<feature>/` match the C# DTOs exactly (camelCase): one file per C# file, same name,
-  with the `…Item` interfaces in the same file as their `…Dto` (like ShutterStream's web app).
-- Pure helpers (labels, colours, formatting) live in `helpers/`, not inside components.
-- ESLint rules copied from orbit.web: single quotes, no semicolons, no trailing spaces. CI runs `npm run lint`, `npx tsc --noEmit`, `npm run build`.
+- Unused callback params are prefixed with `_` (`onPlay: (_songId: string) => void`).
+- All API calls go through `apiClient` (axios). Web uses relative URLs (same origin); native uses the server URL from settings
+  (default from `app.json` `extra.ApiUrl` = `https://rabbithole.bregan.me`; a local IP under `__DEV__`, like Orbit).
+  One in-flight refresh shared by concurrent 401s; force logout when refresh fails; "Can't reach Rabbithole" on 502/503/504 and on timeout.
+- Queries use the `QueryKeys` enum. Mutations use the `useMutation*` hooks with query invalidation and success/error notifications.
+- Types in `interfaces/api/<feature>/` match the C# DTOs exactly (camelCase): one file per C# file, same name.
+- Pure helpers (labels, durations, formatting) live in `helpers/`, not in components.
+- **Platform differences** live in `.native.ts` / `.web.ts` files behind one hook or interface. Screens never branch on `Platform.OS`.
+- **Layout by width, not platform:** `useResponsive` picks the desktop layout (rail, queue panel, player bar) or the phone layout
+  (tabs, mini player, full-screen player).
+- `react-native-track-player` needs a development build; Expo Go won't play audio in the background.
+- Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
+  Write single quotes, no semicolons. No `setState` inside `useEffect` to sync from props: seed state from props and remount with a `key`.
 
-### Shared state and hooks
-- `context/authContext.tsx` — current user (from `GetCurrentUser`), `login`, `logout`. Auth cookies are HttpOnly; the SPA never reads tokens.
-- `context/playerContext.tsx` — the single app-wide `<audio>`: `playPreview(track)` (fresh Deezer URL every time) and `playSong(song)` (proxied Navidrome stream).
-- `hooks/` — cross-page actions: `useRequestActions` (album/track requests), `useBlockArtist`, `useOwnPlaylists`.
-- Modals that search (e.g. `AddSongsModal`) may own their query, like Orbit's modals; everything else gets data via props.
+### Styling and themes
+- Plain React Native `StyleSheet`, **no UI kit**.
+- `styles/<feature>Styles.ts` exports a factory: `export const makeLibraryStyles = (theme: Theme) => StyleSheet.create({ ... })`.
+  Components call `const styles = useThemedStyles(makeLibraryStyles)`, which memoises per theme.
+- **No hex colours outside `constants/theme.ts`.** Themes: Dark (default), Light, Midnight, OLED, Slate. The accent is chosen
+  separately (Red default, Orange, Pink, Teal, Blue, Green). Options: follow system light/dark; Android wallpaper colours.
+- Type: Bricolage Grotesque (headings), Inter (body), JetBrains Mono (labels, times, cache status), loaded with `expo-font`.
+- The design canvas linked from `docs/BRIEF.md` is the reference for layout and look.
+
+### Shared state
+- `context/authContext.tsx`: current user, `login`, `logout`. Web auth cookies are HttpOnly; the app never reads them.
+- `context/themeContext.tsx`: current theme + accent, persisted per device.
+- `context/playerContext.tsx`: queue, current song, position, and `usePlayer()` actions (play, pause, seek, next, previous,
+  add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; never touches `<audio>` or track player directly elsewhere.
 
 ---
 
-## Docker & CI
+## Desktop (`rabbithole.desktop`)
+
+- Thin Electron shell (main process + preload), **not** electron-react-boilerplate: the UI is the web app.
+- `contextIsolation: true`, `nodeIntegration: false`; the preload exposes only what's needed via `contextBridge` (media keys now,
+  desktop cache later).
+- First run asks for the server URL (default `https://rabbithole.bregan.me`).
+- electron-builder (Windows NSIS), published to GitHub Releases, auto-updated with `electron-updater`.
+
+---
+
+## Docker, CI and releases
 
 - **One image: `rabbithole`.** The root `Dockerfile` is multi-stage:
-  1. `node` stage: `npm ci && npm run build` in `rabbithole.web` → `dist/`
+  1. `node` stage: `npm ci && npx expo export -p web` in `rabbithole.app` → `dist/`
   2. `dotnet/sdk` stage: restore, then `dotnet publish Rabbithole.Core`
   3. `dotnet/aspnet` final stage: copy the publish output, copy `dist/` into `wwwroot/`, run as `$APP_UID`, expose 8080, volume `/app/Logs`.
-- The root Dockerfile and the AppHost's `PublishWithContainerFiles` must produce the same shape (SPA in `wwwroot`). If one changes, change the other.
-- Ship one Unraid template (port 8080, `ConnectionStrings__rabbithole`, `JwtKey`, logs path) and a `docker-compose.yml` example with Postgres.
-- `ci.yml` runs on PRs and pushes to main:
-  - **api:** `dotnet restore` → `dotnet format --verify-no-changes` → `dotnet build -c Release` → `dotnet test` (Testcontainers uses the runner's Docker).
-    The solution includes `rabbithole.web.esproj`, but building it doesn't run npm or build the SPA (`ShouldRunNpmInstall`/`ShouldRunBuildScript` are false).
-  - **web:** `npm ci` → `npm run lint` → `npx tsc --noEmit` → `npm run build`.
-  - **image:** `docker build .`, to prove the single image still builds.
-- `PushToDocker.yml` builds and pushes the single image on main.
-- Renovate keeps dependencies current; it only auto-merges once CI passes.
+- Postgres is external. Ship an Unraid template (port 8080, `RabbitholeConnString`, `JwtKey`, `JwtValidIssuer`, `JwtValidAudience`,
+  logs path) and a `docker-compose.example.yml` with Postgres.
+- Nginx Proxy Manager in front: SSL, `proxy_buffering off;` (Range requests for seeking), websockets on.
+- **`ci.yml`** (PRs and pushes to main):
+  - **api:** `dotnet restore` → `dotnet format --verify-no-changes` → `dotnet build -c Release` → `dotnet test`.
+  - **app:** `npm ci` → `npx expo lint -- --max-warnings 0` → `npx tsc --noEmit` → `npx expo export -p web` → advisory `npx expo install --check`.
+  - **desktop:** `npm ci` → lint.
+  - **image:** `docker build .`
+- **`PushToDocker.yml`**: build and push the image to `192.168.1.100:5000/rabbithole:latest` on main via the self-hosted runner.
+- **`release-android.yml`**: copied from RetroTrack. Manual run with a Play track (internal/alpha/beta) on the self-hosted Windows runner;
+  `versionCode` from Google Play, `expo prebuild`, upload-keystore signing, `bundleRelease`, upload to Play. Promote to production by hand.
+  Package `com.bregan.rabbithole.app`.
+- **`release-desktop.yml`**: on a `desktop-v*` tag, build and publish to GitHub Releases with electron-builder.
+- **`expo-sdk-check.yml`**: weekly issue when the Expo SDK or its packages fall behind. Renovate leaves Expo packages alone and
+  only auto-merges once CI passes.
 
 ---
+
+## Working agreement
+
+- **Ben makes the commits.** Don't commit or push unless he asks. Commits are authored as
+  `Benjamin Regan <35966588+Bregann@users.noreply.github.com>`.
+- Don't hand-write EF migrations; Ben creates them with `dotnet ef`.
+- Build in vertical slices and get each one running (web and Android) before the next.
 
 ## Definition of done (every change)
 
 1. Code sits in the right project and folder, one type per file.
-2. New services and clients have an interface and are registered in `Program.cs`.
+2. New services and helpers have an interface and are registered in `Program.cs`.
 3. New service methods have integration tests covering success and failure paths.
-4. New web data has a DTO interface, a `QueryKeys` entry and uses the shared fetch and mutation helpers.
+4. New app data has an interface in `interfaces/api`, a `QueryKeys` entry, and uses `apiClient` and the mutation hooks.
 5. Expected failures are `Result`s, not exceptions.
-6. `dotnet format`, `dotnet test`, `npm run lint` and `npx tsc -b` all pass.
+6. No colours outside `constants/theme.ts`; platform differences only in `.native.ts` / `.web.ts` files.
+7. `dotnet format`, `dotnet test`, `npx expo lint`, `npx tsc --noEmit` and `npx expo export -p web` all pass.

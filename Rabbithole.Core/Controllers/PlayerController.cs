@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Rabbithole.Core.ActionResults;
 using Rabbithole.Core.Extensions;
+using Rabbithole.Domain.DTOs.Player.Requests;
 using Rabbithole.Domain.DTOs.Player.Responses;
+using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Api.Player;
 
 namespace Rabbithole.Core.Controllers
@@ -9,13 +12,12 @@ namespace Rabbithole.Core.Controllers
     [Route("api/[controller]/[action]")]
     [ApiController]
     [Authorize]
-    public class PlayerController(IPlayerService playerService) : ControllerBase
+    public class PlayerController(IPlayerStreamService playerStreamService, IPlayerScrobbleService playerScrobbleService, IPlayQueueService playQueueService) : ControllerBase
     {
-        // Proxies Navidrome's stream, passing Range through so seeking works in the browser
         [HttpGet]
-        public async Task<ActionResult> Stream([FromQuery] string songId)
+        public async Task<IActionResult> Stream([FromQuery] string songId, [FromQuery] StreamQuality quality = StreamQuality.Original)
         {
-            var result = await playerService.Stream(songId, Request.Headers.Range.ToString());
+            var result = await playerStreamService.Stream(songId, quality, Request.Headers.Range.FirstOrDefault());
 
             if (!result.Success)
             {
@@ -23,41 +25,40 @@ namespace Rabbithole.Core.Controllers
             }
 
             var stream = result.Value;
-
-            await using (stream.Content)
+            return new ProxiedStreamResult(stream.Content, stream.ContentType)
             {
-                Response.StatusCode = stream.StatusCode;
-                Response.ContentType = stream.ContentType;
-                Response.ContentLength = stream.ContentLength;
+                ContentLength = stream.ContentLength,
+                ContentRange = stream.ContentRange,
+                IsPartial = stream.IsPartial,
+                AcceptsRanges = stream.AcceptsRanges,
+                CacheControl = "private, max-age=86400"
+            };
+        }
 
-                if (stream.ContentRange != null)
-                {
-                    Response.Headers.ContentRange = stream.ContentRange;
-                }
+        [HttpPost]
+        public async Task<ActionResult> Scrobble([FromBody] ScrobbleRequest request)
+        {
+            var result = await playerScrobbleService.Scrobble(request);
+            return result.ToActionResult();
+        }
 
-                Response.Headers.AcceptRanges = stream.AcceptRanges ?? "bytes";
-
-                await stream.Content.CopyToAsync(Response.Body, HttpContext.RequestAborted);
-            }
-
-            return new EmptyResult();
+        [HttpPost]
+        public async Task<ActionResult> RecordPlaylistPlay([FromBody] RecordPlaylistPlayRequest request)
+        {
+            var result = await playerScrobbleService.RecordPlaylistPlay(request);
+            return result.ToActionResult();
         }
 
         [HttpGet]
-        [ResponseCache(Duration = 86400, Location = ResponseCacheLocation.Client)]
-        public async Task<ActionResult> CoverArt([FromQuery] string coverArtId, [FromQuery] int size = 300)
+        public async Task<ActionResult<GetPlayQueueDto>> GetPlayQueue()
         {
-            var result = await playerService.GetCoverArt(coverArtId, size);
-
-            return result.Success
-                ? File(result.Value.Content, result.Value.ContentType)
-                : result.ToErrorResponse();
+            return Ok(await playQueueService.GetPlayQueue());
         }
 
-        [HttpGet]
-        public async Task<ActionResult<GetPreviewDto>> GetPreview([FromQuery] long deezerTrackId)
+        [HttpPost]
+        public async Task<ActionResult> SavePlayQueue([FromBody] SavePlayQueueRequest request)
         {
-            var result = await playerService.GetPreview(deezerTrackId);
+            var result = await playQueueService.SavePlayQueue(request);
             return result.ToActionResult();
         }
     }

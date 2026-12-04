@@ -1,15 +1,11 @@
-using Rabbithole.Domain.DTOs.Library;
-using Rabbithole.Domain.DTOs.ThirdParty.Navidrome;
+using Rabbithole.Domain.DTOs.Navidrome;
 
 namespace Rabbithole.Domain.Interfaces.Helpers
 {
-    // Everything a request-scoped service needs about the signed-in user, in one place
+    /// <summary>The signed-in user's id and decrypted Navidrome credentials, looked up once per request</summary>
     public interface ICurrentUserHelper
     {
-        int GetUserId();
-        string GetUsername();
-        bool IsAdmin();
+        int UserId { get; }
         Task<NavidromeCredentials> GetCredentials();
-        Task<LibrarySnapshot> GetLibrarySnapshot();
     }
 }

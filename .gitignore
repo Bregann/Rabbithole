@@ -381,3 +381,6 @@ Logs/
 *.env.local
 # Aspire CLI state
 .aspire/
+
+# The web app export, copied in by the Dockerfile (or by hand for local testing)
+Rabbithole.Core/wwwroot/

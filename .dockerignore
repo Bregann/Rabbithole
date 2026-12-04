@@ -2,10 +2,14 @@
 **/obj
 **/node_modules
 **/dist
+**/.expo
 **/.vs
 **/.vscode
 **/*.user
 .git
 .github
+docs
 Rabbithole.Tests
-Rabbithole.AppHost
+rabbithole.desktop
+rabbithole.app/android
+rabbithole.app/ios

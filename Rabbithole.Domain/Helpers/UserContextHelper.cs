@@ -6,28 +6,19 @@ namespace Rabbithole.Domain.Helpers
 {
     public class UserContextHelper(IHttpContextAccessor httpContextAccessor) : IUserContextHelper
     {
+        // Only called from [Authorize] endpoints, so a missing claim is a bug rather than a user error
         public int GetUserId()
         {
-            var userId = httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var value = httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? throw new InvalidOperationException("No signed-in user on this request");
 
-            if (!int.TryParse(userId, out var parsedUserId))
-            {
-                // Only reachable from an endpoint missing [Authorize], which is a bug
-                throw new InvalidOperationException("No signed-in user on this request.");
-            }
-
-            return parsedUserId;
+            return int.Parse(value);
         }
 
         public string GetUsername()
         {
             return httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Name)?.Value
-                ?? throw new InvalidOperationException("No signed-in user on this request.");
-        }
-
-        public bool IsAdmin()
-        {
-            return httpContextAccessor.HttpContext?.User.IsInRole(UserRoles.Admin) ?? false;
+                ?? throw new InvalidOperationException("No signed-in user on this request");
         }
     }
 }

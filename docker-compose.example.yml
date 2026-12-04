@@ -1,5 +1,7 @@
 # Example stack: Rabbithole (one image) + Postgres.
 # On Unraid you'd usually point Rabbithole at a Postgres container you already run instead.
+# The database is created and migrated on first start. Everything else (Navidrome URL, Hangfire login, ...)
+# lives in the EnvironmentalSettings table.
 services:
   rabbithole:
     image: 192.168.1.100:5000/rabbithole:latest
@@ -7,15 +9,10 @@ services:
     ports:
       - "8080:8080"
     environment:
-      ConnectionStrings__rabbithole: "Host=postgres;Database=rabbithole;Username=rabbithole;Password=change-me"
+      RabbitholeConnString: "Host=postgres;Database=rabbithole;Username=rabbithole;Password=change-me"
       JwtKey: "replace-with-a-random-string-of-at-least-32-characters"
-      NavidromeUrl: "http://navidrome:4533"
-      LidarrUrl: "http://lidarr:8686"
-      LidarrApiKey: ""
-      AudioMuseUrl: "http://audiomuse:8000"
-      AudioMuseApiToken: ""
-      HangfireUsername: "admin"
-      HangfirePassword: "change-me"
+      JwtValidIssuer: "https://rabbithole.bregan.me"
+      JwtValidAudience: "rabbithole"
     volumes:
       - ./logs:/app/Logs
     depends_on:

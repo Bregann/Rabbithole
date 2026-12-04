@@ -1,0 +1,42 @@
+import LoginForm from '@/components/auth/LoginForm'
+import Logo from '@/components/common/Logo'
+import { useAuth } from '@/context/authContext'
+import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { makeAuthStyles } from '@/styles/authStyles'
+import { useState } from 'react'
+import { ScrollView, Text, View } from 'react-native'
+
+export default function LoginScreen() {
+  const styles = useThemedStyles(makeAuthStyles)
+  const { login } = useAuth()
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  const submit = async (username: string, password: string) => {
+    setSubmitting(true)
+    setError(null)
+    const message = await login(username, password)
+
+    // On success the protected routes take over and this screen unmounts
+    if (message !== null) {
+      setError(message)
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.card}>
+          <View style={styles.brand}>
+            <Logo size={88} />
+            <Text style={styles.wordmark}>Rabbithole</Text>
+            <Text style={styles.tagline}>Sign in with your Navidrome account</Text>
+          </View>
+          <LoginForm error={error} submitting={submitting} onSubmit={submit} />
+          <Text style={styles.footnote}>SAME USERNAME AND PASSWORD AS NAVIDROME</Text>
+        </View>
+      </ScrollView>
+    </View>
+  )
+}

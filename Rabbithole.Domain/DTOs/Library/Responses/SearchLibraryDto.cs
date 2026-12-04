@@ -4,6 +4,8 @@ namespace Rabbithole.Domain.DTOs.Library.Responses
 {
     public class SearchLibraryDto
     {
-        public required LibrarySongItem[] Songs { get; set; } = [];
+        public ArtistSummaryItem[] Artists { get; set; } = [];
+        public AlbumSummaryItem[] Albums { get; set; } = [];
+        public SongItem[] Songs { get; set; } = [];
     }
 }

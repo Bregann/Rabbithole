@@ -1,32 +1,90 @@
-using Microsoft.AspNetCore.Http;
 using Moq;
+using Moq.Protected;
+using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers;
-using System.Security.Claims;
+using System.Net;
+using System.Text;
 
 namespace Rabbithole.Tests.Infrastructure
 {
     /// <summary>
-    /// Mocks for external dependencies. Never mock the database.
+    /// Factory class to create common mocks used across tests
     /// </summary>
     public static class MockFactory
     {
-        public static Mock<IHttpContextAccessor> CreateHttpContextAccessor(string userId = "1", string username = "testuser")
+        /// <summary>
+        /// Creates a mock IEnvironmentalSettingHelper holding the given settings. Any other key throws
+        /// KeyNotFoundException, like the real helper
+        /// </summary>
+        public static Mock<IEnvironmentalSettingHelper> CreateEnvironmentalSettingHelper(Dictionary<EnvironmentalSettingEnum, string>? settings = null)
         {
-            var claims = new List<Claim>
-            {
-                new(ClaimTypes.NameIdentifier, userId),
-                new(ClaimTypes.Name, username)
-            };
+            var values = settings ?? [];
+            var mock = new Mock<IEnvironmentalSettingHelper>();
 
-            var context = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"))
-            };
+            mock.Setup(x => x.GetEnvironmentalSettingValue(It.IsAny<EnvironmentalSettingEnum>()))
+                .Returns((EnvironmentalSettingEnum key) => values.TryGetValue(key, out var value)
+                    ? value
+                    : throw new KeyNotFoundException($"Environmental setting for key '{key}' was not found."));
 
-            var mock = new Mock<IHttpContextAccessor>();
-            mock.Setup(x => x.HttpContext).Returns(context);
+            return mock;
+        }
 
+        /// <summary>
+        /// Creates a mock HttpMessageHandler that answers every request with the given status code
+        /// </summary>
+        public static Mock<HttpMessageHandler> CreateHttpMessageHandler(HttpStatusCode statusCode = HttpStatusCode.OK)
+        {
+            var mock = new Mock<HttpMessageHandler>();
+
+            mock.Protected()
+                .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+                .ReturnsAsync(() => new HttpResponseMessage(statusCode));
+
+            return mock;
+        }
+
+        /// <summary>
+        /// Creates a mock HttpMessageHandler that answers every request with the given body, and records the requests
+        /// </summary>
+        public static Mock<HttpMessageHandler> CreateHttpMessageHandler(string body, string contentType = "application/json", HttpStatusCode statusCode = HttpStatusCode.OK, List<HttpRequestMessage>? requests = null)
+        {
+            var mock = new Mock<HttpMessageHandler>();
+
+            mock.Protected()
+                .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+                .Callback<HttpRequestMessage, CancellationToken>((request, _) => requests?.Add(request))
+                .ReturnsAsync(() => new HttpResponseMessage(statusCode) { Content = new StringContent(body, Encoding.UTF8, contentType) });
+
+            return mock;
+        }
+
+        /// <summary>
+        /// Creates a mock HttpMessageHandler that builds each response from the request, for binary bodies and custom headers
+        /// </summary>
+        public static Mock<HttpMessageHandler> CreateHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> respond)
+        {
+            var mock = new Mock<HttpMessageHandler>();
+
+            mock.Protected()
+                .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+                .ReturnsAsync((HttpRequestMessage request, CancellationToken _) => respond(request));
+
+            return mock;
+        }
+
+        /// <summary>A loose Navidrome client: anything not set up returns empty arrays, null objects or false</summary>
+        public static Mock<INavidromeClient> CreateNavidromeClient()
+        {
+            return new Mock<INavidromeClient> { DefaultValue = DefaultValue.Empty };
+        }
+
+        /// <summary>The signed-in user, with plain test credentials</summary>
+        public static Mock<ICurrentUserHelper> CreateCurrentUserHelper(int userId = 1, string username = "testuser")
+        {
+            var mock = new Mock<ICurrentUserHelper>();
+            mock.Setup(x => x.UserId).Returns(userId);
+            mock.Setup(x => x.GetCredentials()).ReturnsAsync(new NavidromeCredentials { Username = username, Password = "test-password" });
             return mock;
         }
 
@@ -35,23 +93,15 @@ namespace Rabbithole.Tests.Infrastructure
             var mock = new Mock<IUserContextHelper>();
             mock.Setup(x => x.GetUserId()).Returns(userId);
             mock.Setup(x => x.GetUsername()).Returns(username);
-
             return mock;
         }
 
-        /// <summary>
-        /// Every setting returns a value unless it's listed in <paramref name="missingSettings"/>
-        /// </summary>
-        public static Mock<IEnvironmentalSettingHelper> CreateEnvironmentalSettingHelper(params EnvironmentalSettingEnum[] missingSettings)
+        /// <summary>A reversible stand-in for Data Protection, so tests can see what was stored</summary>
+        public static Mock<ICredentialProtector> CreateCredentialProtector()
         {
-            var mock = new Mock<IEnvironmentalSettingHelper>();
-
-            foreach (var key in Enum.GetValues<EnvironmentalSettingEnum>())
-            {
-                var value = missingSettings.Contains(key) ? null : $"test-{key}";
-                mock.Setup(x => x.TryGetEnvironmentalSettingValue(key)).Returns(value);
-            }
-
+            var mock = new Mock<ICredentialProtector>();
+            mock.Setup(x => x.Protect(It.IsAny<string>())).Returns((string password) => $"protected:{password}");
+            mock.Setup(x => x.Unprotect(It.IsAny<string>())).Returns((string encrypted) => encrypted["protected:".Length..]);
             return mock;
         }
     }

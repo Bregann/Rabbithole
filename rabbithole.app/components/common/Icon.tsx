@@ -1,0 +1,77 @@
+import { ReactNode } from 'react'
+import Svg, { Circle, Path, Rect } from 'react-native-svg'
+
+export type IconName =
+  | 'home' | 'search' | 'library' | 'playlists' | 'settings'
+  | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
+  | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
+  | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
+
+interface IconProps {
+  name: IconName
+  size?: number
+  colour: string
+}
+
+// Line icons share one stroke style; filled icons are marked so they take `fill` instead
+const filled: IconName[] = ['heart', 'previous', 'next', 'play', 'pause', 'more']
+
+const shapes: Record<IconName, ReactNode> = {
+  home: <Path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  search: <><Circle cx={11} cy={11} r={7} /><Path d="m20 20-3.5-3.5" /></>,
+  library: <Path d="M4 4v16M9 4v16M14 4.5l6 15" />,
+  playlists: <><Path d="M3 6h12M3 12h12M3 18h7" /><Circle cx={18} cy={17} r={3} /><Path d="M21 17V6l-3-1" /></>,
+  settings: (
+    <>
+      <Path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" />
+      <Circle cx={16} cy={6} r={2} /><Circle cx={10} cy={12} r={2} /><Circle cx={18} cy={18} r={2} />
+    </>
+  ),
+  shuffle: <Path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />,
+  heart: <Path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z" />,
+  heartOutline: <Path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z" />,
+  previous: <><Path d="M19 5v14L8 12z" /><Rect x={5} y={5} width={2.5} height={14} rx={1} /></>,
+  next: <><Path d="M5 5v14l11-7z" /><Rect x={16.5} y={5} width={2.5} height={14} rx={1} /></>,
+  play: <Path d="M7 4.6v14.8a1 1 0 0 0 1.5.86l12.2-7.4a1 1 0 0 0 0-1.72L8.5 3.74A1 1 0 0 0 7 4.6z" />,
+  pause: <><Rect x={6} y={5} width={4} height={14} rx={1} /><Rect x={14} y={5} width={4} height={14} rx={1} /></>,
+  repeat: <Path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />,
+  repeatOne: <><Path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" /><Path d="M11 10.5 12.5 9.5v5" /></>,
+  queue: <Path d="M3 6h18M3 12h18M3 18h11" />,
+  volume: <><Path d="M11 5 6 9H2v6h4l5 4z" /><Path d="M15.5 8.5a5 5 0 0 1 0 7" /></>,
+  volumeMute: <><Path d="M11 5 6 9H2v6h4l5 4z" /><Path d="M16 9.5l5 5M21 9.5l-5 5" /></>,
+  close: <Path d="M6 6l12 12M18 6 6 18" />,
+  chevronDown: <Path d="m6 9 6 6 6-6" />,
+  chevronLeft: <Path d="m15 6-6 6 6 6" />,
+  chevronRight: <Path d="m9 6 6 6-6 6" />,
+  more: <><Circle cx={5} cy={12} r={2} /><Circle cx={12} cy={12} r={2} /><Circle cx={19} cy={12} r={2} /></>,
+  plus: <Path d="M12 5v14M5 12h14" />,
+  trash: <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  edit: <Path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z" />,
+  check: <Path d="m5 12.5 4.5 4.5L19 7" />,
+  disc: <><Circle cx={12} cy={12} r={9} /><Circle cx={12} cy={12} r={2.5} /></>,
+  person: <><Circle cx={12} cy={8} r={4} /><Path d="M4 21a8 8 0 0 1 16 0" /></>,
+  playNext: <Path d="M3 6h11M3 12h11M3 18h7M16 14l5 3.5-5 3.5z" />,
+  addToQueue: <Path d="M3 6h12M3 12h12M3 18h7M18 14v8M14 18h8" />,
+  signOut: <Path d="M14 4h5v16h-5M9.5 8 5.5 12l4 4M5.5 12H16" />,
+  arrowUp: <Path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />,
+  arrowDown: <Path d="M12 5v14M18.5 12.5 12 19l-6.5-6.5" />,
+}
+
+export default function Icon({ name, size = 22, colour }: IconProps) {
+  const isFilled = filled.includes(name)
+
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={isFilled ? colour : 'none'}
+      stroke={isFilled ? 'none' : colour}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {shapes[name]}
+    </Svg>
+  )
+}

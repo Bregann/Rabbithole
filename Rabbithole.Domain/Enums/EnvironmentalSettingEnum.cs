@@ -2,14 +2,13 @@ namespace Rabbithole.Domain.Enums
 {
     public enum EnvironmentalSettingEnum
     {
-        NavidromeUrl,
-        ListenBrainzApiUrl,
-        LidarrUrl,
-        LidarrApiKey,
-        AudioMuseUrl,
-        AudioMuseApiToken,
-        WeeklyRequestCap,
         HangfireUsername,
-        HangfirePassword
+        HangfirePassword,
+
+        // Navidrome server everyone signs in with and streams from, e.g. http://192.168.1.100:4533
+        NavidromeUrl,
+
+        // Key for reporting to Project Monitor (copy it from its Manage projects page)
+        ProjectMonitorApiKey
     }
 }

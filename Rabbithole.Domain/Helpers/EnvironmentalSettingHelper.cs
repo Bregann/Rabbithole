@@ -6,28 +6,30 @@ using Rabbithole.Domain.Interfaces.Helpers;
 
 namespace Rabbithole.Domain.Helpers
 {
-    // Singleton cache of the EnvironmentalSettings table. Creates its own scope for the DbContext
-    // because DbContext is scoped and this helper lives for the lifetime of the app.
     public class EnvironmentalSettingHelper(IServiceProvider serviceProvider) : IEnvironmentalSettingHelper
     {
-        private Dictionary<EnvironmentalSettingEnum, string> _environmentalSettings = [];
+        private Dictionary<EnvironmentalSettingEnum, string> _environmentalSettings = new();
 
         public async Task LoadEnvironmentalSettings()
         {
             using (var scope = serviceProvider.CreateScope())
             {
-                var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var settings = await context.EnvironmentalSettings.ToArrayAsync();
-
-                _environmentalSettings = settings
-                    .Where(s => Enum.TryParse<EnvironmentalSettingEnum>(s.Key, out _))
-                    .ToDictionary(s => Enum.Parse<EnvironmentalSettingEnum>(s.Key), s => s.Value);
+                var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                _environmentalSettings = await dbContext.EnvironmentalSettings.ToDictionaryAsync(
+                    x => Enum.Parse<EnvironmentalSettingEnum>(x.Key),
+                    x => x.Value
+                );
             }
         }
 
-        public string? TryGetEnvironmentalSettingValue(EnvironmentalSettingEnum key)
+        public string GetEnvironmentalSettingValue(EnvironmentalSettingEnum key)
         {
-            return _environmentalSettings.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
+            if (_environmentalSettings.TryGetValue(key, out var value))
+            {
+                return value;
+            }
+
+            throw new KeyNotFoundException($"Environmental setting for key '{key}' was not found.");
         }
 
         public async Task<bool> UpdateEnvironmentalSettingValue(EnvironmentalSettingEnum key, string newValue)
@@ -39,11 +41,9 @@ namespace Rabbithole.Domain.Helpers
 
             using (var scope = serviceProvider.CreateScope())
             {
-                var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-                await context.EnvironmentalSettings
-                    .Where(s => s.Key == key.ToString())
-                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.Value, newValue));
+                var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                dbContext.EnvironmentalSettings.Where(x => x.Key == key.ToString()).First().Value = newValue;
+                await dbContext.SaveChangesAsync();
             }
 
             _environmentalSettings[key] = newValue;

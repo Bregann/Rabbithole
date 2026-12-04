@@ -1,58 +1,106 @@
-# Rabbithole
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/banner-light.png" />
+    <img src="docs/images/banner-red.png" alt="Rabbithole" width="380" />
+  </picture>
+</p>
 
-Self-hosted music discovery built from what you actually listen to.
+<p align="center">
+  A self-hosted music player for the household, on the web, Android and desktop.
+</p>
 
-Rabbithole reads each person's listening history from **ListenBrainz** (scrobbled from **Navidrome**), ranks suggestions with **AudioMuse**, builds a private weekly playlist for each user in Navidrome, and lets you explore new artists visually and request albums through **Lidarr**.
+Everyone signs in with their own **Navidrome** account and plays their own library and playlists, on the web at
+`rabbithole.bregan.me`, on Android, and in a desktop app. Navidrome stays the music server; Rabbithole is the player.
 
-## What it does
+The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and coding conventions are in [`CLAUDE.md`](CLAUDE.md).
 
-- **Discover:** artists you might like, built from your ListenBrainz listening (or Navidrome's most played), each labelled *In your library*, *In Lidarr* or *New to you*.
-- **Rabbithole mode:** a visual graph of similar artists. Click one to make it the centre and keep going; a trail shows how you got there.
-- **Artist pages:** top tracks with 30-second previews, similar artists, and every album with a one-click Lidarr request.
-- **Your Navidrome playlists:** sign in with your Navidrome account and your playlists are there. Play songs, add from your library, remove, create new ones.
-- **Playlist suggestions:** songs that fit a playlist, from your library (ranked by AudioMuse if you run it) and new ones you can preview and request. Requested songs are added to the playlist automatically once Lidarr has them.
-- **Weekly picks:** your ListenBrainz Weekly Exploration with previews, plus a private *Rabbithole Weekly* playlist in Navidrome rebuilt every Tuesday from the picks you already own.
-- **Not for me:** hide an artist and they never show up in suggestions again.
+## Screenshots
+
+![Home on desktop](docs/screenshots/desktop-home.png)
+
+| Album, with the queue | Now playing |
+|---|---|
+| ![Album on desktop](docs/screenshots/desktop-album.png) | ![Now playing on desktop](docs/screenshots/desktop-now-playing.png) |
+| **Search** | **Light theme, Teal accent** |
+| ![Search on desktop](docs/screenshots/desktop-search.png) | ![Light theme on desktop](docs/screenshots/desktop-light-teal.png) |
+
+<p align="center">
+  <img src="docs/screenshots/phone-home.png" alt="Home on a phone" width="240" />
+  <img src="docs/screenshots/phone-album.png" alt="Album on a phone" width="240" />
+  <img src="docs/screenshots/phone-now-playing.png" alt="Now playing on a phone" width="240" />
+</p>
+
+## What it does (v1)
+
+- **Sign in with Navidrome.** No separate accounts; the first person to sign in is the admin.
+- **Home:** recently played (albums and playlists), recently added, on repeat, and shuffle the library or your liked songs.
+- **Library:** albums, artists, playlists and liked songs, with search across all of them.
+- **Playlists:** create, rename, delete, add songs, remove songs and reorder, saved straight to Navidrome.
+- **Player:** queue with shuffle and repeat, play next / add to queue, seeking, media keys and lock-screen controls.
+  The queue is saved to Navidrome, so it follows you between devices.
+- **Caching:** the next few songs are downloaded ahead so playback doesn't stall; the queue shows which are cached.
+- **Scrobbling:** plays go to Navidrome, which forwards them to ListenBrainz if you've set that up.
+- **Settings:** five themes (Dark, Light, Midnight, OLED, Slate), six accents, stream quality and how many songs to cache ahead.
+
+Discovery (Deezer, ListenBrainz, Lidarr, AudioMuse) and podcasts come after v1.
 
 ## Running it
 
-Rabbithole ships as **one Docker image** (API + web UI) and needs a Postgres database.
+Rabbithole ships as **one Docker image** (API + web app) and needs a Postgres database. It's created and migrated on first start.
 
 - **Unraid:** use `unraid/rabbithole.xml`.
 - **Docker Compose:** see `docker-compose.example.yml`.
 
-Sign in with your Navidrome account; the first person to sign in becomes the admin.
+Only the bootstrap values are environment variables:
 
-Every setting can be passed as an environment variable (they're stored in the database and env vars win on startup):
+| Variable | What it's for |
+|---|---|
+| `RabbitholeConnString` | Postgres connection string |
+| `JwtKey` | Random string, 32+ characters. Changing it signs everyone out |
+| `JwtValidIssuer` | e.g. `https://rabbithole.bregan.me` |
+| `JwtValidAudience` | e.g. `rabbithole` |
 
-| Variable | Required | What it's for |
-|---|---|---|
-| `ConnectionStrings__rabbithole` | yes | Postgres connection string |
-| `JwtKey` | yes | Random string, 32+ characters |
-| `NavidromeUrl` | yes | Sign-in, library matching, playlists |
-| `LidarrUrl`, `LidarrApiKey` | for requests | Sending albums to Lidarr |
-| `AudioMuseUrl` | optional | Ranking suggestions by sound |
-| `AudioMuseApiToken` | optional | AudioMuse `API_TOKEN`, if it has auth turned on |
-| `ListenBrainzApiUrl` | optional | Defaults to `https://api.listenbrainz.org` |
-| `WeeklyRequestCap` | optional | Albums per user per week (default 5) |
-| `HangfireUsername`, `HangfirePassword` | optional | Job dashboard at `/hangfire` |
-| `SeqUrl` | optional | Send logs to Seq |
+Everything else is a row in the `EnvironmentalSettings` table (`Key`, `Value`). Add these before the first start:
+
+| Key | What it's for |
+|---|---|
+| `NavidromeUrl` | Navidrome server everyone signs in with and streams from |
+| `HangfireUsername`, `HangfirePassword` | Job dashboard at `/hangfire` |
+| `ProjectMonitorApiKey` | Optional: heartbeat to Project Monitor |
+
+Put Nginx Proxy Manager in front with `proxy_buffering off;` so seeking works.
 
 ## Developing
 
-Requires the .NET 11 SDK, Node 26, Docker and the [Aspire CLI](https://aspire.dev).
-
-The first EF Core migration hasn't been created yet. Before the first run:
+Requires the .NET 11 SDK, Node 26 and Docker.
 
 ```bash
-dotnet ef migrations add InitialCreate --project Rabbithole.Domain --output-dir Database/Migrations
+dotnet run --project Rabbithole.Core    # API on :5070 with a throwaway Postgres container, seeded
 ```
-
-Then:
 
 ```bash
-aspire run          # Postgres + API + Vite dev server, with the Aspire dashboard
-dotnet test         # integration tests against a throwaway Postgres container
+cd rabbithole.app && npx expo start     # web and Android
 ```
 
-Project structure and coding conventions are in [`CLAUDE.md`](CLAUDE.md). Read it before adding anything.
+```bash
+dotnet test                             # integration tests against a throwaway Postgres container
+```
+
+In development the settings table is seeded on every start. Set `NAVIDROME_URL` in your shell before starting the API to use a
+real Navidrome. Without it, the API serves a **fake library** instead (a few albums, artists and playlists with generated covers
+and short audio clips), so the app runs with no server at all. Sign in with any username and password.
+
+To try the production web build against the API, export it into the API's `wwwroot` (ignored by git):
+
+```bash
+cd rabbithole.app && npx expo export -p web && rm -rf ../Rabbithole.Core/wwwroot && cp -r dist ../Rabbithole.Core/wwwroot
+```
+
+`react-native-track-player` needs a development build on Android; Expo Go won't play audio in the background.
+
+EF Core migrations are created with:
+
+```bash
+dotnet ef migrations add <Name> --project Rabbithole.Domain --startup-project Rabbithole.Core --output-dir Database/Migrations
+```

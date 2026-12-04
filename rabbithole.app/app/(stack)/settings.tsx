@@ -1,0 +1,108 @@
+import Button from '@/components/common/Button'
+import Chip from '@/components/common/Chip'
+import AccountBadge from '@/components/layout/AccountBadge'
+import BackButton from '@/components/library/BackButton'
+import AccentSwatch from '@/components/settings/AccentSwatch'
+import SettingRow from '@/components/settings/SettingRow'
+import SettingsSection from '@/components/settings/SettingsSection'
+import ThemeSwatch from '@/components/settings/ThemeSwatch'
+import { cacheManager } from '@/cache/cacheManager'
+import { AccentName, ThemeName, accentLabels, themePalettes } from '@/constants/theme'
+import { useAuth } from '@/context/authContext'
+import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsContext'
+import { useTheme } from '@/context/themeContext'
+import { notificationHelper } from '@/helpers/notificationHelper'
+import { qualityDescriptions, qualityLabels } from '@/helpers/playerHelper'
+import { usePagePadding } from '@/hooks/usePagePadding'
+import { useResponsive } from '@/hooks/useResponsive'
+import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
+import { makePageStyles } from '@/styles/pageStyles'
+import { makeSettingsStyles } from '@/styles/settingsStyles'
+import Constants from 'expo-constants'
+import { ScrollView, Switch, Text, View } from 'react-native'
+
+const qualities: StreamQuality[] = ['Original', 'High', 'Medium', 'Low']
+
+export default function SettingsScreen() {
+  const styles = useThemedStyles(makePageStyles)
+  const settingsStyles = useThemedStyles(makeSettingsStyles)
+  const { isDesktop } = useResponsive()
+  const padding = usePagePadding()
+  const { user, logout } = useAuth()
+  const { theme, themeName, accentName, followSystem, setThemeName, setAccentName, setFollowSystem } = useTheme()
+  const { quality, preloadCount, setQuality, setPreloadCount } = useDeviceSettings()
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.page, styles.pageCompact, settingsStyles.content, padding]}>
+      <BackButton />
+      <Text style={[styles.title, !isDesktop && styles.titleCompact]} accessibilityRole="header">Settings</Text>
+
+      <SettingsSection title="Account">
+        <View style={settingsStyles.account}>
+          <AccountBadge username={user?.username ?? ''} size={44} onPress={() => {}} />
+          <View style={settingsStyles.accountText}>
+            <Text style={settingsStyles.rowLabel}>{user?.username}</Text>
+            <Text style={settingsStyles.rowHint}>{user?.isAdmin ? 'Signed in with Navidrome · admin' : 'Signed in with Navidrome'}</Text>
+          </View>
+          <Button label="Sign out" icon="signOut" onPress={logout} />
+        </View>
+      </SettingsSection>
+
+      <SettingsSection title="Appearance">
+        <SettingRow label="Theme">
+          <View style={settingsStyles.swatches} accessibilityRole="radiogroup">
+            {(Object.keys(themePalettes) as ThemeName[]).map((name) => (
+              <ThemeSwatch key={name} name={name} accent={accentName} selected={themeName === name} onPress={() => setThemeName(name)} />
+            ))}
+          </View>
+        </SettingRow>
+        <SettingRow label="Accent" hint={accentLabels[accentName]}>
+          <View style={settingsStyles.swatches} accessibilityRole="radiogroup">
+            {(Object.keys(accentLabels) as AccentName[]).map((accent) => (
+              <AccentSwatch key={accent} accent={accent} themeName={themeName} selected={accentName === accent} onPress={() => setAccentName(accent)} />
+            ))}
+          </View>
+        </SettingRow>
+        <SettingRow label="Follow system light and dark" hint="Uses Light when your device is in light mode" inline>
+          <Switch
+            value={followSystem}
+            onValueChange={setFollowSystem}
+            trackColor={{ false: theme.colours.borderStrong, true: theme.colours.accent }}
+            thumbColor={theme.colours.text}
+            accessibilityLabel="Follow system light and dark"
+          />
+        </SettingRow>
+      </SettingsSection>
+
+      <SettingsSection title="Playback on this device">
+        <SettingRow label="Streaming quality" hint={qualityDescriptions[quality]}>
+          <View style={settingsStyles.options}>
+            {qualities.map((option) => (
+              <Chip key={option} label={qualityLabels[option]} active={quality === option} onPress={() => setQuality(option)} />
+            ))}
+          </View>
+        </SettingRow>
+        <SettingRow label="Download ahead" hint="Songs coming up in the queue are saved on this device, so a bad connection doesn't stop the music">
+          <View style={settingsStyles.options}>
+            {preloadOptions.map((count) => (
+              <Chip key={count} label={count === 0 ? 'Off' : `${count} songs`} active={preloadCount === count} onPress={() => setPreloadCount(count)} />
+            ))}
+          </View>
+        </SettingRow>
+        <SettingRow label="Downloaded songs" hint="Frees the space; songs download again when they're up next" inline>
+          <Button
+            label="Clear"
+            icon="trash"
+            onPress={async () => {
+              await cacheManager.clear()
+              notificationHelper.success('Downloaded songs cleared')
+            }}
+          />
+        </SettingRow>
+      </SettingsSection>
+
+      <Text style={settingsStyles.version}>{`RABBITHOLE ${Constants.expoConfig?.version ?? ''}`}</Text>
+    </ScrollView>
+  )
+}

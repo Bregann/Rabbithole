@@ -10,13 +10,12 @@ namespace Rabbithole.Core.Controllers
     [Route("api/[controller]/[action]")]
     [ApiController]
     [Authorize]
-    public class PlaylistsController(IPlaylistsService playlistsService, IPlaylistSuggestionsService playlistSuggestionsService) : ControllerBase
+    public class PlaylistsController(IPlaylistsService playlistsService, IPlaylistEditService playlistEditService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<GetPlaylistsDto>> GetPlaylists()
         {
-            var playlists = await playlistsService.GetPlaylists();
-            return Ok(playlists);
+            return Ok(await playlistsService.GetPlaylists());
         }
 
         [HttpGet]
@@ -26,31 +25,45 @@ namespace Rabbithole.Core.Controllers
             return result.ToActionResult();
         }
 
-        [HttpGet]
-        public async Task<ActionResult<GetPlaylistSuggestionsDto>> GetPlaylistSuggestions([FromQuery] string playlistId)
+        [HttpPost]
+        public async Task<ActionResult<CreatePlaylistDto>> CreatePlaylist([FromBody] CreatePlaylistRequest request)
         {
-            var result = await playlistSuggestionsService.GetPlaylistSuggestions(playlistId);
+            var result = await playlistEditService.CreatePlaylist(request);
             return result.ToActionResult();
         }
 
         [HttpPost]
-        public async Task<ActionResult<string>> CreatePlaylist([FromBody] CreatePlaylistRequest request)
+        public async Task<ActionResult> RenamePlaylist([FromBody] RenamePlaylistRequest request)
         {
-            var result = await playlistsService.CreatePlaylist(request);
+            var result = await playlistEditService.RenamePlaylist(request);
+            return result.ToActionResult();
+        }
+
+        [HttpDelete]
+        public async Task<ActionResult> DeletePlaylist([FromBody] DeletePlaylistRequest request)
+        {
+            var result = await playlistEditService.DeletePlaylist(request);
             return result.ToActionResult();
         }
 
         [HttpPost]
         public async Task<ActionResult> AddSongsToPlaylist([FromBody] AddSongsToPlaylistRequest request)
         {
-            var result = await playlistsService.AddSongsToPlaylist(request);
+            var result = await playlistEditService.AddSongsToPlaylist(request);
             return result.ToActionResult();
         }
 
         [HttpPost]
         public async Task<ActionResult> RemoveSongFromPlaylist([FromBody] RemoveSongFromPlaylistRequest request)
         {
-            var result = await playlistsService.RemoveSongFromPlaylist(request);
+            var result = await playlistEditService.RemoveSongFromPlaylist(request);
+            return result.ToActionResult();
+        }
+
+        [HttpPost]
+        public async Task<ActionResult> ReorderPlaylist([FromBody] ReorderPlaylistRequest request)
+        {
+            var result = await playlistEditService.ReorderPlaylist(request);
             return result.ToActionResult();
         }
     }

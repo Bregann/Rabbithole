@@ -1,0 +1,115 @@
+using Microsoft.EntityFrameworkCore;
+using Rabbithole.Domain.Database.Context;
+using Rabbithole.Domain.DTOs.Home.Responses;
+using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.DTOs.Shared;
+using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Extensions;
+using Rabbithole.Domain.Interfaces.Api.Home;
+using Rabbithole.Domain.Interfaces.Helpers;
+
+namespace Rabbithole.Domain.Services.Home
+{
+    public class HomeService(AppDbContext context, INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : IHomeService
+    {
+        private const int SectionSize = 6;
+        private const int ShuffleSize = 100;
+
+        public async Task<GetHomeDto> GetHome()
+        {
+            var credentials = await currentUserHelper.GetCredentials();
+
+            var scanStatusTask = navidromeClient.GetScanStatus(credentials);
+            var artistsTask = navidromeClient.GetArtists(credentials);
+            var newestTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Newest, 50, 0);
+            var recentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Recent, SectionSize, 0);
+            var frequentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Frequent, 4, 0);
+            var playlistsTask = navidromeClient.GetPlaylists(credentials);
+
+            await Task.WhenAll(scanStatusTask, artistsTask, newestTask, recentTask, frequentTask, playlistsTask);
+
+            var artists = artistsTask.Result;
+            var newest = newestTask.Result;
+            var weekAgo = DateTime.UtcNow.AddDays(-7);
+
+            return new GetHomeDto
+            {
+                Stats = new HomeStatsItem
+                {
+                    SongCount = scanStatusTask.Result.Count,
+                    AlbumCount = artists.Sum(x => x.AlbumCount),
+                    ArtistCount = artists.Length,
+                    NewThisWeekCount = newest.Count(x => x.Created > weekAgo)
+                },
+                RecentlyPlayed = await GetRecentlyPlayed(recentTask.Result, playlistsTask.Result),
+                RecentlyAdded = [.. newest.Take(SectionSize).Select(x => x.ToAlbumSummaryItem())],
+                OnRepeat = await GetOnRepeat(credentials, frequentTask.Result)
+            };
+        }
+
+        public async Task<GetShuffleDto> GetShuffle(ShuffleSource source)
+        {
+            var credentials = await currentUserHelper.GetCredentials();
+
+            var songs = source == ShuffleSource.Liked
+                ? (await navidromeClient.GetStarred(credentials)).Song.OrderBy(_ => Random.Shared.Next()).Take(ShuffleSize).ToArray()
+                : await navidromeClient.GetRandomSongs(credentials, ShuffleSize);
+
+            return new GetShuffleDto { Songs = [.. songs.Select(x => x.ToSongItem())] };
+        }
+
+        /// <summary>
+        /// Navidrome knows when albums were played; playlist plays are recorded by Rabbithole (PlaylistPlays).
+        /// The two are merged, newest first.
+        /// </summary>
+        private async Task<RecentlyPlayedItem[]> GetRecentlyPlayed(NavidromeAlbum[] recentAlbums, NavidromePlaylist[] playlists)
+        {
+            var userId = currentUserHelper.UserId;
+            var playlistPlays = await context.PlaylistPlays
+                .Where(x => x.UserId == userId)
+                .OrderByDescending(x => x.PlayedAt)
+                .Take(SectionSize)
+                .Select(x => new { x.PlaylistId, x.PlayedAt })
+                .ToArrayAsync();
+
+            var playlistItems = playlistPlays
+                .Join(playlists, play => play.PlaylistId, playlist => playlist.Id, (play, playlist) => new RecentlyPlayedItem
+                {
+                    Kind = RecentlyPlayedKind.Playlist,
+                    Id = playlist.Id,
+                    Name = playlist.Name,
+                    Subtitle = "Playlist",
+                    Meta = playlist.SongCount.ToString(),
+                    CoverArtId = playlist.CoverArt,
+                    PlayedAt = play.PlayedAt
+                });
+
+            var albumItems = recentAlbums.Select(album => new RecentlyPlayedItem
+            {
+                Kind = RecentlyPlayedKind.Album,
+                Id = album.Id,
+                Name = album.Name,
+                Subtitle = album.Artist ?? "Unknown artist",
+                Meta = album.Year?.ToString(),
+                CoverArtId = album.CoverArt,
+                PlayedAt = album.Played ?? DateTime.MinValue
+            });
+
+            return [.. playlistItems.Concat(albumItems).OrderByDescending(x => x.PlayedAt).Take(SectionSize)];
+        }
+
+        /// <summary>Subsonic has no "most played songs", so take the most played songs from the most played albums</summary>
+        private async Task<SongItem[]> GetOnRepeat(NavidromeCredentials credentials, NavidromeAlbum[] frequentAlbums)
+        {
+            var albums = await Task.WhenAll(frequentAlbums.Select(x => navidromeClient.GetAlbum(credentials, x.Id)));
+
+            return [.. albums
+                .OfType<NavidromeAlbum>()
+                .SelectMany(x => x.Song)
+                .Where(x => x.PlayCount > 0)
+                .OrderByDescending(x => x.PlayCount)
+                .Take(SectionSize)
+                .Select(x => x.ToSongItem())];
+        }
+    }
+}

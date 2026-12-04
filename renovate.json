@@ -43,6 +43,77 @@
       "automerge": false
     },
     {
+      "description": "Expo app: SDK-managed packages are listed on the Dependency Dashboard but get no PR unless you tick them. Prefer `npx expo install --fix` (see the expo-updates issue).",
+      "matchFileNames": [
+        "rabbithole.app/**"
+      ],
+      "matchPackageNames": [
+        "expo",
+        "expo-*",
+        "@expo/**",
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-*",
+        "@react-native/**",
+        "@react-native-community/**",
+        "@react-navigation/**",
+        "@shopify/react-native-*",
+        "typescript",
+        "@types/react",
+        "jest-expo",
+        "eslint-config-expo"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Expo SDK packages (same SDK)",
+      "groupSlug": "expo-sdk-patches",
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Expo app: a new Expo SDK. Upgrade with `npx expo install expo@^<sdk>.0.0 && npx expo install --fix`, not by merging a Renovate PR.",
+      "matchFileNames": [
+        "rabbithole.app/**"
+      ],
+      "matchPackageNames": [
+        "expo",
+        "expo-*",
+        "@expo/**",
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-*",
+        "@react-native/**",
+        "@react-native-community/**",
+        "@react-navigation/**",
+        "@shopify/react-native-*",
+        "typescript",
+        "@types/react",
+        "jest-expo",
+        "eslint-config-expo"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Expo SDK upgrade",
+      "groupSlug": "expo-sdk-upgrade",
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Name the app lockfile refresh separately",
+      "matchUpdateTypes": [
+        "lockFileMaintenance"
+      ],
+      "matchFileNames": [
+        "rabbithole.app/**"
+      ],
+      "commitMessageAction": "Refresh rabbithole.app package-lock.json"
+    },
+    {
       "description": ".NET major versions (SDK images, Microsoft.* packages) need manual review",
       "matchPackageNames": [
         "mcr.microsoft.com/dotnet/**",
@@ -57,14 +128,6 @@
       "automerge": false
     },
     {
-      "description": "Aspire packages move together: the AppHost SDK version lives in Rabbithole.AppHost.csproj's Sdk attribute",
-      "matchPackageNames": [
-        "Aspire.**"
-      ],
-      "groupName": "Aspire",
-      "automerge": false
-    },
-    {
       "description": "Never offer .NET major versions for the Docker base images: they must change together with TargetFramework in the .csproj files, as a planned upgrade",
       "matchDatasources": [
         "docker"
@@ -76,39 +139,6 @@
         "major"
       ],
       "enabled": false
-    },
-    {
-      "description": "Hold the web app on TypeScript 6: typescript-eslint (our ESLint parser) refuses to load on TS 7 (peer range <6.1.0 as of 8.72.x). Remove once typescript-eslint supports TS 7.",
-      "matchFileNames": [
-        "rabbithole.web/**"
-      ],
-      "matchPackageNames": [
-        "typescript"
-      ],
-      "allowedVersions": "<7"
-    },
-    {
-      "description": "Hold EF Core on 10.x until Npgsql's EF Core provider has a stable 11.x (it only has release candidates). When the Npgsql 11 PR appears, delete this rule in that PR so EF Core moves with it",
-      "matchPackageNames": [
-        "Microsoft.EntityFrameworkCore*",
-        "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore",
-        "dotnet-ef"
-      ],
-      "allowedVersions": "<11.0.0"
-    },
-    {
-      "description": "Npgsql's EF Core provider majors track EF Core, so flag that EF Core must move in the same PR",
-      "matchPackageNames": [
-        "Npgsql.EntityFrameworkCore.PostgreSQL"
-      ],
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "groupName": "Npgsql and EF Core major upgrade",
-      "automerge": false,
-      "prBodyNotes": [
-        "EF Core is held on 10.x by a rule in renovate.json. Delete that rule in this PR and bump every Microsoft.EntityFrameworkCore* package (and dotnet-ef) to the same major, or the build will fail."
-      ]
     }
   ],
   "lockFileMaintenance": {

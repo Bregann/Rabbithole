@@ -1,0 +1,26 @@
+/**
+ * Centralised query keys for @tanstack/react-query.
+ * Every useQuery / useMutation in the app should reference these keys rather than raw string literals.
+ */
+export enum QueryKeys {
+  // ── Auth ──
+  CurrentUser = 'currentUser',
+
+  // ── Home ──
+  Home = 'home',
+
+  // ── Library ──
+  Albums = 'albums',
+  Album = 'album',
+  Artists = 'artists',
+  Artist = 'artist',
+  LikedSongs = 'likedSongs',
+  Search = 'search',
+
+  // ── Playlists ──
+  Playlists = 'playlists',
+  Playlist = 'playlist',
+
+  // ── Player ──
+  PlayQueue = 'playQueue',
+}
