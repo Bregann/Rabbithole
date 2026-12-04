@@ -1,162 +1,205 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
-using Rabbithole.Domain.DTOs.Auth;
 using Rabbithole.Domain.DTOs.Auth.Requests;
 using Rabbithole.Domain.DTOs.Auth.Responses;
-using Rabbithole.Domain.DTOs.ThirdParty.Navidrome;
-using Rabbithole.Domain.Helpers;
+using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Helpers;
-using Rabbithole.Domain.Interfaces.ThirdParty;
 using Rabbithole.Domain.Results;
 using Serilog;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Rabbithole.Domain.Services.Auth
 {
-    // Users sign in with their Navidrome account. There's no separate registration:
-    // a successful Navidrome sign-in creates the Rabbithole user, and the very first user becomes admin.
-    public class AuthService(
-        AppDbContext context,
-        INavidromeApiClient navidromeApiClient,
-        ICredentialProtector credentialProtector,
-        IJwtTokenHelper jwtTokenHelper,
-        IUserContextHelper userContextHelper) : IAuthService
+    /// <summary>
+    /// Signs people in with their Navidrome account. There's no separate registration: a successful Navidrome
+    /// ping creates (or updates) the local user and stores the password encrypted for later Subsonic calls.
+    /// </summary>
+    public class AuthService(AppDbContext context, INavidromeClient navidromeClient, ICredentialProtector credentialProtector, IUserContextHelper userContextHelper) : IAuthService
     {
-        public async Task<Result<LoginResult>> Login(LoginRequest request)
+        public async Task<Result<LoginUserResponse>> LoginUser(LoginUserRequest request)
         {
-            var username = request.Username.Trim();
-
-            if (username.Length == 0 || string.IsNullOrEmpty(request.Password))
-            {
-                return Result.Fail<LoginResult>("Enter your Navidrome username and password.");
-            }
+            var username = request.Username.ToLower().Trim();
+            Log.Information("[Auth] Logging in {Username}", username);
 
             var credentials = new NavidromeCredentials { Username = username, Password = request.Password };
 
-            if (!await navidromeApiClient.Ping(credentials))
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(request.Password) || !await navidromeClient.Ping(credentials))
             {
-                return Result.UnauthorizedFail<LoginResult>("Wrong Navidrome username or password.");
+                Log.Information("[Auth] Navidrome rejected {Username}", username);
+                return Result.UnauthorizedFail<LoginUserResponse>("Invalid username or password");
             }
 
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == username);
             var now = DateTime.UtcNow;
-            var user = await context.Users.FirstOrDefaultAsync(u => u.NavidromeUsername == username);
 
             if (user == null)
             {
-                var isFirstUser = !await context.Users.AnyAsync();
-
                 user = new User
                 {
-                    NavidromeUsername = username,
-                    EncryptedNavidromePassword = credentialProtector.Protect(request.Password),
-                    IsAdmin = isFirstUser,
+                    Username = username,
+                    EncryptedPassword = credentialProtector.Protect(request.Password),
+                    // The first person to sign in looks after the server
+                    IsAdmin = !await context.Users.AnyAsync(),
                     CreatedAt = now,
                     LastLoginAt = now
                 };
 
-                await context.Users.AddAsync(user);
-                Log.Information("[Auth] New user {Username} (admin: {IsAdmin})", username, isFirstUser);
+                context.Users.Add(user);
+                Log.Information("[Auth] Created user {Username}", username);
             }
             else
             {
-                // Keep the stored password in step with Navidrome in case it changed
-                user.EncryptedNavidromePassword = credentialProtector.Protect(request.Password);
+                // The Navidrome password may have changed since the last sign-in
+                user.EncryptedPassword = credentialProtector.Protect(request.Password);
                 user.LastLoginAt = now;
             }
 
             await context.SaveChangesAsync();
 
-            return Result.Ok(await IssueTokens(user));
+            var refreshToken = GenerateRefreshToken();
+            await SaveRefreshToken(refreshToken, user.Id);
+
+            Log.Information("[Auth] {Username} logged in", username);
+
+            return Result.Ok(new LoginUserResponse
+            {
+                AccessToken = GenerateJwtToken(user),
+                RefreshToken = refreshToken
+            });
         }
 
-        public async Task<Result<LoginResult>> RefreshToken(string? refreshToken)
+        public async Task<Result<LoginUserResponse>> RefreshToken(string userRefreshToken)
         {
-            if (string.IsNullOrWhiteSpace(refreshToken))
+            // Never log the raw token - it is a credential
+            var tokenFingerprint = Fingerprint(userRefreshToken);
+            var refreshToken = await context.UserRefreshTokens.FirstOrDefaultAsync(t => t.Token == userRefreshToken);
+
+            if (refreshToken == null)
             {
-                return Result.UnauthorizedFail<LoginResult>("Your session has expired. Sign in again.");
+                Log.Warning("[Auth] Refresh rejected: token {Fingerprint} not found", tokenFingerprint);
+                return Result.UnauthorizedFail<LoginUserResponse>("Token not found");
             }
 
-            var tokenHash = jwtTokenHelper.HashToken(refreshToken);
-            var storedToken = await context.UserRefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == tokenHash);
-
-            if (storedToken == null || storedToken.ExpiresAt < DateTime.UtcNow)
+            if (refreshToken.IsRevoked)
             {
-                return Result.UnauthorizedFail<LoginResult>("Your session has expired. Sign in again.");
+                Log.Warning("[Auth] Refresh rejected: token {Fingerprint} already revoked for user {UserId}", tokenFingerprint, refreshToken.UserId);
+                return Result.UnauthorizedFail<LoginUserResponse>("Refresh token has been revoked");
             }
 
-            // Rotate: every refresh token works once
-            var user = storedToken.User;
-            context.UserRefreshTokens.Remove(storedToken);
+            if (refreshToken.ExpiresAt < DateTime.UtcNow)
+            {
+                Log.Warning("[Auth] Refresh rejected: token {Fingerprint} expired for user {UserId}", tokenFingerprint, refreshToken.UserId);
+                return Result.UnauthorizedFail<LoginUserResponse>("Refresh token expired");
+            }
 
-            return Result.Ok(await IssueTokens(user));
+            var user = refreshToken.User;
+            var newRefreshToken = GenerateRefreshToken();
+
+            // Revoking the old token and issuing the new one must be atomic, otherwise a failure
+            // between the two saves leaves the user holding a revoked token with no replacement
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            refreshToken.IsRevoked = true;
+            context.UserRefreshTokens.Add(new UserRefreshToken
+            {
+                Token = newRefreshToken,
+                UserId = user.Id,
+                ExpiresAt = DateTime.UtcNow.AddDays(30)
+            });
+
+            await context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            Log.Information("[Auth] User {UserId} rotated {OldFingerprint} -> {NewFingerprint}", user.Id, tokenFingerprint, Fingerprint(newRefreshToken));
+
+            return Result.Ok(new LoginUserResponse
+            {
+                AccessToken = GenerateJwtToken(user),
+                RefreshToken = newRefreshToken
+            });
         }
 
-        public async Task Logout(string? refreshToken)
+        public async Task DeleteUserSession(string userRefreshToken)
         {
-            if (string.IsNullOrWhiteSpace(refreshToken))
+            // Signing out with an unknown token is not an error, the client forgets its tokens either way
+            var revoked = await context.UserRefreshTokens
+                .Where(t => t.Token == userRefreshToken)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.IsRevoked, true));
+
+            if (revoked > 0)
             {
-                return;
+                Log.Information("[Auth] Session {Fingerprint} signed out", Fingerprint(userRefreshToken));
             }
-
-            var tokenHash = jwtTokenHelper.HashToken(refreshToken);
-
-            await context.UserRefreshTokens
-                .Where(t => t.TokenHash == tokenHash)
-                .ExecuteDeleteAsync();
         }
 
         public async Task<Result<GetCurrentUserDto>> GetCurrentUser()
         {
             var userId = userContextHelper.GetUserId();
-
             var user = await context.Users
-                .Where(u => u.Id == userId)
-                .Select(u => new GetCurrentUserDto
-                {
-                    Id = u.Id,
-                    Username = u.NavidromeUsername,
-                    IsAdmin = u.IsAdmin,
-                    ListenBrainzUsername = u.ListenBrainzUsername
-                })
+                .Where(x => x.Id == userId)
+                .Select(x => new GetCurrentUserDto { Username = x.Username, IsAdmin = x.IsAdmin })
                 .FirstOrDefaultAsync();
 
-            return user == null
-                ? Result.UnauthorizedFail<GetCurrentUserDto>("Your account no longer exists. Sign in again.")
-                : Result.Ok(user);
+            return user == null ? Result.UnauthorizedFail<GetCurrentUserDto>("User not found") : Result.Ok(user);
         }
 
-        private async Task<LoginResult> IssueTokens(User user)
+        private static string GenerateJwtToken(User user)
         {
-            var now = DateTime.UtcNow;
-            var refreshToken = jwtTokenHelper.CreateRefreshToken();
-
-            await context.UserRefreshTokens.AddAsync(new UserRefreshToken
+            var claims = new[]
             {
-                UserId = user.Id,
-                TokenHash = jwtTokenHelper.HashToken(refreshToken),
-                CreatedAt = now,
-                ExpiresAt = now.Add(JwtTokenHelper.RefreshTokenLifetime)
+                new Claim(ClaimTypes.Name, user.Username),
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
+            };
+
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("JwtKey")!));
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var token = new JwtSecurityToken(
+                issuer: Environment.GetEnvironmentVariable("JwtValidIssuer"),
+                audience: Environment.GetEnvironmentVariable("JwtValidAudience"),
+                claims: claims,
+                expires: DateTime.UtcNow.AddHours(1),
+                signingCredentials: creds);
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        private static string GenerateRefreshToken()
+        {
+            return Convert.ToBase64String(RandomNumberGenerator.GetBytes(128));
+        }
+
+        /// <summary>
+        /// Short identifier for correlating a token in the logs without writing the credential itself to disk.
+        /// </summary>
+        private static string Fingerprint(string token)
+        {
+            if (string.IsNullOrEmpty(token))
+            {
+                return "none";
+            }
+
+            return token.Length <= 10
+                ? $"(len {token.Length})"
+                : $"{token[..6]}…{token[^4..]} (len {token.Length})";
+        }
+
+        private async Task SaveRefreshToken(string token, int userId)
+        {
+            context.UserRefreshTokens.Add(new UserRefreshToken
+            {
+                Token = token,
+                UserId = userId,
+                ExpiresAt = DateTime.UtcNow.AddDays(30)
             });
 
             await context.SaveChangesAsync();
-
-            await context.UserRefreshTokens
-                .Where(t => t.UserId == user.Id && t.ExpiresAt < now)
-                .ExecuteDeleteAsync();
-
-            return new LoginResult
-            {
-                AccessToken = jwtTokenHelper.CreateAccessToken(user),
-                RefreshToken = refreshToken,
-                User = new GetCurrentUserDto
-                {
-                    Id = user.Id,
-                    Username = user.NavidromeUsername,
-                    IsAdmin = user.IsAdmin,
-                    ListenBrainzUsername = user.ListenBrainzUsername
-                }
-            };
         }
     }
 }

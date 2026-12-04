@@ -4,43 +4,45 @@ using Rabbithole.Domain.Database.Context;
 namespace Rabbithole.Tests.Infrastructure
 {
     /// <summary>
-    /// Base class for integration tests that need a real database.
-    /// Every test gets a fresh database built from the migrations.
+    /// Base class for integration tests that need a real database
+    /// Automatically creates and tears down the database for each test
     /// </summary>
     public abstract class DatabaseIntegrationTestBase
     {
         protected AppDbContext DbContext { get; private set; } = null!;
 
-        protected DbContextOptions<AppDbContext> DbContextOptions { get; private set; } = null!;
-
         [SetUp]
         public async Task SetUp()
         {
-            DbContextOptions = new DbContextOptionsBuilder<AppDbContext>()
+            var options = new DbContextOptionsBuilder<AppDbContext>()
                 .UseNpgsql(TestContainerSetup.ConnectionString)
                 .UseLazyLoadingProxies()
                 .EnableSensitiveDataLogging()
                 .Options;
 
-            DbContext = new AppDbContext(DbContextOptions);
+            DbContext = new AppDbContext(options);
 
+            // Ensure database is created fresh for each test
             await DbContext.Database.EnsureDeletedAsync();
 
-            // MigrateAsync (not EnsureCreatedAsync) so the migrations themselves are tested
+            // Use MigrateAsync instead of EnsureCreatedAsync to properly configure lazy loading proxies
             await DbContext.Database.MigrateAsync();
 
+            // Custom setup for derived classes
             await CustomSetUp();
         }
 
         [TearDown]
         public async Task TearDown()
         {
+            // Custom teardown for derived classes
             await CustomTearDown();
+
             await DbContext.DisposeAsync();
         }
 
         /// <summary>
-        /// Override to seed data and create the service under test
+        /// Override this method to add custom setup logic
         /// </summary>
         protected virtual Task CustomSetUp()
         {
@@ -48,7 +50,7 @@ namespace Rabbithole.Tests.Infrastructure
         }
 
         /// <summary>
-        /// Override to add custom teardown logic
+        /// Override this method to add custom teardown logic
         /// </summary>
         protected virtual Task CustomTearDown()
         {

@@ -1,0 +1,39 @@
+import Cover from '@/components/common/Cover'
+import IconButton from '@/components/common/IconButton'
+import CacheStatusLabel from '@/components/player/CacheStatusLabel'
+import { useTheme } from '@/context/themeContext'
+import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { SongItem } from '@/interfaces/api/shared/SongItem'
+import { makePlayerStyles } from '@/styles/playerStyles'
+import { Pressable, Text, View } from 'react-native'
+
+interface QueueRowProps {
+  song: SongItem
+  compact?: boolean
+  onPress: () => void
+  onRemove?: () => void
+}
+
+export default function QueueRow({ song, compact, onPress, onRemove }: QueueRowProps) {
+  const styles = useThemedStyles(makePlayerStyles)
+  const { theme } = useTheme()
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Play ${song.title}`}
+      style={({ pressed }) => [styles.queueRow, compact && styles.queueRowCompact, pressed && { opacity: 0.7 }]}
+    >
+      <Cover coverArtId={song.coverArtId} size={compact ? 34 : 36} radius={3} />
+      <View style={styles.queueRowText}>
+        <Text style={styles.queueRowTitle} numberOfLines={1}>{song.title}</Text>
+        <Text style={styles.queueRowArtist} numberOfLines={1}>{song.artistName}</Text>
+      </View>
+      <CacheStatusLabel songId={song.id} />
+      {onRemove !== undefined && (
+        <IconButton icon="close" label={`Remove ${song.title} from the queue`} onPress={onRemove} size={28} iconSize={14} colour={theme.colours.subtle} />
+      )}
+    </Pressable>
+  )
+}

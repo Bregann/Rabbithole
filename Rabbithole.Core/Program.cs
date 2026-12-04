@@ -1,225 +1,316 @@
 using Hangfire;
 using Hangfire.Dashboard.BasicAuthorization;
-using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Rabbithole.Core;
+using Rabbithole.Core.Controllers;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers;
-using Rabbithole.Domain.Interfaces.Api.Artists;
 using Rabbithole.Domain.Interfaces.Api.Auth;
-using Rabbithole.Domain.Interfaces.Api.Discover;
-using Rabbithole.Domain.Interfaces.Api.Feedback;
+using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
-using Rabbithole.Domain.Interfaces.Api.Requests;
-using Rabbithole.Domain.Interfaces.Api.Settings;
-using Rabbithole.Domain.Interfaces.Api.Status;
-using Rabbithole.Domain.Interfaces.Api.Sync;
 using Rabbithole.Domain.Interfaces.Helpers;
-using Rabbithole.Domain.Interfaces.ThirdParty;
-using Rabbithole.Domain.Services.Artists;
 using Rabbithole.Domain.Services.Auth;
-using Rabbithole.Domain.Services.Discover;
-using Rabbithole.Domain.Services.Feedback;
+using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
-using Rabbithole.Domain.Services.Requests;
-using Rabbithole.Domain.Services.Settings;
-using Rabbithole.Domain.Services.Status;
-using Rabbithole.Domain.Services.Sync;
-using Rabbithole.Domain.ThirdParty.AudioMuse;
-using Rabbithole.Domain.ThirdParty.Deezer;
-using Rabbithole.Domain.ThirdParty.Lidarr;
-using Rabbithole.Domain.ThirdParty.ListenBrainz;
-using Rabbithole.Domain.ThirdParty.Navidrome;
 using Serilog;
 using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
-var loggerConfiguration = new LoggerConfiguration()
+#if DEBUG
+using Hangfire.MemoryStorage;
+using Rabbithole.Domain.Helpers.FakeNavidrome;
+using Testcontainers.PostgreSql;
+#else
+using Hangfire.PostgreSql;
+#endif
+
+Log.Logger = new LoggerConfiguration()
     .WriteTo.Async(x => x.File("/app/Logs/log.log", retainedFileCountLimit: 7, rollingInterval: RollingInterval.Day))
     .WriteTo.Console()
-    .Enrich.WithProperty("Application", "Rabbithole" + (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development" ? "-Test" : ""));
+    .Enrich.WithProperty("Application", "Rabbithole-Api" + (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development" ? "-Test" : ""))
+    .WriteTo.Seq("http://192.168.1.20:5341")
+    .CreateLogger();
 
-// Seq is optional so the public image doesn't depend on anyone's log server
-var seqUrl = Environment.GetEnvironmentVariable("SeqUrl");
-if (!string.IsNullOrWhiteSpace(seqUrl))
-{
-    loggerConfiguration.WriteTo.Seq(seqUrl);
-}
-
-Log.Logger = loggerConfiguration.CreateLogger();
 Log.Information("Logger Setup");
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("rabbithole")
-    ?? throw new InvalidOperationException("ConnectionStrings__rabbithole is not set. Point it at your Postgres database.");
+// Add services to the container.
 
-var jwtKey = builder.Configuration["JwtKey"]
-    ?? throw new InvalidOperationException("JwtKey is not set. Use a random string of at least 32 characters.");
-
-builder.Services.AddControllers();
+// Enums go over the wire as names ("Album", "Playlist") so the app's types read naturally
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddMemoryCache();
 builder.Services.AddHealthChecks();
+
+// Add in our own helpers
+builder.Services.AddSingleton<IEnvironmentalSettingHelper, EnvironmentalSettingHelper>();
+builder.Services.AddSingleton<ICredentialProtector, CredentialProtector>();
+builder.Services.AddScoped<IUserContextHelper, UserContextHelper>();
+builder.Services.AddScoped<ICurrentUserHelper, CurrentUserHelper>();
+builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+
+// Navidrome. Streams can run for minutes, but the timeout only covers getting the response headers
+builder.Services.AddHttpClient<NavidromeClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
+#if DEBUG
+// With no NavidromeUrl setting the app runs against a made-up library. Settings load after the container
+// is built, so the choice is made each time a client is resolved
+builder.Services.AddSingleton<FakeNavidromeClient>();
+builder.Services.AddScoped<INavidromeClient>(sp =>
+    string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
+        ? sp.GetRequiredService<FakeNavidromeClient>()
+        : sp.GetRequiredService<NavidromeClient>());
+#else
+builder.Services.AddScoped<INavidromeClient>(sp => sp.GetRequiredService<NavidromeClient>());
+#endif
+
+// Auth
+builder.Services.AddScoped<IAuthService, AuthService>();
+
+// Home
+builder.Services.AddScoped<IHomeService, HomeService>();
+
+// Library
+builder.Services.AddScoped<ILibraryBrowseService, LibraryBrowseService>();
+builder.Services.AddScoped<ILibrarySearchService, LibrarySearchService>();
+builder.Services.AddScoped<ILibraryFavouritesService, LibraryFavouritesService>();
+builder.Services.AddScoped<ILibraryCoverArtService, LibraryCoverArtService>();
+
+// Playlists
+builder.Services.AddScoped<IPlaylistsService, PlaylistsService>();
+builder.Services.AddScoped<IPlaylistEditService, PlaylistEditService>();
+
+// Player
+builder.Services.AddScoped<IPlayerStreamService, PlayerStreamService>();
+builder.Services.AddScoped<IPlayerScrobbleService, PlayerScrobbleService>();
+builder.Services.AddScoped<IPlayQueueService, PlayQueueService>();
+
+// Encrypts the stored Navidrome passwords. Keys live in Postgres so they survive container rebuilds
+builder.Services.AddDataProtection()
+    .SetApplicationName("Rabbithole")
+    .PersistKeysToDbContext<AppDbContext>();
+
+// Add in the auth
+builder.Services.AddAuthorization();
 
 // Expected failures come back from the services as Results, so only unhandled exceptions reach
 // the exception handler. ProblemDetails turns those into a generic 500 with no internals exposed
 builder.Services.AddProblemDetails();
 
-// Database
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseLazyLoadingProxies()
-           .UseNpgsql(connectionString));
-
-// Stored Navidrome passwords are encrypted with keys kept in Postgres, so they survive container rebuilds
-builder.Services.AddDataProtection()
-    .SetApplicationName("Rabbithole")
-    .PersistKeysToDbContext<AppDbContext>();
-
-// Helpers
-builder.Services.AddSingleton<IEnvironmentalSettingHelper, EnvironmentalSettingHelper>();
-builder.Services.AddScoped<IUserContextHelper, UserContextHelper>();
-builder.Services.AddScoped<ICurrentUserHelper, CurrentUserHelper>();
-builder.Services.AddScoped<ICredentialProtector, CredentialProtector>();
-builder.Services.AddScoped<INavidromeCredentialHelper, NavidromeCredentialHelper>();
-builder.Services.AddScoped<ILibraryStateHelper, LibraryStateHelper>();
-builder.Services.AddSingleton<IJwtTokenHelper, JwtTokenHelper>();
-
-// External API clients
-builder.Services.AddHttpClient<INavidromeApiClient, NavidromeApiClient>();
-builder.Services.AddHttpClient<IDeezerApiClient, DeezerApiClient>(c => c.Timeout = TimeSpan.FromSeconds(15));
-builder.Services.AddHttpClient<IListenBrainzApiClient, ListenBrainzApiClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
-builder.Services.AddHttpClient<ILidarrApiClient, LidarrApiClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
-builder.Services.AddHttpClient<IAudioMuseApiClient, AudioMuseApiClient>(c => c.Timeout = TimeSpan.FromSeconds(20));
-
-// Status
-builder.Services.AddScoped<IStatusService, StatusService>();
-
-// Auth & settings
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<ISettingsService, SettingsService>();
-builder.Services.AddScoped<IFeedbackService, FeedbackService>();
-
-// Discovery
-builder.Services.AddScoped<IArtistsService, ArtistsService>();
-builder.Services.AddScoped<IRelatedArtistsService, RelatedArtistsService>();
-builder.Services.AddScoped<ISeedArtistsService, SeedArtistsService>();
-builder.Services.AddScoped<IDiscoverFeedService, DiscoverFeedService>();
-builder.Services.AddScoped<IWeeklyExplorationService, WeeklyExplorationService>();
-builder.Services.AddScoped<IWeeklyPicksService, WeeklyPicksService>();
-
-// Library, playlists & playback
-builder.Services.AddScoped<ILibraryService, LibraryService>();
-builder.Services.AddScoped<IPlaylistsService, PlaylistsService>();
-builder.Services.AddScoped<IPlaylistSuggestionsService, PlaylistSuggestionsService>();
-builder.Services.AddScoped<IPlayerService, PlayerService>();
-
-// Requests & scheduled jobs
-builder.Services.AddScoped<IRequestsService, RequestsService>();
-builder.Services.AddScoped<IRequestProcessingService, RequestProcessingService>();
-builder.Services.AddScoped<IWeeklyDiscoverySyncService, WeeklyDiscoverySyncService>();
-
-// Auth: JWT read from the accessToken cookie (same pattern as Orbit)
-builder.Services.AddAuthorization();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        // Map "nameid"/"unique_name"/"role" back to ClaimTypes.* so UserContextHelper and [Authorize(Roles)] work
-        options.MapInboundClaims = true;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = JwtTokenHelper.Issuer,
-            ValidAudience = JwtTokenHelper.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+            ValidIssuer = Environment.GetEnvironmentVariable("JwtValidIssuer"),
+            ValidAudience = Environment.GetEnvironmentVariable("JwtValidAudience"),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("JwtKey")!))
         };
 
+        // Android and desktop send "Authorization: Bearer"; the web sends its HttpOnly cookie
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
             {
-                context.Token = context.Request.Cookies["accessToken"];
+                if (string.IsNullOrEmpty(context.Token) && context.Request.Cookies.TryGetValue(AuthController.AccessTokenCookie, out var cookieToken))
+                {
+                    context.Token = cookieToken;
+                }
+
                 return Task.CompletedTask;
             }
         };
     });
 
-// Hangfire
-builder.Services.AddHangfire(configuration => configuration
-    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-    .UseSimpleAssemblyNameTypeSerializer()
-    .UseRecommendedSerializerSettings()
-    .UsePostgreSqlStorage(c => c.UseNpgsqlConnection(connectionString)));
+// Rabbithole sits behind Nginx Proxy Manager, so the client IP and scheme come from its forwarded headers.
+// The proxy's address isn't fixed (Docker network), so trust whichever proxy forwards the request
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
+// Sign-in checks the password against Navidrome, so limit attempts per client IP to stop
+// Rabbithole being used to guess Navidrome passwords
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimitPolicies.Login, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(5),
+            QueueLimit = 0
+        }));
+});
+
+#if DEBUG
+// In production the web app is served by this API, so it's same-origin. In development the Expo web
+// dev server runs on its own port and needs CORS to call the API with cookies
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ExpoDevServer", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:8081")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
+GlobalConfiguration.Configuration.UseMemoryStorage();
+
+var postgresContainer = new PostgreSqlBuilder("postgres:16")
+    .WithDatabase("rabbitholecontainer")
+    .WithUsername("testuser")
+    .WithPassword("testpass")
+    .WithPortBinding(5432, true)
+    .Build();
+
+await postgresContainer.StartAsync();
+
+var connectionString = postgresContainer.GetConnectionString();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseLazyLoadingProxies()
+           .UseNpgsql(connectionString));
+
+builder.Services.AddHangfire(configuration => configuration
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseSimpleAssemblyNameTypeSerializer()
+        .UseRecommendedSerializerSettings()
+        .UseMemoryStorage()
+        );
+
+#else
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseLazyLoadingProxies()
+           .UseNpgsql(Environment.GetEnvironmentVariable("RabbitholeConnString")));
+
+GlobalConfiguration.Configuration.UsePostgreSqlStorage(c => c.UseNpgsqlConnection(Environment.GetEnvironmentVariable("RabbitholeConnString")));
+
+builder.Services.AddHangfire(configuration => configuration
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseSimpleAssemblyNameTypeSerializer()
+        .UseRecommendedSerializerSettings()
+        .UsePostgreSqlStorage(c => c.UseNpgsqlConnection(Environment.GetEnvironmentVariable("RabbitholeConnString")))
+        );
+#endif
+
+// hangfire
 builder.Services.AddHangfireServer(options => options.SchedulePollingInterval = TimeSpan.FromSeconds(10));
 
 var app = builder.Build();
 
-// Migrate and seed before anything reads settings
+app.UseForwardedHeaders();
+
+#if DEBUG
+app.UseCors("ExpoDevServer");
+
+// Seed the database
 using (var scope = app.Services.CreateScope())
 {
-    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await context.Database.MigrateAsync();
-    await DatabaseSeedHelper.SeedEnvironmentalSettings(context, Environment.GetEnvironmentVariable);
-}
+    var dbContext = scope.ServiceProvider.GetService<AppDbContext>();
 
-var environmentalSettingHelper = app.Services.GetRequiredService<IEnvironmentalSettingHelper>();
+    if (dbContext == null)
+    {
+        throw new Exception("DbContext is null");
+    }
+
+    // protection to only run when the connection string is to the test container
+    var dbConnectionString = dbContext.Database.GetConnectionString();
+    if (!string.IsNullOrEmpty(dbConnectionString) &&
+        (dbConnectionString.Contains("127.0.0.1") ||
+        dbConnectionString.Contains("rabbitholecontainer")))
+    {
+        dbContext.Database.EnsureDeleted();
+        dbContext.Database.EnsureCreated();
+
+        await DatabaseSeedHelper.SeedDatabase(dbContext);
+    }
+}
+#else
+// Apply any pending migrations. The environmental settings are added to the database by hand
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
+#endif
+
+var environmentalSettingHelper = app.Services.GetService<IEnvironmentalSettingHelper>()!;
 await environmentalSettingHelper.LoadEnvironmentalSettings();
 
+// Configure the HTTP request pipeline.
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+#if DEBUG
+// Not exposed in production, there's no reason to publish a map of every endpoint
+app.UseSwagger();
+app.UseSwaggerUI();
+#else
+app.UseHsts();
+#endif
 
-// The React SPA is copied into wwwroot at publish time (see Dockerfile / AppHost)
+app.UseRateLimiter();
+
+// The built web app is copied into wwwroot, so the API serves it from the same origin
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-var hangfireAuth = new[] { new BasicAuthAuthorizationFilter(new BasicAuthAuthorizationFilterOptions
+app.MapControllers();
+app.MapHealthChecks("/health");
+
+var auth = new[] { new BasicAuthAuthorizationFilter(new BasicAuthAuthorizationFilterOptions
 {
     RequireSsl = false,
     SslRedirect = false,
     LoginCaseSensitive = true,
-    Users =
-    [
+    Users = new []
+    {
         new BasicAuthAuthorizationUser
         {
-            Login = environmentalSettingHelper.TryGetEnvironmentalSettingValue(EnvironmentalSettingEnum.HangfireUsername) ?? "admin",
-            PasswordClear = environmentalSettingHelper.TryGetEnvironmentalSettingValue(EnvironmentalSettingEnum.HangfirePassword) ?? Guid.NewGuid().ToString()
+            Login = environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.HangfireUsername),
+            PasswordClear = environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.HangfirePassword)
         }
-    ]
+    }
 })};
 
 app.MapHangfireDashboard("/hangfire", new DashboardOptions
 {
-    Authorization = hangfireAuth,
-    IgnoreAntiforgeryToken = true
+    Authorization = auth
 }, JobStorage.Current);
 
-app.MapControllers();
-// Unraid/Docker health checks
-app.MapHealthChecks("/health");
-
-// Client-side routes fall back to the SPA
+// Unknown API routes are a 404, everything else is a route in the web app
+app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
-HangfireJobSetup.RegisterJobs();
+#if !DEBUG
+HangfireJobSetup.SetupRecurringJobs();
+#endif
 
 app.Run();

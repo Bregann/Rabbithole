@@ -1,0 +1,95 @@
+import IconRail from '@/components/layout/IconRail'
+import PhoneTabBar from '@/components/layout/PhoneTabBar'
+import MiniPlayer from '@/components/player/MiniPlayer'
+import PlayerBar from '@/components/player/PlayerBar'
+import QueuePanel from '@/components/player/QueuePanel'
+import { useAuth } from '@/context/authContext'
+import { usePlayer } from '@/context/playerContext'
+import { NavDestination, activeDestination } from '@/helpers/navigationHelper'
+import { useResponsive } from '@/hooks/useResponsive'
+import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useToggleFavourite } from '@/hooks/useToggleFavourite'
+import { TAB_BAR_HEIGHT, makeLayoutStyles } from '@/styles/layoutStyles'
+import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router'
+import { ReactNode, useState } from 'react'
+import { View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+interface AppShellProps {
+  children: ReactNode
+}
+
+/**
+ * The chrome around every signed-in screen. Desktop: icon rail, queue panel and player bar.
+ * Phone: bottom tabs and the floating mini player. `children` (the navigator) keeps the same place in the
+ * tree either way, so resizing a browser across the breakpoint never remounts the screens.
+ */
+export default function AppShell({ children }: AppShellProps) {
+  const styles = useThemedStyles(makeLayoutStyles)
+  const { user } = useAuth()
+  const { isDesktop } = useResponsive()
+  const insets = useSafeAreaInsets()
+  const pathname = usePathname()
+  const { view } = useGlobalSearchParams()
+  const router = useRouter()
+  const player = usePlayer()
+  const toggleFavourite = useToggleFavourite()
+  const [queueOpen, setQueueOpen] = useState(true)
+
+  const signedIn = user !== null
+  const desktopChrome = signedIn && isDesktop
+  const phoneChrome = signedIn && !isDesktop && pathname !== '/now-playing'
+  const active = activeDestination(pathname, view)
+
+  const navigate = (destination: NavDestination) => {
+    switch (destination) {
+      case 'home':
+        router.navigate('/')
+        break
+      case 'search':
+        router.navigate('/search')
+        break
+      case 'library':
+        router.navigate({ pathname: '/library', params: { view: 'albums' } })
+        break
+      case 'playlists':
+        router.navigate({ pathname: '/library', params: { view: 'playlists' } })
+        break
+      case 'settings':
+        router.navigate('/settings')
+        break
+    }
+  }
+
+  return (
+    <View style={[styles.shell, !isDesktop && { paddingTop: insets.top }]}>
+      <View style={styles.shellRow}>
+        {desktopChrome && <IconRail active={active} username={user.username} onNavigate={navigate} />}
+        <View style={styles.content}>{children}</View>
+        {desktopChrome && queueOpen && (
+          <QueuePanel
+            currentSong={player.currentSong}
+            upcoming={player.queue.slice(player.index + 1)}
+            upcomingStart={player.index + 1}
+            onPlayAt={player.playAt}
+            onRemoveAt={player.removeAt}
+            onClear={player.clearUpcoming}
+            onClose={() => setQueueOpen(false)}
+          />
+        )}
+      </View>
+      {desktopChrome && <PlayerBar queueOpen={queueOpen} onToggleQueue={() => setQueueOpen((open) => !open)} />}
+      {phoneChrome && player.currentSong !== null && (
+        <MiniPlayer
+          song={player.currentSong}
+          isPlaying={player.isPlaying}
+          bottom={TAB_BAR_HEIGHT + insets.bottom + 8}
+          onOpen={() => router.push('/now-playing')}
+          onTogglePlay={player.togglePlay}
+          onToggleFavourite={() => player.currentSong && toggleFavourite(player.currentSong)}
+        />
+      )}
+      {phoneChrome && <PhoneTabBar active={active} bottomInset={insets.bottom} onNavigate={navigate} />}
+    </View>
+  )
+}

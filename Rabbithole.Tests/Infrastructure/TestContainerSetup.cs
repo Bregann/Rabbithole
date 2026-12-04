@@ -1,9 +1,10 @@
 using Testcontainers.PostgreSql;
 
-namespace Rabbithole.Tests.Infrastructure
+// Root test namespace on purpose: a [SetUpFixture] only runs for tests in its own namespace and below
+namespace Rabbithole.Tests
 {
     /// <summary>
-    /// Starts one PostgreSQL container for the whole test run
+    /// Manages the lifecycle of the PostgreSQL test container across all tests
     /// </summary>
     [SetUpFixture]
     public class TestContainerSetup
@@ -19,7 +20,6 @@ namespace Rabbithole.Tests.Infrastructure
                 {
                     throw new InvalidOperationException("Container has not been started. Call OneTimeSetUp first.");
                 }
-
                 return _connectionString;
             }
         }
@@ -27,7 +27,12 @@ namespace Rabbithole.Tests.Infrastructure
         [OneTimeSetUp]
         public async Task OneTimeSetUp()
         {
-            _postgresContainer = new PostgreSqlBuilder("postgres:17")
+            await InitializeContainerAsync();
+        }
+
+        private static async Task InitializeContainerAsync()
+        {
+            _postgresContainer = new PostgreSqlBuilder("postgres:16")
                 .WithDatabase("rabbithole_test_db")
                 .WithUsername("test_user")
                 .WithPassword("test_password")
@@ -37,7 +42,7 @@ namespace Rabbithole.Tests.Infrastructure
             await _postgresContainer.StartAsync();
             _connectionString = _postgresContainer.GetConnectionString();
 
-            Console.WriteLine("Test container started");
+            Console.WriteLine($"Test container started with connection string: {_connectionString}");
         }
 
         [OneTimeTearDown]

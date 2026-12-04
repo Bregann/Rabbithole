@@ -1,0 +1,111 @@
+// Per-weight imports so only these TTFs end up in the bundle
+import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold'
+import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque/800ExtraBold'
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium'
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
+import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono/500Medium'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useFonts } from 'expo-font'
+import { Stack } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
+import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
+
+import ToastHost from '@/components/common/ToastHost'
+import AppShell from '@/components/layout/AppShell'
+import { AuthProvider, useAuth } from '@/context/authContext'
+import { DeviceSettingsProvider } from '@/context/deviceSettingsContext'
+import { PlayerProvider } from '@/context/playerContext'
+import { SongActionsProvider } from '@/context/songActionsContext'
+import { ThemeProvider, useTheme } from '@/context/themeContext'
+import { useResponsive } from '@/hooks/useResponsive'
+
+export { ErrorBoundary } from 'expo-router'
+
+SplashScreen.preventAutoHideAsync()
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60 * 1000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+})
+
+export default function RootLayout() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <AuthProvider>
+          <DeviceSettingsProvider>
+            <PlayerProvider>
+              <RootNavigator />
+            </PlayerProvider>
+          </DeviceSettingsProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  )
+}
+
+function RootNavigator() {
+  const { theme, isLoaded } = useTheme()
+  const { user, isLoading } = useAuth()
+  const { isDesktop } = useResponsive()
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_600SemiBold,
+    BricolageGrotesque_800ExtraBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    JetBrainsMono_500Medium,
+  })
+
+  // Fall back to system fonts rather than hang on the splash screen if a font fails
+  const ready = isLoaded && !isLoading && (fontsLoaded || fontError !== null)
+  const signedIn = user !== null
+
+  useEffect(() => {
+    if (ready) {
+      SplashScreen.hideAsync()
+    }
+  }, [ready])
+
+  if (!ready) {
+    return null
+  }
+
+  return (
+    <SongActionsProvider>
+      <AppShell>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.colours.background },
+            animation: isDesktop ? 'none' : 'default',
+          }}
+        >
+          <Stack.Protected guard={signedIn}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(stack)/album/[id]" />
+            <Stack.Screen name="(stack)/artist/[id]" />
+            <Stack.Screen name="(stack)/playlist/[id]" />
+            <Stack.Screen name="(stack)/settings" />
+            <Stack.Screen
+              name="(stack)/now-playing"
+              options={{ animation: isDesktop ? 'none' : 'slide_from_bottom', presentation: isDesktop ? 'card' : 'fullScreenModal' }}
+            />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn}>
+            <Stack.Screen name="(auth)/login" />
+          </Stack.Protected>
+        </Stack>
+      </AppShell>
+      <ToastHost />
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+    </SongActionsProvider>
+  )
+}

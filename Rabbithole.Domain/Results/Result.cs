@@ -15,7 +15,7 @@ namespace Rabbithole.Domain.Results
 
     /// <summary>
     /// Outcome of an operation that can fail for an expected, user-facing reason (validation,
-    /// a missing playlist, an artist that is already hidden). Used instead of throwing, so expected
+    /// a missing album, a job that is already running). Used instead of throwing, so expected
     /// failures are part of the method signature rather than control flow via exceptions.
     ///
     /// Error is always safe to show to the user. Genuinely exceptional situations (missing

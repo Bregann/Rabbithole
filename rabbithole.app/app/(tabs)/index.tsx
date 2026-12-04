@@ -1,0 +1,114 @@
+import MediaCollection, { SHELF_TILE_WIDTH } from '@/components/common/MediaCollection'
+import MediaTile from '@/components/common/MediaTile'
+import SectionHeader from '@/components/common/SectionHeader'
+import StateView from '@/components/common/StateView'
+import HomeHeader from '@/components/home/HomeHeader'
+import OnRepeatList from '@/components/home/OnRepeatList'
+import { useAuth } from '@/context/authContext'
+import { usePlayer } from '@/context/playerContext'
+import { useSongActions } from '@/context/songActionsContext'
+import { getGreeting } from '@/helpers/greetingHelper'
+import { QueryKeys } from '@/helpers/QueryKeys'
+import { getData } from '@/helpers/queryHelper'
+import { usePagePadding } from '@/hooks/usePagePadding'
+import { useResponsive } from '@/hooks/useResponsive'
+import { useShufflePlay } from '@/hooks/useShufflePlay'
+import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { GetHomeDto } from '@/interfaces/api/home/GetHomeDto'
+import { makePageStyles } from '@/styles/pageStyles'
+import { useQuery } from '@tanstack/react-query'
+import { useRouter } from 'expo-router'
+import { ScrollView, View } from 'react-native'
+
+export default function HomeScreen() {
+  const styles = useThemedStyles(makePageStyles)
+  const router = useRouter()
+  const { user } = useAuth()
+  const { isDesktop } = useResponsive()
+  const padding = usePagePadding()
+  const { play, currentSong } = usePlayer()
+  const { openSongActions } = useSongActions()
+  const { shuffle, loadingSource } = useShufflePlay()
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: [QueryKeys.Home],
+    queryFn: () => getData<GetHomeDto>('/api/Home/GetHome'),
+  })
+  const tileWidth = isDesktop ? undefined : SHELF_TILE_WIDTH
+
+  const openAlbums = (sort: string) => router.navigate({ pathname: '/library', params: { view: 'albums', sort } })
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.page, !isDesktop && styles.pageCompact, padding]}>
+      <HomeHeader
+        greeting={getGreeting()}
+        username={user?.username ?? ''}
+        stats={data?.stats}
+        compact={!isDesktop}
+        shufflingSource={loadingSource}
+        onShuffle={shuffle}
+        onOpenAccount={() => router.push('/settings')}
+      />
+
+      {isLoading && <StateView kind="loading" />}
+      {isError && <StateView kind="error" message="Home couldn't load. Is Navidrome running?" onRetry={refetch} />}
+
+      {data !== undefined && (
+        <>
+          {data.recentlyPlayed.length > 0 && (
+            <View style={isDesktop ? styles.section : styles.sectionCompact}>
+              <SectionHeader number="01" title="Recently played" linkLabel={isDesktop ? 'View history' : undefined} onLinkPress={() => openAlbums('RecentlyPlayed')} />
+              <MediaCollection shelfOnPhone>
+                {data.recentlyPlayed.map((item) => (
+                  <MediaTile
+                    key={`${item.kind}-${item.id}`}
+                    title={item.name}
+                    subtitle={item.subtitle}
+                    meta={isDesktop ? item.meta : null}
+                    coverArtId={item.coverArtId}
+                    badge={item.kind === 'Playlist' ? 'PLAYLIST' : undefined}
+                    fallbackIcon={item.kind === 'Playlist' ? 'playlists' : 'disc'}
+                    width={tileWidth}
+                    onPress={() => router.push({ pathname: item.kind === 'Playlist' ? '/playlist/[id]' : '/album/[id]', params: { id: item.id } })}
+                  />
+                ))}
+              </MediaCollection>
+            </View>
+          )}
+
+          <View style={isDesktop ? styles.section : styles.sectionCompact}>
+            <SectionHeader number={data.recentlyPlayed.length > 0 ? '02' : '01'} title="Recently added" linkLabel={isDesktop ? 'View all' : undefined} onLinkPress={() => openAlbums('RecentlyAdded')} />
+            {data.recentlyAdded.length === 0
+              ? <StateView kind="empty" message="Albums show up here once Navidrome has scanned your music." />
+              : (
+                <MediaCollection shelfOnPhone>
+                  {data.recentlyAdded.map((album) => (
+                    <MediaTile
+                      key={album.id}
+                      title={album.name}
+                      subtitle={album.artistName}
+                      meta={isDesktop && album.year !== null ? String(album.year) : null}
+                      coverArtId={album.coverArtId}
+                      width={tileWidth}
+                      onPress={() => router.push({ pathname: '/album/[id]', params: { id: album.id } })}
+                    />
+                  ))}
+                </MediaCollection>
+              )}
+          </View>
+
+          {data.onRepeat.length > 0 && (
+            <View style={isDesktop ? styles.section : styles.sectionCompact}>
+              <SectionHeader number={data.recentlyPlayed.length > 0 ? '03' : '02'} title="On repeat" />
+              <OnRepeatList
+                songs={data.onRepeat}
+                currentSongId={currentSong?.id ?? null}
+                onPlay={(index) => play(data.onRepeat, index, { kind: 'queue', id: null, name: 'On repeat' })}
+                onMore={(song) => openSongActions({ song })}
+              />
+            </View>
+          )}
+        </>
+      )}
+    </ScrollView>
+  )
+}

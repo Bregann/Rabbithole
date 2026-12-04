@@ -1,0 +1,47 @@
+import TrackRow from '@/components/common/TrackRow'
+import { useResponsive } from '@/hooks/useResponsive'
+import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { SongItem } from '@/interfaces/api/shared/SongItem'
+import { makeHomeStyles } from '@/styles/homeStyles'
+import { View } from 'react-native'
+
+interface OnRepeatListProps {
+  songs: SongItem[]
+  currentSongId: string | null
+  onPlay: (_index: number) => void
+  onMore: (_song: SongItem) => void
+}
+
+/** Most-played songs in two columns on wide screens, with big faint numbers */
+export default function OnRepeatList({ songs, currentSongId, onPlay, onMore }: OnRepeatListProps) {
+  const styles = useThemedStyles(makeHomeStyles)
+  const { isDesktop } = useResponsive()
+  const half = isDesktop ? Math.ceil(songs.length / 2) : songs.length
+  const columns = isDesktop ? [songs.slice(0, half), songs.slice(half)] : [songs]
+
+  return (
+    <View style={styles.onRepeatGrid}>
+      {columns.map((column, columnIndex) => (
+        <View key={columnIndex} style={styles.onRepeatColumn}>
+          {column.map((song, i) => {
+            const index = columnIndex * half + i
+
+            return (
+              <TrackRow
+                key={song.id}
+                song={song}
+                number={index + 1}
+                bigNumber
+                showCover
+                trailingLabel={`${song.playCount} plays`}
+                isCurrent={song.id === currentSongId}
+                onPress={() => onPlay(index)}
+                onMore={() => onMore(song)}
+              />
+            )
+          })}
+        </View>
+      ))}
+    </View>
+  )
+}

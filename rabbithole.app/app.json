@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Rabbithole",
+    "slug": "rabbithole",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "rabbithole",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#100E0D",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#100E0D",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.bregan.rabbithole.app"
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#100E0D"
+        }
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-secure-store",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "ApiUrl": "https://rabbithole.bregan.me"
+    }
+  }
+}

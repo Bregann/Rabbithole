@@ -1,0 +1,255 @@
+import Button from '@/components/common/Button'
+import IconButton from '@/components/common/IconButton'
+import ListRow from '@/components/common/ListRow'
+import MediaCollection from '@/components/common/MediaCollection'
+import MediaTile from '@/components/common/MediaTile'
+import StateView from '@/components/common/StateView'
+import TextInputModal from '@/components/common/TextInputModal'
+import TrackList from '@/components/common/TrackList'
+import LibraryChips from '@/components/library/LibraryChips'
+import LibraryToolbar from '@/components/library/LibraryToolbar'
+import { usePlayer } from '@/context/playerContext'
+import { useSongActions } from '@/context/songActionsContext'
+import { pluralise } from '@/helpers/countHelper'
+import { LibraryView, albumMeta, albumSortLabels, artistMeta, isLibraryView, nextAlbumSort, playlistMeta } from '@/helpers/libraryHelper'
+import { useMutationPost } from '@/helpers/mutations/useMutationPost'
+import { QueryKeys } from '@/helpers/QueryKeys'
+import { getData } from '@/helpers/queryHelper'
+import { usePagePadding } from '@/hooks/usePagePadding'
+import { useResponsive } from '@/hooks/useResponsive'
+import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useToggleFavourite } from '@/hooks/useToggleFavourite'
+import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
+import { GetAlbumsDto } from '@/interfaces/api/library/GetAlbumsDto'
+import { GetArtistsDto } from '@/interfaces/api/library/GetArtistsDto'
+import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
+import { CreatePlaylistDto } from '@/interfaces/api/playlists/CreatePlaylistDto'
+import { CreatePlaylistRequest } from '@/interfaces/api/playlists/CreatePlaylistRequest'
+import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
+import { makeLibraryStyles } from '@/styles/libraryStyles'
+import { makePageStyles } from '@/styles/pageStyles'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useState } from 'react'
+import { ScrollView, Text, View } from 'react-native'
+
+const PAGE_SIZE = 60
+const albumSorts: AlbumSort[] = ['RecentlyAdded', 'RecentlyPlayed', 'MostPlayed', 'Alphabetical']
+
+export default function LibraryScreen() {
+  const styles = useThemedStyles(makePageStyles)
+  const libraryStyles = useThemedStyles(makeLibraryStyles)
+  const router = useRouter()
+  const params = useLocalSearchParams<{ view?: string, sort?: string }>()
+  const { isDesktop } = useResponsive()
+  const padding = usePagePadding()
+  const { play, currentSong } = usePlayer()
+  const { openSongActions } = useSongActions()
+  const toggleFavourite = useToggleFavourite()
+  const [creating, setCreating] = useState(false)
+
+  const view: LibraryView = isLibraryView(params.view) ? params.view : 'playlists'
+  const sort: AlbumSort = albumSorts.includes(params.sort as AlbumSort) ? params.sort as AlbumSort : 'RecentlyAdded'
+
+  const playlists = useQuery({
+    queryKey: [QueryKeys.Playlists],
+    queryFn: () => getData<GetPlaylistsDto>('/api/Playlists/GetPlaylists'),
+    enabled: view === 'playlists',
+  })
+  const albums = useInfiniteQuery({
+    queryKey: [QueryKeys.Albums, sort],
+    queryFn: ({ pageParam }) => getData<GetAlbumsDto>('/api/Library/GetAlbums', { sort, offset: pageParam, size: PAGE_SIZE }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * PAGE_SIZE : undefined),
+    enabled: view === 'albums',
+  })
+  const artists = useQuery({
+    queryKey: [QueryKeys.Artists],
+    queryFn: () => getData<GetArtistsDto>('/api/Library/GetArtists'),
+    enabled: view === 'artists',
+  })
+  const liked = useQuery({
+    queryKey: [QueryKeys.LikedSongs],
+    queryFn: () => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'),
+    enabled: view === 'songs',
+  })
+
+  const createPlaylist = useMutationPost<CreatePlaylistRequest, CreatePlaylistDto>({
+    url: '/api/Playlists/CreatePlaylist',
+    invalidateQueries: [[QueryKeys.Playlists]],
+    onSuccess: (data) => {
+      setCreating(false)
+      if (data !== undefined) {
+        router.push({ pathname: '/playlist/[id]', params: { id: data.id } })
+      }
+    },
+  })
+
+  const albumList = albums.data?.pages.flatMap((page) => page.albums) ?? []
+  const likedSource = { kind: 'liked' as const, id: null, name: 'Liked songs' }
+
+  const renderContent = () => {
+    switch (view) {
+      case 'playlists':
+        if (playlists.isLoading) return <StateView kind="loading" />
+        if (playlists.isError) return <StateView kind="error" message={playlists.error.message} onRetry={playlists.refetch} />
+        return (
+          <>
+            <LibraryToolbar countLabel={pluralise(playlists.data?.playlists.length ?? 0, 'PLAYLIST')} />
+            {playlists.data?.playlists.length === 0 && <StateView kind="empty" title="No playlists yet" message="Make one with the + button." />}
+            <View>
+              {playlists.data?.playlists.map((playlist) => (
+                <ListRow
+                  key={playlist.id}
+                  title={playlist.name}
+                  meta={playlistMeta(playlist)}
+                  coverArtId={playlist.coverArtId}
+                  fallbackIcon="playlists"
+                  onPress={() => router.push({ pathname: '/playlist/[id]', params: { id: playlist.id } })}
+                />
+              ))}
+            </View>
+          </>
+        )
+
+      case 'albums':
+        if (albums.isLoading) return <StateView kind="loading" />
+        if (albums.isError) return <StateView kind="error" message={albums.error.message} onRetry={albums.refetch} />
+        return (
+          <>
+            <LibraryToolbar
+              countLabel={albums.hasNextPage ? `${albumList.length}+ ALBUMS` : pluralise(albumList.length, 'ALBUM')}
+              sortLabel={albumSortLabels[sort]}
+              onSortPress={() => router.setParams({ sort: nextAlbumSort(sort) })}
+            />
+            {isDesktop
+              ? (
+                <MediaCollection>
+                  {albumList.map((album) => (
+                    <MediaTile
+                      key={album.id}
+                      title={album.name}
+                      subtitle={album.artistName}
+                      meta={album.year !== null ? String(album.year) : null}
+                      coverArtId={album.coverArtId}
+                      onPress={() => router.push({ pathname: '/album/[id]', params: { id: album.id } })}
+                    />
+                  ))}
+                </MediaCollection>
+              )
+              : (
+                <View>
+                  {albumList.map((album) => (
+                    <ListRow
+                      key={album.id}
+                      title={album.name}
+                      meta={albumMeta(album).toUpperCase()}
+                      coverArtId={album.coverArtId}
+                      onPress={() => router.push({ pathname: '/album/[id]', params: { id: album.id } })}
+                    />
+                  ))}
+                </View>
+              )}
+            {albums.hasNextPage && (
+              <View style={libraryStyles.loadMore}>
+                <Button label="Load more" onPress={() => albums.fetchNextPage()} loading={albums.isFetchingNextPage} />
+              </View>
+            )}
+          </>
+        )
+
+      case 'artists':
+        if (artists.isLoading) return <StateView kind="loading" />
+        if (artists.isError) return <StateView kind="error" message={artists.error.message} onRetry={artists.refetch} />
+        return (
+          <>
+            <LibraryToolbar countLabel={pluralise(artists.data?.artists.length ?? 0, 'ARTIST')} />
+            {isDesktop
+              ? (
+                <MediaCollection>
+                  {artists.data?.artists.map((artist) => (
+                    <MediaTile
+                      key={artist.id}
+                      title={artist.name}
+                      subtitle={pluralise(artist.albumCount, 'album').toLowerCase()}
+                      coverArtId={artist.coverArtId}
+                      round
+                      fallbackIcon="person"
+                      onPress={() => router.push({ pathname: '/artist/[id]', params: { id: artist.id } })}
+                    />
+                  ))}
+                </MediaCollection>
+              )
+              : (
+                <View>
+                  {artists.data?.artists.map((artist) => (
+                    <ListRow
+                      key={artist.id}
+                      title={artist.name}
+                      meta={artistMeta(artist)}
+                      coverArtId={artist.coverArtId}
+                      round
+                      fallbackIcon="person"
+                      onPress={() => router.push({ pathname: '/artist/[id]', params: { id: artist.id } })}
+                    />
+                  ))}
+                </View>
+              )}
+          </>
+        )
+
+      case 'songs': {
+        if (liked.isLoading) return <StateView kind="loading" />
+        if (liked.isError) return <StateView kind="error" message={liked.error.message} onRetry={liked.refetch} />
+        const songs = liked.data?.songs ?? []
+        return (
+          <>
+            <LibraryToolbar countLabel={`${pluralise(songs.length, 'LIKED SONG')}`} />
+            {songs.length === 0
+              ? <StateView kind="empty" title="No liked songs" message="Tap the heart on a song and it'll show up here." />
+              : (
+                <>
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <Button label="Play" variant="primary" icon="play" onPress={() => play(songs, 0, likedSource)} />
+                    <Button label="Shuffle" icon="shuffle" onPress={() => play(songs, 0, likedSource, { shuffle: true })} />
+                  </View>
+                  <TrackList
+                    songs={songs}
+                    currentSongId={currentSong?.id ?? null}
+                    showCover
+                    showAlbum
+                    onPlay={(index) => play(songs, index, likedSource)}
+                    onToggleFavourite={toggleFavourite}
+                    onMore={(song) => openSongActions({ song })}
+                  />
+                </>
+              )}
+          </>
+        )
+      }
+    }
+  }
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.page, styles.pageCompact, { gap: 14 }, padding]}>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, !isDesktop && styles.titleCompact, styles.titleFlex]} accessibilityRole="header">Library</Text>
+        {!isDesktop && <IconButton icon="search" label="Search library" size={44} iconSize={22} onPress={() => router.navigate('/search')} />}
+        <IconButton icon="plus" label="New playlist" size={44} iconSize={24} onPress={() => setCreating(true)} />
+      </View>
+      <LibraryChips view={view} onChange={(next) => router.setParams({ view: next })} />
+      {renderContent()}
+      {creating && (
+        <TextInputModal
+          title="New playlist"
+          label="Name"
+          initialValue=""
+          confirmLabel="Create"
+          loading={createPlaylist.isPending}
+          onConfirm={(name) => createPlaylist.mutate({ name, songIds: [] })}
+          onClose={() => setCreating(false)}
+        />
+      )}
+    </ScrollView>
+  )
+}

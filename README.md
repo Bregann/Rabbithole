@@ -1,58 +1,57 @@
 # Rabbithole
 
-Self-hosted music discovery built from what you actually listen to.
+A self-hosted music player for the household. Everyone signs in with their own **Navidrome** account and plays their own
+library and playlists, on the web at `rabbithole.bregan.me`, on Android, and in a desktop app.
 
-Rabbithole reads each person's listening history from **ListenBrainz** (scrobbled from **Navidrome**), ranks suggestions with **AudioMuse**, builds a private weekly playlist for each user in Navidrome, and lets you explore new artists visually and request albums through **Lidarr**.
-
-## What it does
-
-- **Discover:** artists you might like, built from your ListenBrainz listening (or Navidrome's most played), each labelled *In your library*, *In Lidarr* or *New to you*.
-- **Rabbithole mode:** a visual graph of similar artists. Click one to make it the centre and keep going; a trail shows how you got there.
-- **Artist pages:** top tracks with 30-second previews, similar artists, and every album with a one-click Lidarr request.
-- **Your Navidrome playlists:** sign in with your Navidrome account and your playlists are there. Play songs, add from your library, remove, create new ones.
-- **Playlist suggestions:** songs that fit a playlist, from your library (ranked by AudioMuse if you run it) and new ones you can preview and request. Requested songs are added to the playlist automatically once Lidarr has them.
-- **Weekly picks:** your ListenBrainz Weekly Exploration with previews, plus a private *Rabbithole Weekly* playlist in Navidrome rebuilt every Tuesday from the picks you already own.
-- **Not for me:** hide an artist and they never show up in suggestions again.
+The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and coding conventions are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Running it
 
-Rabbithole ships as **one Docker image** (API + web UI) and needs a Postgres database.
+Rabbithole ships as **one Docker image** (API + web app) and needs a Postgres database. It's created and migrated on first start.
 
 - **Unraid:** use `unraid/rabbithole.xml`.
 - **Docker Compose:** see `docker-compose.example.yml`.
 
-Sign in with your Navidrome account; the first person to sign in becomes the admin.
+Only the bootstrap values are environment variables:
 
-Every setting can be passed as an environment variable (they're stored in the database and env vars win on startup):
+| Variable | What it's for |
+|---|---|
+| `RabbitholeConnString` | Postgres connection string |
+| `JwtKey` | Random string, 32+ characters. Changing it signs everyone out |
+| `JwtValidIssuer` | e.g. `https://rabbithole.bregan.me` |
+| `JwtValidAudience` | e.g. `rabbithole` |
 
-| Variable | Required | What it's for |
-|---|---|---|
-| `ConnectionStrings__rabbithole` | yes | Postgres connection string |
-| `JwtKey` | yes | Random string, 32+ characters |
-| `NavidromeUrl` | yes | Sign-in, library matching, playlists |
-| `LidarrUrl`, `LidarrApiKey` | for requests | Sending albums to Lidarr |
-| `AudioMuseUrl` | optional | Ranking suggestions by sound |
-| `AudioMuseApiToken` | optional | AudioMuse `API_TOKEN`, if it has auth turned on |
-| `ListenBrainzApiUrl` | optional | Defaults to `https://api.listenbrainz.org` |
-| `WeeklyRequestCap` | optional | Albums per user per week (default 5) |
-| `HangfireUsername`, `HangfirePassword` | optional | Job dashboard at `/hangfire` |
-| `SeqUrl` | optional | Send logs to Seq |
+Everything else is a row in the `EnvironmentalSettings` table (`Key`, `Value`). Add these before the first start:
+
+| Key | What it's for |
+|---|---|
+| `NavidromeUrl` | Navidrome server everyone signs in with and streams from |
+| `HangfireUsername`, `HangfirePassword` | Job dashboard at `/hangfire` |
+| `ProjectMonitorApiKey` | Optional: heartbeat to Project Monitor |
+
+Put Nginx Proxy Manager in front with `proxy_buffering off;` so seeking works.
 
 ## Developing
 
-Requires the .NET 11 SDK, Node 26, Docker and the [Aspire CLI](https://aspire.dev).
-
-The first EF Core migration hasn't been created yet. Before the first run:
+Requires the .NET 11 SDK, Node 26 and Docker.
 
 ```bash
-dotnet ef migrations add InitialCreate --project Rabbithole.Domain --output-dir Database/Migrations
+dotnet run --project Rabbithole.Core    # API on :5070 with a throwaway Postgres container, seeded
 ```
-
-Then:
 
 ```bash
-aspire run          # Postgres + API + Vite dev server, with the Aspire dashboard
-dotnet test         # integration tests against a throwaway Postgres container
+cd rabbithole.app && npx expo start     # web and Android
 ```
 
-Project structure and coding conventions are in [`CLAUDE.md`](CLAUDE.md). Read it before adding anything.
+```bash
+dotnet test                             # integration tests against a throwaway Postgres container
+```
+
+In development the settings table is seeded on every start. Set `NAVIDROME_URL` in your shell before starting the API to use a real
+Navidrome.
+
+EF Core migrations are created with:
+
+```bash
+dotnet ef migrations add <Name> --project Rabbithole.Domain --startup-project Rabbithole.Core --output-dir Database/Migrations
+```

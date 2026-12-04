@@ -1,0 +1,145 @@
+using Moq;
+using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Services.Home;
+using Rabbithole.Tests.Infrastructure;
+using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
+
+namespace Rabbithole.Tests.Services.Home
+{
+    [TestFixture]
+    public class HomeServiceIntegrationTests : DatabaseIntegrationTestBase
+    {
+        private Mock<INavidromeClient> _navidromeClient = null!;
+        private HomeService _homeService = null!;
+        private int _userId;
+
+        protected override async Task CustomSetUp()
+        {
+            _userId = (await TestDatabaseSeedHelper.SeedTestUser(DbContext)).Id;
+            _navidromeClient = MockFactory.CreateNavidromeClient();
+            _navidromeClient.Setup(x => x.GetScanStatus(It.IsAny<NavidromeCredentials>())).ReturnsAsync(new NavidromeScanStatus { Count = 120 });
+            _homeService = new HomeService(DbContext, _navidromeClient.Object, MockFactory.CreateCurrentUserHelper(_userId).Object);
+        }
+
+        [Test]
+        public async Task GetHome_ShouldCountLibraryAndNewAlbums()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetArtists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
+            [
+                new NavidromeArtist { Id = "ar-1", Name = "One", AlbumCount = 3 },
+                new NavidromeArtist { Id = "ar-2", Name = "Two", AlbumCount = 2 }
+            ]);
+            _navidromeClient.Setup(x => x.GetAlbumList(It.IsAny<NavidromeCredentials>(), NavidromeAlbumListType.Newest, It.IsAny<int>(), 0)).ReturnsAsync(
+            [
+                new NavidromeAlbum { Id = "al-new", Name = "New", Created = DateTime.UtcNow.AddDays(-1) },
+                new NavidromeAlbum { Id = "al-old", Name = "Old", Created = DateTime.UtcNow.AddDays(-30) }
+            ]);
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            Assert.That(home.Stats.SongCount, Is.EqualTo(120));
+            Assert.That(home.Stats.AlbumCount, Is.EqualTo(5));
+            Assert.That(home.Stats.ArtistCount, Is.EqualTo(2));
+            Assert.That(home.Stats.NewThisWeekCount, Is.EqualTo(1));
+            Assert.That(home.RecentlyAdded.Select(x => x.Id), Is.EqualTo(new[] { "al-new", "al-old" }));
+        }
+
+        [Test]
+        public async Task GetHome_ShouldMergePlaylistPlaysWithRecentAlbumsNewestFirst()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedPlaylistPlay(DbContext, _userId, "pl-1", DateTime.UtcNow.AddHours(-1));
+            _navidromeClient.Setup(x => x.GetPlaylists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
+            [
+                new NavidromePlaylist { Id = "pl-1", Name = "Late Night Drives", SongCount = 8 }
+            ]);
+            _navidromeClient.Setup(x => x.GetAlbumList(It.IsAny<NavidromeCredentials>(), NavidromeAlbumListType.Recent, It.IsAny<int>(), 0)).ReturnsAsync(
+            [
+                new NavidromeAlbum { Id = "al-1", Name = "Played just now", Artist = "A", Played = DateTime.UtcNow },
+                new NavidromeAlbum { Id = "al-2", Name = "Played yesterday", Artist = "B", Played = DateTime.UtcNow.AddDays(-1) }
+            ]);
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            Assert.That(home.RecentlyPlayed.Select(x => x.Id), Is.EqualTo(new[] { "al-1", "pl-1", "al-2" }));
+            Assert.That(home.RecentlyPlayed[1].Kind, Is.EqualTo(RecentlyPlayedKind.Playlist));
+        }
+
+        [Test]
+        public async Task GetHome_ShouldIgnorePlaylistPlaysForPlaylistsThatNoLongerExist()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedPlaylistPlay(DbContext, _userId, "pl-deleted", DateTime.UtcNow);
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            Assert.That(home.RecentlyPlayed, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetHome_ShouldRankOnRepeatByPlayCount()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetAlbumList(It.IsAny<NavidromeCredentials>(), NavidromeAlbumListType.Frequent, It.IsAny<int>(), 0)).ReturnsAsync(
+            [
+                new NavidromeAlbum { Id = "al-1", Name = "Frequent" }
+            ]);
+            _navidromeClient.Setup(x => x.GetAlbum(It.IsAny<NavidromeCredentials>(), "al-1")).ReturnsAsync(new NavidromeAlbum
+            {
+                Id = "al-1",
+                Name = "Frequent",
+                Song =
+                [
+                    new NavidromeSong { Id = "s-1", Title = "Sometimes", PlayCount = 3 },
+                    new NavidromeSong { Id = "s-2", Title = "Never", PlayCount = 0 },
+                    new NavidromeSong { Id = "s-3", Title = "Always", PlayCount = 40 }
+                ]
+            });
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            Assert.That(home.OnRepeat.Select(x => x.Id), Is.EqualTo(new[] { "s-3", "s-1" }));
+        }
+
+        [Test]
+        public async Task GetShuffle_FromLiked_ShouldOnlyUseStarredSongs()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetStarred(It.IsAny<NavidromeCredentials>())).ReturnsAsync(new NavidromeSearchResult
+            {
+                Song = [new NavidromeSong { Id = "liked-1", Title = "One" }, new NavidromeSong { Id = "liked-2", Title = "Two" }]
+            });
+
+            // Act
+            var shuffle = await _homeService.GetShuffle(ShuffleSource.Liked);
+
+            // Assert
+            Assert.That(shuffle.Songs.Select(x => x.Id), Is.EquivalentTo(new[] { "liked-1", "liked-2" }));
+            _navidromeClient.Verify(x => x.GetRandomSongs(It.IsAny<NavidromeCredentials>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [Test]
+        public async Task GetShuffle_FromLibrary_ShouldUseRandomSongs()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetRandomSongs(It.IsAny<NavidromeCredentials>(), 100)).ReturnsAsync([new NavidromeSong { Id = "random-1", Title = "Random" }]);
+
+            // Act
+            var shuffle = await _homeService.GetShuffle(ShuffleSource.Library);
+
+            // Assert
+            Assert.That(shuffle.Songs.Single().Id, Is.EqualTo("random-1"));
+        }
+    }
+}

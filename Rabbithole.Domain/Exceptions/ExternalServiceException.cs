@@ -1,7 +1,17 @@
 namespace Rabbithole.Domain.Exceptions
 {
-    // An upstream service (Navidrome, Deezer, ListenBrainz, Lidarr) is unreachable, misconfigured or answered
-    // with something unexpected. That's exceptional, not an expected outcome, so it isn't a Result: it becomes
-    // a generic 500. Callers that can carry on without the service (e.g. Lidarr labels) catch it and degrade.
-    public class ExternalServiceException(string message) : Exception(message);
+    /// <summary>
+    /// An upstream service (Navidrome) couldn't be reached or answered with something we can't use.
+    /// Not a user error, so it isn't a Result: it becomes a generic 500.
+    /// </summary>
+    public class ExternalServiceException : Exception
+    {
+        public ExternalServiceException(string message) : base(message)
+        {
+        }
+
+        public ExternalServiceException(string message, Exception innerException) : base(message, innerException)
+        {
+        }
+    }
 }

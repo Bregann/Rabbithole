@@ -4,32 +4,48 @@ using Rabbithole.Domain.Enums;
 
 namespace Rabbithole.Tests.Infrastructure
 {
-    /// <summary>
-    /// Small, focused seed methods. Seed only what a test needs.
-    /// </summary>
-    public static class TestDatabaseSeedHelper
+    public class TestDatabaseSeedHelper
     {
-        public static async Task<User> SeedTestUser(AppDbContext context, string username = "testuser", bool isAdmin = true)
+        public static async Task<User> SeedTestUser(AppDbContext context, string username = "testuser", bool isAdmin = false)
         {
             var user = new User
             {
-                NavidromeUsername = username,
-                EncryptedNavidromePassword = "encrypted-test-password",
-                ListenBrainzUsername = username,
+                Username = username,
+                EncryptedPassword = "encrypted-test-password",
                 IsAdmin = isAdmin,
-                CreatedAt = DateTime.UtcNow,
-                LastLoginAt = DateTime.UtcNow
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                LastLoginAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             };
 
-            await context.Users.AddAsync(user);
+            context.Users.Add(user);
             await context.SaveChangesAsync();
-
             return user;
+        }
+
+        public static async Task<UserRefreshToken> SeedRefreshToken(AppDbContext context, int userId, string token, DateTime expiresAt, bool isRevoked = false)
+        {
+            var refreshToken = new UserRefreshToken
+            {
+                Token = token,
+                UserId = userId,
+                ExpiresAt = expiresAt,
+                IsRevoked = isRevoked
+            };
+
+            context.UserRefreshTokens.Add(refreshToken);
+            await context.SaveChangesAsync();
+            return refreshToken;
+        }
+
+        public static async Task SeedPlaylistPlay(AppDbContext context, int userId, string playlistId, DateTime playedAt)
+        {
+            context.PlaylistPlays.Add(new PlaylistPlay { UserId = userId, PlaylistId = playlistId, PlayedAt = playedAt });
+            await context.SaveChangesAsync();
         }
 
         public static async Task SeedEnvironmentalSetting(AppDbContext context, EnvironmentalSettingEnum key, string value)
         {
-            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            context.EnvironmentalSettings.Add(new EnvironmentalSetting
             {
                 Key = key.ToString(),
                 Value = value

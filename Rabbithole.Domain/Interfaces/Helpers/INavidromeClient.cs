@@ -1,0 +1,49 @@
+using Rabbithole.Domain.DTOs.Navidrome;
+
+namespace Rabbithole.Domain.Interfaces.Helpers
+{
+    /// <summary>
+    /// Talks to Navidrome's Subsonic API as one user. "Not found" comes back as null (or false); an unreachable
+    /// server or an unexpected reply throws ExternalServiceException.
+    /// </summary>
+    public interface INavidromeClient
+    {
+        /// <summary>False when Navidrome rejects the username or password</summary>
+        Task<bool> Ping(NavidromeCredentials credentials);
+
+        Task<NavidromeScanStatus> GetScanStatus(NavidromeCredentials credentials);
+        Task<NavidromeAlbum[]> GetAlbumList(NavidromeCredentials credentials, string type, int size, int offset);
+        Task<NavidromeAlbum?> GetAlbum(NavidromeCredentials credentials, string albumId);
+        Task<NavidromeArtist[]> GetArtists(NavidromeCredentials credentials);
+        Task<NavidromeArtist?> GetArtist(NavidromeCredentials credentials, string artistId);
+        Task<NavidromeSong[]> GetRandomSongs(NavidromeCredentials credentials, int size);
+        Task<NavidromeSearchResult> GetStarred(NavidromeCredentials credentials);
+        Task<NavidromeSearchResult> Search(NavidromeCredentials credentials, string query, int artistCount, int albumCount, int songCount);
+
+        /// <summary>Star or unstar one song, album or artist. False when the id doesn't exist</summary>
+        Task<bool> SetStarred(NavidromeCredentials credentials, string id, bool starred);
+
+        Task<NavidromePlaylist[]> GetPlaylists(NavidromeCredentials credentials);
+        Task<NavidromePlaylist?> GetPlaylist(NavidromeCredentials credentials, string playlistId);
+        Task<NavidromePlaylist?> CreatePlaylist(NavidromeCredentials credentials, string name, string[] songIds);
+
+        /// <summary>Replaces every song in the playlist, in order (Subsonic has no reorder call)</summary>
+        Task<bool> ReplacePlaylistSongs(NavidromeCredentials credentials, string playlistId, string[] songIds);
+
+        Task<bool> UpdatePlaylist(NavidromeCredentials credentials, string playlistId, string? name, string[] songIdsToAdd, int[] songIndexesToRemove);
+        Task<bool> DeletePlaylist(NavidromeCredentials credentials, string playlistId);
+
+        /// <summary>Tells Navidrome a song started (submission false) or was listened to (true); Navidrome forwards it to ListenBrainz</summary>
+        Task<bool> Scrobble(NavidromeCredentials credentials, string songId, bool submission);
+
+        Task<NavidromePlayQueue?> GetPlayQueue(NavidromeCredentials credentials);
+        Task SavePlayQueue(NavidromeCredentials credentials, string[] songIds, string? currentSongId, long positionMs);
+
+        Task<NavidromeBinaryResponse?> GetCoverArt(NavidromeCredentials credentials, string coverArtId, int size);
+
+        /// <param name="maxBitRate">0 for the original file</param>
+        /// <param name="format">null for the original format</param>
+        /// <param name="range">The caller's Range header, passed through so seeking works</param>
+        Task<NavidromeBinaryResponse?> Stream(NavidromeCredentials credentials, string songId, int maxBitRate, string? format, string? range);
+    }
+}
