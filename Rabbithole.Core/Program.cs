@@ -10,13 +10,20 @@ using Rabbithole.Core;
 using Rabbithole.Core.Controllers;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
-using Rabbithole.Domain.Helpers;
+using Rabbithole.Domain.Helpers.Auth;
+using Rabbithole.Domain.Helpers.Navidrome;
+using Rabbithole.Domain.Helpers.ProjectMonitor;
+using Rabbithole.Domain.Helpers.Settings;
+using Rabbithole.Domain.Helpers.Startup;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
+using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
@@ -29,7 +36,7 @@ using System.Threading.RateLimiting;
 
 #if DEBUG
 using Hangfire.MemoryStorage;
-using Rabbithole.Domain.Helpers.FakeNavidrome;
+using Rabbithole.Domain.MockNavidrome;
 using Testcontainers.PostgreSql;
 #else
 using Hangfire.PostgreSql;
@@ -69,10 +76,10 @@ builder.Services.AddHttpClient<NavidromeClient>(c => c.Timeout = TimeSpan.FromSe
 #if DEBUG
 // With no NavidromeUrl setting the app runs against a made-up library. Settings load after the container
 // is built, so the choice is made each time a client is resolved
-builder.Services.AddSingleton<FakeNavidromeClient>();
+builder.Services.AddSingleton<MockNavidromeClient>();
 builder.Services.AddScoped<INavidromeClient>(sp =>
     string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
-        ? sp.GetRequiredService<FakeNavidromeClient>()
+        ? sp.GetRequiredService<MockNavidromeClient>()
         : sp.GetRequiredService<NavidromeClient>());
 #else
 builder.Services.AddScoped<INavidromeClient>(sp => sp.GetRequiredService<NavidromeClient>());
@@ -261,6 +268,13 @@ using (var scope = app.Services.CreateScope())
 
 var environmentalSettingHelper = app.Services.GetService<IEnvironmentalSettingHelper>()!;
 await environmentalSettingHelper.LoadEnvironmentalSettings();
+
+#if DEBUG
+if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl)))
+{
+    Log.Warning("[Navidrome] Using the mock library. Set NAVIDROME_URL to use a real Navidrome");
+}
+#endif
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();

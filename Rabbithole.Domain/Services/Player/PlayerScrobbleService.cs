@@ -3,7 +3,8 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.DTOs.Player.Requests;
 using Rabbithole.Domain.Interfaces.Api.Player;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Serilog;
 
@@ -23,7 +24,7 @@ namespace Rabbithole.Domain.Services.Player
 
             if (request.Submission)
             {
-                Log.Information("[Player] Scrobbled {SongId} for {Username}", request.SongId, credentials.Username);
+                Log.Information($"[Player] Scrobbled {request.SongId} for {credentials.Username}");
             }
 
             return Result.Ok();

@@ -1,0 +1,36 @@
+using Rabbithole.Domain.Database.Context;
+using Rabbithole.Domain.Database.Models;
+using Rabbithole.Domain.Enums;
+
+namespace Rabbithole.Domain.Helpers.Startup
+{
+    /// <summary>
+    /// Debug only seed data. Users aren't seeded: signing in with a Navidrome account creates them.
+    /// </summary>
+    public class DatabaseSeedHelper
+    {
+        public static async Task SeedDatabase(AppDbContext context)
+        {
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.HangfireUsername.ToString(),
+                Value = "admin"
+            });
+
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.HangfirePassword.ToString(),
+                Value = "password"
+            });
+
+            // Set NAVIDROME_URL before starting the API to use a real Navidrome locally
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.NavidromeUrl.ToString(),
+                Value = Environment.GetEnvironmentVariable("NAVIDROME_URL") ?? ""
+            });
+
+            await context.SaveChangesAsync();
+        }
+    }
+}

@@ -6,7 +6,8 @@ using Rabbithole.Domain.DTOs.Shared;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Home;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 
 namespace Rabbithole.Domain.Services.Home
 {
@@ -72,8 +73,10 @@ namespace Rabbithole.Domain.Services.Home
                 .Select(x => new { x.PlaylistId, x.PlayedAt })
                 .ToArrayAsync();
 
-            var playlistItems = playlistPlays
-                .Join(playlists, play => play.PlaylistId, playlist => playlist.Id, (play, playlist) => new RecentlyPlayedItem
+            var playlistItems =
+                from play in playlistPlays
+                join playlist in playlists on play.PlaylistId equals playlist.Id
+                select new RecentlyPlayedItem
                 {
                     Kind = RecentlyPlayedKind.Playlist,
                     Id = playlist.Id,
@@ -82,7 +85,7 @@ namespace Rabbithole.Domain.Services.Home
                     Meta = playlist.SongCount.ToString(),
                     CoverArtId = playlist.CoverArt,
                     PlayedAt = play.PlayedAt
-                });
+                };
 
             var albumItems = recentAlbums.Select(album => new RecentlyPlayedItem
             {

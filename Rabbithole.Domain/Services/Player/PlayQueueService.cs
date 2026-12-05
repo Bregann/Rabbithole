@@ -2,7 +2,8 @@ using Rabbithole.Domain.DTOs.Player.Requests;
 using Rabbithole.Domain.DTOs.Player.Responses;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Player;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Player

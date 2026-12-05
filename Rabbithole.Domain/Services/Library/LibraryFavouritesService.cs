@@ -1,6 +1,7 @@
 using Rabbithole.Domain.DTOs.Library.Requests;
 using Rabbithole.Domain.Interfaces.Api.Library;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Serilog;
 
@@ -18,7 +19,7 @@ namespace Rabbithole.Domain.Services.Library
                 return Result.NotFoundFail("Song not found");
             }
 
-            Log.Information("[Library] {Username} set favourite {Id} to {IsFavourite}", credentials.Username, request.Id, request.IsFavourite);
+            Log.Information($"[Library] {credentials.Username} set favourite {request.Id} to {request.IsFavourite}");
             return Result.Ok();
         }
     }

@@ -1,7 +1,8 @@
 using Rabbithole.Domain.DTOs.Player;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Api.Player;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Player
@@ -14,13 +15,17 @@ namespace Rabbithole.Domain.Services.Player
     {
         public async Task<Result<StreamResult>> Stream(string songId, StreamQuality quality, string? range)
         {
-            var (maxBitRate, format) = quality switch
+            // For Original, a max bit rate of 0 means "no limit" and no format means "don't transcode",
+            // so Navidrome sends the file as it is
+            var maxBitRate = quality switch
             {
-                StreamQuality.High => (320, "mp3"),
-                StreamQuality.Medium => (192, "mp3"),
-                StreamQuality.Low => (128, "mp3"),
-                _ => (0, (string?)null)
+                StreamQuality.High => 320,
+                StreamQuality.Medium => 192,
+                StreamQuality.Low => 128,
+                _ => 0
             };
+
+            var format = quality == StreamQuality.Original ? null : "mp3";
 
             var credentials = await currentUserHelper.GetCredentials();
             var stream = await navidromeClient.Stream(credentials, songId, maxBitRate, format, range);

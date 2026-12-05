@@ -88,7 +88,7 @@ dotnet test                             # integration tests against a throwaway 
 ```
 
 In development the settings table is seeded on every start. Set `NAVIDROME_URL` in your shell before starting the API to use a
-real Navidrome. Without it, the API serves a **fake library** instead (a few albums, artists and playlists with generated covers
+real Navidrome. Without it, the API serves a **mock library** instead (a few albums, artists and playlists with generated covers
 and short audio clips), so the app runs with no server at all. Sign in with any username and password.
 
 To try the production web build against the API, export it into the API's `wwwroot` (ignored by git):

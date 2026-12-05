@@ -2,7 +2,7 @@ using Moq;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Playlists.Requests;
 using Rabbithole.Domain.Exceptions;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Playlists;
 using Rabbithole.Tests.Infrastructure;

@@ -1,6 +1,7 @@
 using Rabbithole.Domain.DTOs.Library;
 using Rabbithole.Domain.Interfaces.Api.Library;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Library
