@@ -94,7 +94,7 @@ rabbithole.app/
 ├── helpers/                     # apiClient.ts, QueryKeys.ts, mutations/useMutation*.ts, notificationHelper, keychainHelper
 ├── hooks/                       # useResponsive, cross-page actions
 ├── interfaces/api/<feature>/    # mirror the C# DTOs (camelCase)
-├── player/                      # usePlayer() + player.native.ts (react-native-track-player) / player.web.ts (<audio> + Media Session)
+├── player/                      # audioEngine.ts (expo-audio playlist, web + Android) + the queue reducer
 ├── cache/                       # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
 ├── styles/<feature>.ts          # StyleSheet.create per feature, built from theme tokens
 └── theme/                       # themes.ts (Dark, Light, Midnight, OLED, Slate), accents, tokens
@@ -106,7 +106,9 @@ rabbithole.app/
   theme tokens. No hard-coded colours in components.
 - Layout: web/desktop gets a left icon rail, main content, a right queue panel and a bottom player bar; Android gets bottom tabs,
   a mini player and a full-screen player. `useResponsive` picks the layout by width.
-- `react-native-track-player` needs a development build, not Expo Go.
+- **Playback is `expo-audio`** on the web and Android (decided after v1's first build, replacing react-native-track-player plus a
+  hand-written `<audio>` engine): one API, a native playlist that moves to the next song with the screen off, lock-screen and
+  notification controls, and Media Session on the web. Background playback needs a development build, not Expo Go.
 
 ### Electron (`rabbithole.desktop`)
 
@@ -141,7 +143,7 @@ rabbithole.app/
 
 | Platform | Current song | Next N |
 |---|---|---|
-| Android | `react-native-track-player` streams it; ExoPlayer's cache keeps it | `cacheManager.native` downloads to the app cache dir (`expo-file-system`); queue items switch to the local file when ready |
+| Android | `expo-audio` streams it | `cacheManager.native` downloads to the app cache dir (`expo-file-system`); queue items switch to the local file when ready |
 | Desktop | Streams | Same as web for v1 (a disk cache via the preload script can come later) |
 | Web | Streams | Prefetched into Cache Storage (best effort: the browser controls eviction) |
 

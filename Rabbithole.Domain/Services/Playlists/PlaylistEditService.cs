@@ -3,7 +3,8 @@ using Rabbithole.Domain.DTOs.Playlists.Requests;
 using Rabbithole.Domain.DTOs.Playlists.Responses;
 using Rabbithole.Domain.Exceptions;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Serilog;
 
@@ -27,7 +28,7 @@ namespace Rabbithole.Domain.Services.Playlists
             var playlist = await navidromeClient.CreatePlaylist(credentials, name, request.SongIds)
                 ?? throw new ExternalServiceException("Navidrome created the playlist but didn't return it");
 
-            Log.Information("[Playlists] {Username} created {PlaylistId}", credentials.Username, playlist.Id);
+            Log.Information($"[Playlists] {credentials.Username} created {playlist.Id}");
             return Result.Ok(new CreatePlaylistDto { Id = playlist.Id });
         }
 
@@ -55,7 +56,7 @@ namespace Rabbithole.Domain.Services.Playlists
                 return Result.NotFoundFail(NotFound);
             }
 
-            Log.Information("[Playlists] {Username} deleted {PlaylistId}", credentials.Username, request.PlaylistId);
+            Log.Information($"[Playlists] {credentials.Username} deleted {request.PlaylistId}");
             return Result.Ok();
         }
 

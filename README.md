@@ -88,7 +88,7 @@ dotnet test                             # integration tests against a throwaway 
 ```
 
 In development the settings table is seeded on every start. Set `NAVIDROME_URL` in your shell before starting the API to use a
-real Navidrome. Without it, the API serves a **fake library** instead (a few albums, artists and playlists with generated covers
+real Navidrome. Without it, the API serves a **mock library** instead (a few albums, artists and playlists with generated covers
 and short audio clips), so the app runs with no server at all. Sign in with any username and password.
 
 To try the production web build against the API, export it into the API's `wwwroot` (ignored by git):
@@ -97,7 +97,7 @@ To try the production web build against the API, export it into the API's `wwwro
 cd rabbithole.app && npx expo export -p web && rm -rf ../Rabbithole.Core/wwwroot && cp -r dist ../Rabbithole.Core/wwwroot
 ```
 
-`react-native-track-player` needs a development build on Android; Expo Go won't play audio in the background.
+Playback uses `expo-audio` on the web and Android. Background playback and the lock-screen controls on Android need a development build.
 
 EF Core migrations are created with:
 

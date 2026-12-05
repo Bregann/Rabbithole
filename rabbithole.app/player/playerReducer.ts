@@ -8,6 +8,7 @@ export type PlayerAction =
   | { type: 'restore', songs: SongItem[], currentSongId: string | null, positionSeconds: number }
   | { type: 'playAt', index: number }
   | { type: 'next', auto: boolean }
+  | { type: 'trackChanged', index: number }
   | { type: 'previous' }
   | { type: 'toggleShuffle', seed: number }
   | { type: 'cycleRepeat' }
@@ -113,6 +114,14 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       // End of the queue: stop on the first song, ready to start again
       return { ...state, index: 0, isPlaying: false, loadRequest: load(state, 0, false) }
     }
+
+    // The audio engine already moved on by itself (end of a song, lock screen, media keys): follow it, no reload
+    case 'trackChanged':
+      if (action.index === state.index || action.index < 0 || action.index >= state.queue.length) {
+        return state
+      }
+
+      return { ...state, index: action.index }
 
     case 'previous': {
       if (state.index < 0) {

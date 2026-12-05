@@ -1,7 +1,7 @@
 using Moq;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Tests.Infrastructure;

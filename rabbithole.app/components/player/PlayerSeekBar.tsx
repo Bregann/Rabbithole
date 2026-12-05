@@ -1,6 +1,7 @@
 import Slider from '@/components/common/Slider'
 import { usePlayer, usePlayerProgress } from '@/context/playerContext'
-import { formatDuration } from '@/helpers/durationHelper'
+import { formatDuration } from '@/helpers/ui/formatHelper'
+import { useCacheStatus } from '@/hooks/useCacheStatus'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { Text, View } from 'react-native'
@@ -14,14 +15,17 @@ interface PlayerSeekBarProps {
 /** The only part of the player that re-renders with playback progress */
 export default function PlayerSeekBar({ variant, qualityLabel }: PlayerSeekBarProps) {
   const styles = useThemedStyles(makePlayerStyles)
-  const { position, duration, buffered } = usePlayerProgress()
+  const { position, duration } = usePlayerProgress()
   const { seek, currentSong } = usePlayer()
+  const cacheStatus = useCacheStatus(currentSong?.id ?? '')
   const total = duration > 0 ? duration : currentSong?.durationSeconds ?? 0
+  // Behind the fill: how much of the song is saved on this device (all of it once cached)
+  const saved = cacheStatus === 'cached' ? 1 : typeof cacheStatus === 'number' && !Number.isNaN(cacheStatus) ? cacheStatus : undefined
   const slider = (
     <Slider
       label="Seek"
       value={total > 0 ? position / total : 0}
-      secondaryValue={total > 0 ? buffered / total : 0}
+      secondaryValue={saved}
       knobSize={variant === 'large' ? 14 : 12}
       onChange={(fraction) => seek(fraction * total)}
     />

@@ -1,7 +1,8 @@
 using Rabbithole.Domain.DTOs.Playlists.Responses;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Playlists

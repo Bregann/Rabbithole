@@ -1,24 +1,28 @@
 import { cacheManager } from '@/cache/cacheManager'
 import { useAuth } from '@/context/authContext'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
-import { authApiClient } from '@/helpers/apiClient'
-import { coverArtUrl, mediaHeaders, streamUrl } from '@/helpers/mediaUrls'
-import { notificationHelper } from '@/helpers/notificationHelper'
-import { scrobbleThresholdSeconds } from '@/helpers/playerHelper'
-import { QueryKeys } from '@/helpers/QueryKeys'
+import { authApiClient } from '@/helpers/api/apiClient'
+import { keychainHelper } from '@/helpers/auth'
+import { coverArtUrl, mediaHeaders, streamUrl } from '@/helpers/api/mediaUrls'
+import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { QueryKeys } from '@/helpers/api/QueryKeys'
+import { AudioEngineTrack } from '@/interfaces/AudioEngine'
 import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
 import { RecordPlaylistPlayRequest } from '@/interfaces/api/player/RecordPlaylistPlayRequest'
 import { SavePlayQueueRequest } from '@/interfaces/api/player/SavePlayQueueRequest'
 import { ScrobbleRequest } from '@/interfaces/api/player/ScrobbleRequest'
+import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
 import { audioEngine } from '@/player/audioEngine'
 import { playerReducer } from '@/player/playerReducer'
 import { initialPlayerState } from '@/player/playerState'
+import { buildPlaylistWindow, PlaylistWindowEntry } from '@/player/playlistWindow'
+import { advanceTracker, emptyTracker, startTracker } from '@/player/scrobbleTracker'
 import { newShuffleSeed } from '@/player/shuffleHelper'
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 
 const RESTART_THRESHOLD_SECONDS = 3
 const MAX_SAVED_QUEUE = 1000
@@ -26,7 +30,6 @@ const MAX_SAVED_QUEUE = 1000
 export interface PlayerProgress {
   position: number
   duration: number
-  buffered: number
 }
 
 interface PlayerActions {
@@ -61,15 +64,7 @@ interface PlayerProviderProps {
   children: React.ReactNode
 }
 
-interface ScrobbleTracker {
-  songId: string | null
-  durationSeconds: number
-  lastPosition: number
-  listenedSeconds: number
-  submitted: boolean
-}
-
-const EMPTY_PROGRESS: PlayerProgress = { position: 0, duration: 0, buffered: 0 }
+const EMPTY_PROGRESS: PlayerProgress = { position: 0, duration: 0 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined)
 // Progress changes several times a second, so it has its own context and only the seek bars re-render
@@ -79,6 +74,17 @@ const postScrobble = (songId: string, submission: boolean) => {
   const request: ScrobbleRequest = { songId, submission }
   authApiClient.post('/api/Player/Scrobble', request).catch(() => {})
 }
+
+const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, quality: StreamQuality): AudioEngineTrack => ({
+  key: entry.key,
+  url: cachedUrl ?? streamUrl(entry.song.id, quality),
+  headers: cachedUrl === null ? mediaHeaders() : undefined,
+  title: entry.song.title,
+  artist: entry.song.artistName,
+  album: entry.song.albumName,
+  artworkUrl: entry.song.coverArtId !== null ? coverArtUrl(entry.song.coverArtId, 600) : null,
+  durationSeconds: entry.song.durationSeconds,
+})
 
 /** The server keeps at most 1000 songs and needs the current one among them */
 const queueToSave = (queue: SongItem[], index: number): SongItem[] => {
@@ -101,7 +107,8 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   const stateRef = useRef(state)
   const qualityRef = useRef(quality)
   const progressRef = useRef(EMPTY_PROGRESS)
-  const scrobbleRef = useRef<ScrobbleTracker>({ songId: null, durationSeconds: 0, lastPosition: 0, listenedSeconds: 0, submitted: false })
+  const scrobbleRef = useRef(emptyTracker())
+  const appliedLoadToken = useRef(0)
 
   useEffect(() => {
     stateRef.current = state
@@ -114,7 +121,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   const actions = useMemo<PlayerActions>(() => {
     const seek = (seconds: number) => {
       const target = Math.max(0, seconds)
-      void audioEngine.seek(target)
+      audioEngine.seek(target)
       // A seek isn't listening time
       scrobbleRef.current.lastPosition = target
       progressRef.current = { ...progressRef.current, position: target }
@@ -139,7 +146,11 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
           return
         }
 
-        void (isPlaying ? audioEngine.pause() : audioEngine.play())
+        if (isPlaying) {
+          audioEngine.pause()
+        } else {
+          audioEngine.play()
+        }
       },
       seek,
       next: () => dispatch({ type: 'next', auto: false }),
@@ -162,108 +173,124 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     }
   }, [queryClient])
 
+  // The slice of the queue the audio engine holds; it plays on through it natively
+  const playlistWindow = useMemo(() => buildPlaylistWindow(state.queue, state.index, state.repeat), [state.queue, state.index, state.repeat])
+  const windowRef = useRef(playlistWindow)
+
+  // Rebuild the engine's tracks when one of them finishes downloading or the access token is refreshed
+  const getCacheSignature = useCallback(
+    () => playlistWindow.entries.map((entry) => (cacheManager.getStatus(entry.song.id, quality) === 'cached' ? '1' : '0')).join(''),
+    [playlistWindow, quality],
+  )
+  const cacheSignature = useSyncExternalStore(cacheManager.subscribe, getCacheSignature, getCacheSignature)
+  const accessToken = useSyncExternalStore(keychainHelper.subscribe, keychainHelper.getCachedAccessToken, keychainHelper.getCachedAccessToken)
+
   // Wire the audio engine's events up once
   useEffect(() => {
-    const trackListening = (position: number) => {
+    const sendNowPlaying = () => {
       const tracker = scrobbleRef.current
 
-      if (tracker.songId === null || tracker.submitted) {
-        return
-      }
-
-      const delta = position - tracker.lastPosition
-      tracker.lastPosition = position
-
-      // Only count normal playback; jumps are seeks
-      if (delta > 0 && delta < 2) {
-        tracker.listenedSeconds += delta
-      }
-
-      if (tracker.listenedSeconds >= scrobbleThresholdSeconds(tracker.durationSeconds)) {
-        tracker.submitted = true
-        postScrobble(tracker.songId, true)
-        queryClient.invalidateQueries({ queryKey: [QueryKeys.Home] })
+      if (tracker.songId !== null && !tracker.nowPlayingSent) {
+        tracker.nowPlayingSent = true
+        postScrobble(tracker.songId, false)
       }
     }
 
     audioEngine.setEvents({
-      onProgress: (position, duration, buffered) => {
-        progressRef.current = { position, duration, buffered }
+      onProgress: (position, duration) => {
+        progressRef.current = { position, duration }
         setProgress(progressRef.current)
-        trackListening(position)
+
+        const outcome = advanceTracker(scrobbleRef.current, position)
+
+        if (outcome === 'submit' && scrobbleRef.current.songId !== null) {
+          postScrobble(scrobbleRef.current.songId, true)
+          queryClient.invalidateQueries({ queryKey: [QueryKeys.Home] })
+        } else if (outcome === 'restarted') {
+          sendNowPlaying()
+        }
       },
-      onStateChange: (isPlaying, isBuffering) => dispatch({ type: 'playbackState', isPlaying, isBuffering }),
+      onStateChange: (isPlaying, isBuffering) => {
+        dispatch({ type: 'playbackState', isPlaying, isBuffering })
+
+        if (isPlaying) {
+          sendNowPlaying()
+        }
+      },
+      onTrackChange: (key) => {
+        const entry = windowRef.current.entries.find((candidate) => candidate.key === key)
+
+        if (entry !== undefined) {
+          dispatch({ type: 'trackChanged', index: entry.queueIndex })
+        }
+      },
       onEnded: () => dispatch({ type: 'next', auto: true }),
       onError: (message) => {
         notificationHelper.error(message)
         dispatch({ type: 'playbackState', isPlaying: false, isBuffering: false })
       },
-      onRemoteNext: actions.next,
-      onRemotePrevious: actions.previous,
     })
-  }, [actions, queryClient])
+  }, [queryClient])
 
-  // Load the current song whenever the reducer asks for it
-  const loadToken = state.loadRequest.token
+  // Keep the engine's playlist in step with the queue, and start whatever the reducer asks to load
+  const loadRequest = state.loadRequest
   useEffect(() => {
-    if (loadToken === 0) {
-      return
-    }
-
     let cancelled = false
-    const { queue, index, loadRequest } = stateRef.current
-    const song = index >= 0 ? queue[index] ?? null : null
-    const currentQuality = qualityRef.current
+    const { entries, currentIndex } = playlistWindow
 
-    const load = async () => {
-      if (song === null) {
-        scrobbleRef.current = { songId: null, durationSeconds: 0, lastPosition: 0, listenedSeconds: 0, submitted: false }
-        await audioEngine.stop()
-
-        if (!cancelled) {
-          progressRef.current = EMPTY_PROGRESS
-          setProgress(EMPTY_PROGRESS)
-        }
-
+    const sync = async () => {
+      if (entries.length === 0) {
+        appliedLoadToken.current = loadRequest.token
+        scrobbleRef.current = emptyTracker()
+        windowRef.current = playlistWindow
+        audioEngine.stop()
+        progressRef.current = EMPTY_PROGRESS
+        setProgress(EMPTY_PROGRESS)
         return
       }
 
-      const cachedUrl = await cacheManager.getPlayableUrl(song.id, currentQuality)
+      const cachedUrls = await Promise.all(entries.map((entry) => cacheManager.getPlayableUrl(entry.song.id, quality)))
 
       if (cancelled) {
         return
       }
 
-      scrobbleRef.current = {
-        songId: song.id,
-        durationSeconds: song.durationSeconds,
-        lastPosition: loadRequest.startSeconds,
-        listenedSeconds: 0,
-        submitted: false,
-      }
+      windowRef.current = playlistWindow
+      audioEngine.setTracks(entries.map((entry, i) => toEngineTrack(entry, cachedUrls[i], quality)), currentIndex)
 
-      await audioEngine.load({
-        id: song.id,
-        url: cachedUrl ?? streamUrl(song.id, currentQuality),
-        headers: cachedUrl === null ? mediaHeaders() : undefined,
-        title: song.title,
-        artist: song.artistName,
-        album: song.albumName,
-        artworkUrl: song.coverArtId !== null ? coverArtUrl(song.coverArtId, 600) : null,
-        durationSeconds: song.durationSeconds,
-      }, loadRequest.startSeconds, loadRequest.autoplay)
+      const current = entries[currentIndex].song
 
-      if (loadRequest.autoplay) {
-        postScrobble(song.id, false)
+      if (loadRequest.token !== appliedLoadToken.current) {
+        appliedLoadToken.current = loadRequest.token
+        scrobbleRef.current = startTracker(current.id, current.durationSeconds, loadRequest.startSeconds)
+        audioEngine.seek(loadRequest.startSeconds)
+        progressRef.current = { position: loadRequest.startSeconds, duration: current.durationSeconds }
+        setProgress(progressRef.current)
+
+        if (loadRequest.autoplay) {
+          audioEngine.play()
+        } else {
+          audioEngine.pause()
+        }
+      } else if (scrobbleRef.current.songId !== current.id) {
+        // The engine moved on to the next song by itself
+        scrobbleRef.current = startTracker(current.id, current.durationSeconds, 0)
       }
     }
 
-    load().catch(() => notificationHelper.error("Couldn't play this song"))
+    sync().catch(() => notificationHelper.error("Couldn't play this song"))
 
     return () => {
       cancelled = true
     }
-  }, [loadToken])
+  }, [playlistWindow, quality, cacheSignature, accessToken, loadRequest])
+
+  // Repeat one and a queue short enough to sit whole in the playlist loop natively; anything else loops via the queue
+  const repeat = state.repeat
+  const coversQueue = playlistWindow.coversQueue
+  useEffect(() => {
+    audioEngine.setLoop(repeat === 'one' ? 'one' : repeat === 'all' && coversQueue ? 'all' : 'none')
+  }, [repeat, coversQueue])
 
   // Download the next few songs ahead of time
   const { queue, index } = state
@@ -329,7 +356,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   }, [username])
 
   useEffect(() => {
-    void audioEngine.setVolume(volume)
+    audioEngine.setVolume(volume)
   }, [volume])
 
   const value = useMemo<PlayerContextType>(() => ({

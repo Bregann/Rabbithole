@@ -6,7 +6,8 @@ using Rabbithole.Domain.DTOs.Auth.Requests;
 using Rabbithole.Domain.DTOs.Auth.Responses;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Interfaces.Api.Auth;
-using Rabbithole.Domain.Interfaces.Helpers;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Serilog;
 using System.IdentityModel.Tokens.Jwt;
@@ -25,13 +26,13 @@ namespace Rabbithole.Domain.Services.Auth
         public async Task<Result<LoginUserResponse>> LoginUser(LoginUserRequest request)
         {
             var username = request.Username.ToLower().Trim();
-            Log.Information("[Auth] Logging in {Username}", username);
+            Log.Information($"[Auth] Logging in {username}");
 
             var credentials = new NavidromeCredentials { Username = username, Password = request.Password };
 
             if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(request.Password) || !await navidromeClient.Ping(credentials))
             {
-                Log.Information("[Auth] Navidrome rejected {Username}", username);
+                Log.Information($"[Auth] Navidrome rejected {username}");
                 return Result.UnauthorizedFail<LoginUserResponse>("Invalid username or password");
             }
 
@@ -51,7 +52,7 @@ namespace Rabbithole.Domain.Services.Auth
                 };
 
                 context.Users.Add(user);
-                Log.Information("[Auth] Created user {Username}", username);
+                Log.Information($"[Auth] Created user {username}");
             }
             else
             {
@@ -65,7 +66,7 @@ namespace Rabbithole.Domain.Services.Auth
             var refreshToken = GenerateRefreshToken();
             await SaveRefreshToken(refreshToken, user.Id);
 
-            Log.Information("[Auth] {Username} logged in", username);
+            Log.Information($"[Auth] {username} logged in");
 
             return Result.Ok(new LoginUserResponse
             {
@@ -82,19 +83,19 @@ namespace Rabbithole.Domain.Services.Auth
 
             if (refreshToken == null)
             {
-                Log.Warning("[Auth] Refresh rejected: token {Fingerprint} not found", tokenFingerprint);
+                Log.Warning($"[Auth] Refresh rejected: token {tokenFingerprint} not found");
                 return Result.UnauthorizedFail<LoginUserResponse>("Token not found");
             }
 
             if (refreshToken.IsRevoked)
             {
-                Log.Warning("[Auth] Refresh rejected: token {Fingerprint} already revoked for user {UserId}", tokenFingerprint, refreshToken.UserId);
+                Log.Warning($"[Auth] Refresh rejected: token {tokenFingerprint} already revoked for user {refreshToken.UserId}");
                 return Result.UnauthorizedFail<LoginUserResponse>("Refresh token has been revoked");
             }
 
             if (refreshToken.ExpiresAt < DateTime.UtcNow)
             {
-                Log.Warning("[Auth] Refresh rejected: token {Fingerprint} expired for user {UserId}", tokenFingerprint, refreshToken.UserId);
+                Log.Warning($"[Auth] Refresh rejected: token {tokenFingerprint} expired for user {refreshToken.UserId}");
                 return Result.UnauthorizedFail<LoginUserResponse>("Refresh token expired");
             }
 
@@ -116,7 +117,7 @@ namespace Rabbithole.Domain.Services.Auth
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            Log.Information("[Auth] User {UserId} rotated {OldFingerprint} -> {NewFingerprint}", user.Id, tokenFingerprint, Fingerprint(newRefreshToken));
+            Log.Information($"[Auth] User {user.Id} rotated {tokenFingerprint} -> {Fingerprint(newRefreshToken)}");
 
             return Result.Ok(new LoginUserResponse
             {
@@ -134,7 +135,7 @@ namespace Rabbithole.Domain.Services.Auth
 
             if (revoked > 0)
             {
-                Log.Information("[Auth] Session {Fingerprint} signed out", Fingerprint(userRefreshToken));
+                Log.Information($"[Auth] Session {Fingerprint(userRefreshToken)} signed out");
             }
         }
 

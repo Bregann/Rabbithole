@@ -1,4 +1,4 @@
-import { AppNotification, notificationHelper } from '@/helpers/notificationHelper'
+import { AppNotification, notificationHelper } from '@/helpers/ui/notificationHelper'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { useEffect, useState } from 'react'

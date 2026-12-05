@@ -1,7 +1,7 @@
 import Cover from '@/components/common/Cover'
 import IconButton from '@/components/common/IconButton'
 import { useTheme } from '@/context/themeContext'
-import { formatDuration } from '@/helpers/durationHelper'
+import { formatDuration } from '@/helpers/ui/formatHelper'
 import { useResponsive } from '@/hooks/useResponsive'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'

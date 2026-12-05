@@ -45,15 +45,17 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/                     # Our helpers AND external API clients (NavidromeClient), HangfireJobSetup, DatabaseSeedHelper
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, Navidrome, ProjectMonitor, Settings, Startup
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
-│   ├── Interfaces/Helpers/          # I<Name>Helper.cs / I<Name>Client.cs
+│   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
+│   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
 │   ├── Results/Result.cs            # Result / Result<T> (copied from ShutterStream)
 │   └── Services/<Feature>/
 ├── Rabbithole.Tests/
 │   ├── Infrastructure/              # TestContainerSetup, DatabaseIntegrationTestBase, TestDatabaseSeedHelper, MockFactory
 │   ├── Services/<Feature>/          # <Service>IntegrationTests.cs
-│   ├── Helpers/                     # Helper and client tests (e.g. NavidromeClientTests with a mocked HttpMessageHandler)
+│   ├── Helpers/<Area>/              # Helper and client tests (e.g. NavidromeClientTests with a mocked HttpMessageHandler)
+│   ├── MockNavidrome/               # MockNavidromeClientTests
 │   └── Extensions/                  # Plain unit tests
 ├── rabbithole.app/                  # Expo app: web + Android
 ├── rabbithole.desktop/              # Electron shell around the web app
@@ -118,12 +120,12 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   or `launchSettings.json` entry for an app setting.
 - In DEBUG, the env vars above come from `Properties/launchSettings.json`, and `DatabaseSeedHelper` seeds the settings table
   (`NavidromeUrl` from the `NAVIDROME_URL` shell variable, as ShutterStream seeds `GEMINI_API_KEY`).
-- **Fake Navidrome in DEBUG.** A real Navidrome is the normal dev setup. If the `NavidromeUrl` setting is empty in a DEBUG build, a DEBUG-only
-  `INavidromeClient` factory in `Program.cs` hands out `FakeNavidromeClient` (`Domain/Helpers`) instead, so the app runs with no server
+- **Mock Navidrome in DEBUG.** A real Navidrome is the normal dev setup. If the `NavidromeUrl` setting is empty in a DEBUG build, a DEBUG-only
+  `INavidromeClient` factory in `Program.cs` hands out `MockNavidromeClient` (`Domain/MockNavidrome`) instead, so the app runs with no server
   (settings load after the container is built, so this has to be decided when the client is resolved, not when it's registered). It accepts any
   username and password, serves a small fixed library (artists, albums, songs and playlists, with generated cover art and short
   generated audio clips so streaming and seeking work), and keeps playlist edits, stars and the play queue in memory. It logs a
-  `[Navidrome] Using the fake library` warning at startup. It never exists outside DEBUG, so production still fails fast
+  `[Navidrome] Using the mock library` warning at startup. It never exists outside DEBUG, so production still fails fast
   without a URL.
 
 ### Controllers (`Rabbithole.Core/Controllers`)
@@ -182,7 +184,7 @@ namespace Rabbithole.Core.Controllers
 
 ### External APIs (`Domain/Helpers` + `Interfaces/Helpers` + `DTOs/<Upstream>`)
 Same as ShutterStream (`GeminiCaptionHelper`, `ProjectMonitorClient`) and RetroTrack (`RetroAchievementsHelper`): the client
-lives in `Helpers/`, its interface in `Interfaces/Helpers/`, its request/response shapes in `DTOs/<Upstream>/`.
+lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its request/response shapes in `DTOs/<Upstream>/`.
 
 | Interface | Talks to | When |
 |---|---|---|
@@ -240,7 +242,7 @@ lives in `Helpers/`, its interface in `Interfaces/Helpers/`, its request/respons
   **interfaces**. Job services fan out per user and must be idempotent.
 
 ### Logging
-- Structured templates with an `[Area]` prefix: `Log.Information("[Player] Scrobbled {SongId} for {Username}", songId, username);`
+- Interpolated strings with an `[Area]` prefix, not message templates: `Log.Information($"[Player] Scrobbled {songId} for {username}");`
 
 ---
 
@@ -315,14 +317,14 @@ rabbithole.app/
 ├── components/player/               # PlayerBar, MiniPlayer, QueuePanel, SeekBar
 ├── constants/theme.ts               # themes (Dark, Light, Midnight, OLED, Slate), accents, Theme type
 ├── context/                         # authContext.tsx, themeContext.tsx, playerContext.tsx
-├── helpers/apiClient.ts             # axios clients, 401 → refresh → retry once (Orbit's)
-├── helpers/QueryKeys.ts
-├── helpers/keychainHelper.ts        # expo-secure-store (native); no-op on web (cookies)
-├── helpers/mutations/               # useMutationPost | Put | Patch | Delete
-├── helpers/<feature>Helper.ts       # pure formatting/label functions
+├── helpers/api/                     # apiClient (401 → refresh → retry once, Orbit's), apiError, queryHelper, QueryKeys, mediaUrls
+├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
+├── helpers/storage/                 # preferenceStorage
+├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
+├── helpers/ui/                      # pure formatting/label functions (formatHelper, <feature>Helper), notificationHelper
 ├── hooks/                           # useResponsive, useThemedStyles, cross-page actions
 ├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its …Item interfaces)
-├── player/                          # usePlayer() + player.native.ts (react-native-track-player) / player.web.ts (<audio> + Media Session)
+├── player/                          # audioEngine.ts (expo-audio playlist, web + Android), playlistWindow, playlistEdits, playerReducer
 ├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
@@ -338,11 +340,16 @@ rabbithole.app/
   One in-flight refresh shared by concurrent 401s; force logout when refresh fails; "Can't reach Rabbithole" on 502/503/504 and on timeout.
 - Queries use the `QueryKeys` enum. Mutations use the `useMutation*` hooks with query invalidation and success/error notifications.
 - Types in `interfaces/api/<feature>/` match the C# DTOs exactly (camelCase): one file per C# file, same name.
-- Pure helpers (labels, durations, formatting) live in `helpers/`, not in components.
+- Pure helpers (labels, durations, formatting) live in `helpers/ui/`, not in components.
 - **Platform differences** live in `.native.ts` / `.web.ts` files behind one hook or interface. Screens never branch on `Platform.OS`.
+  In `helpers/`, each folder keeps its platform code in `native/` and `web/` subfolders, typed against an interface in `interfaces/`,
+  and exposes it through `index.native.ts` / `index.web.ts` / `index.d.ts` (Metro picks the platform file, TypeScript reads the
+  declaration). Import the folder, e.g. `import { keychainHelper } from '@/helpers/auth'`.
 - **Layout by width, not platform:** `useResponsive` picks the desktop layout (rail, queue panel, player bar) or the phone layout
   (tabs, mini player, full-screen player).
-- `react-native-track-player` needs a development build; Expo Go won't play audio in the background.
+- Playback is **expo-audio** on every platform. The engine holds a small playlist (the current song, one before, three after) so the
+  next song starts natively with the screen off, and gives lock-screen, notification and media-key controls (Media Session on the web).
+  The player context owns the queue and keeps that playlist in step with it. Background playback on Android needs a development build.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
   Write single quotes, no semicolons. No `setState` inside `useEffect` to sync from props: seed state from props and remount with a `key`.
 
@@ -359,7 +366,7 @@ rabbithole.app/
 - `context/authContext.tsx`: current user, `login`, `logout`. Web auth cookies are HttpOnly; the app never reads them.
 - `context/themeContext.tsx`: current theme + accent, persisted per device.
 - `context/playerContext.tsx`: queue, current song, position, and `usePlayer()` actions (play, pause, seek, next, previous,
-  add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; never touches `<audio>` or track player directly elsewhere.
+  add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; nothing else touches expo-audio.
 
 ---
 

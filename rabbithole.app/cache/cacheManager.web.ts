@@ -3,8 +3,11 @@ import { CacheManager, CacheRequest } from '@/interfaces/CacheManager'
 
 const CACHE_NAME = 'rabbithole-audio-v1'
 const MAX_ENTRIES = 40
+// Blob URLs hold the whole file in memory; keep enough for the songs the player holds, revoke the oldest
+const MAX_OBJECT_URLS = 8
 
 const store = createCacheStatusStore()
+const objectUrls = new Map<string, string>()
 const pending: { request: CacheRequest, key: string }[] = []
 let working = false
 
@@ -68,6 +71,34 @@ const download = async ({ request, key }: { request: CacheRequest, key: string }
   await trim(cache)
 }
 
+/** The same URL for the same song each time, so the player can tell a song it already holds */
+const objectUrlFor = async (cache: Cache, key: string): Promise<string | null> => {
+  const existing = objectUrls.get(key)
+
+  if (existing !== undefined) {
+    // Most recently used last
+    objectUrls.delete(key)
+    objectUrls.set(key, existing)
+    return existing
+  }
+
+  const match = await cache.match(cacheUrl(key))
+
+  if (!match) {
+    return null
+  }
+
+  const url = URL.createObjectURL(await match.blob())
+  objectUrls.set(key, url)
+
+  for (const [oldKey, oldUrl] of [...objectUrls].slice(0, Math.max(0, objectUrls.size - MAX_OBJECT_URLS))) {
+    URL.revokeObjectURL(oldUrl)
+    objectUrls.delete(oldKey)
+  }
+
+  return url
+}
+
 /** One download at a time, so the song that's playing keeps the bandwidth */
 const work = async () => {
   if (working) {
@@ -110,15 +141,15 @@ export const cacheManager: CacheManager = {
       return null
     }
 
-    const cache = await caches.open(CACHE_NAME)
-    const match = await cache.match(cacheUrl(store.key(songId, cacheKey)))
-    return match ? URL.createObjectURL(await match.blob()) : null
+    return objectUrlFor(await caches.open(CACHE_NAME), store.key(songId, cacheKey))
   },
   getStatus: (songId, cacheKey) => store.get(store.key(songId, cacheKey)),
   subscribe: store.subscribe,
   clear: async () => {
     pending.length = 0
     store.clear()
+    objectUrls.forEach((url) => URL.revokeObjectURL(url))
+    objectUrls.clear()
 
     if (isSupported()) {
       await caches.delete(CACHE_NAME)

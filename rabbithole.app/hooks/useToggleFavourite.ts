@@ -1,6 +1,6 @@
 import { usePlayer } from '@/context/playerContext'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
-import { QueryKeys } from '@/helpers/QueryKeys'
+import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { SetFavouriteRequest } from '@/interfaces/api/library/SetFavouriteRequest'
 
 /** Hearts a song everywhere at once: the player updates straight away, lists refetch after the server agrees */
