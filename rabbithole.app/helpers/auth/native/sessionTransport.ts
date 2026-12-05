@@ -1,10 +1,11 @@
-import { keychainHelper } from '@/helpers/keychainHelper'
+import { SessionTransport } from '@/interfaces/SessionTransport'
+import { keychainHelper } from '@/helpers/auth/native/keychainHelper'
 import { DeleteUserSessionRequest } from '@/interfaces/api/auth/DeleteUserSessionRequest'
 import { LoginUserResponse } from '@/interfaces/api/auth/LoginUserResponse'
 import { RefreshTokenRequest } from '@/interfaces/api/auth/RefreshTokenRequest'
 import { AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 
-export const sessionTransport = {
+export const sessionTransport: SessionTransport = {
   isMobile: true,
   addAuth: async (config: InternalAxiosRequestConfig) => {
     const accessToken = await keychainHelper.getAccessToken()

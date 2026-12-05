@@ -1,4 +1,4 @@
-// Resolved per platform by Metro: preferenceStorage.native.ts (SecureStore) / preferenceStorage.web.ts (localStorage)
+// Metro picks index.native.ts / index.web.ts; this declaration is what TypeScript sees
 import { PreferenceStorage } from '@/interfaces/PreferenceStorage'
 
 export declare const preferenceStorage: PreferenceStorage

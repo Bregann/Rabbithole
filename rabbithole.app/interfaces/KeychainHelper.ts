@@ -1,5 +1,5 @@
-// Resolved per platform by Metro: keychainHelper.native.ts (expo-secure-store) / keychainHelper.web.ts (no-op: the web uses cookies)
-export declare const keychainHelper: {
+/** Token storage: expo-secure-store on Android/desktop, a no-op on the web (HttpOnly cookies) */
+export interface KeychainHelper {
   getAccessToken: () => Promise<string | null>
   getRefreshToken: () => Promise<string | null>
   setTokens: (_accessToken: string, _refreshToken: string) => Promise<void>

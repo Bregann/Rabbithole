@@ -1,6 +1,6 @@
 import Icon from '@/components/common/Icon'
 import { useTheme } from '@/context/themeContext'
-import { NavDestination, navDestinations } from '@/helpers/navigationHelper'
+import { NavDestination, navDestinations } from '@/helpers/ui/navigationHelper'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { makeLayoutStyles } from '@/styles/layoutStyles'
 import { Pressable, Text, View } from 'react-native'

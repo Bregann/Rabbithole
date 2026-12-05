@@ -1,4 +1,4 @@
-import { getInitial } from '@/helpers/greetingHelper'
+import { getInitial } from '@/helpers/ui/greetingHelper'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { makeLayoutStyles } from '@/styles/layoutStyles'
 import { Pressable, Text } from 'react-native'

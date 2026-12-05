@@ -315,11 +315,11 @@ rabbithole.app/
 ├── components/player/               # PlayerBar, MiniPlayer, QueuePanel, SeekBar
 ├── constants/theme.ts               # themes (Dark, Light, Midnight, OLED, Slate), accents, Theme type
 ├── context/                         # authContext.tsx, themeContext.tsx, playerContext.tsx
-├── helpers/apiClient.ts             # axios clients, 401 → refresh → retry once (Orbit's)
-├── helpers/QueryKeys.ts
-├── helpers/keychainHelper.ts        # expo-secure-store (native); no-op on web (cookies)
-├── helpers/mutations/               # useMutationPost | Put | Patch | Delete
-├── helpers/<feature>Helper.ts       # pure formatting/label functions
+├── helpers/api/                     # apiClient (401 → refresh → retry once, Orbit's), apiError, queryHelper, QueryKeys, mediaUrls
+├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
+├── helpers/storage/                 # preferenceStorage
+├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
+├── helpers/ui/                      # pure formatting/label functions (formatHelper, <feature>Helper), notificationHelper
 ├── hooks/                           # useResponsive, useThemedStyles, cross-page actions
 ├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its …Item interfaces)
 ├── player/                          # audioEngine.ts (expo-audio playlist, web + Android), playlistWindow, playlistEdits, playerReducer
@@ -338,8 +338,11 @@ rabbithole.app/
   One in-flight refresh shared by concurrent 401s; force logout when refresh fails; "Can't reach Rabbithole" on 502/503/504 and on timeout.
 - Queries use the `QueryKeys` enum. Mutations use the `useMutation*` hooks with query invalidation and success/error notifications.
 - Types in `interfaces/api/<feature>/` match the C# DTOs exactly (camelCase): one file per C# file, same name.
-- Pure helpers (labels, durations, formatting) live in `helpers/`, not in components.
+- Pure helpers (labels, durations, formatting) live in `helpers/ui/`, not in components.
 - **Platform differences** live in `.native.ts` / `.web.ts` files behind one hook or interface. Screens never branch on `Platform.OS`.
+  In `helpers/`, each folder keeps its platform code in `native/` and `web/` subfolders, typed against an interface in `interfaces/`,
+  and exposes it through `index.native.ts` / `index.web.ts` / `index.d.ts` (Metro picks the platform file, TypeScript reads the
+  declaration). Import the folder, e.g. `import { keychainHelper } from '@/helpers/auth'`.
 - **Layout by width, not platform:** `useResponsive` picks the desktop layout (rail, queue panel, player bar) or the phone layout
   (tabs, mini player, full-screen player).
 - Playback is **expo-audio** on every platform. The engine holds a small playlist (the current song, one before, three after) so the

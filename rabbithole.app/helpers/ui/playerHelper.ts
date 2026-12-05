@@ -33,7 +33,3 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'NOW PLAYING'
   }
 }
-
-/** Scrobble once half the song (or four minutes) has been heard, as Last.fm and ListenBrainz expect */
-export const scrobbleThresholdSeconds = (durationSeconds: number): number =>
-  Math.min(240, Math.max(1, durationSeconds / 2))

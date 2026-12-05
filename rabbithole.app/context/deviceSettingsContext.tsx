@@ -1,4 +1,4 @@
-import { preferenceStorage } from '@/helpers/preferenceStorage'
+import { preferenceStorage } from '@/helpers/storage'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 

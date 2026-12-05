@@ -1,5 +1,5 @@
 import { createCacheStatusStore } from '@/cache/cacheStatusStore'
-import { mediaHeaders } from '@/helpers/mediaUrls'
+import { mediaHeaders } from '@/helpers/api/mediaUrls'
 import { CacheManager, CacheRequest } from '@/interfaces/CacheManager'
 import * as FileSystem from 'expo-file-system/legacy'
 

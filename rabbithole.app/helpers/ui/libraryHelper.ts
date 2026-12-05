@@ -1,5 +1,5 @@
-import { formatTotalDuration } from '@/helpers/durationHelper'
-import { pluralise } from '@/helpers/countHelper'
+import { formatTotalDuration } from '@/helpers/ui/formatHelper'
+import { pluralise } from '@/helpers/ui/formatHelper'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
 import { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
 import { ArtistSummaryItem } from '@/interfaces/api/shared/ArtistSummaryItem'

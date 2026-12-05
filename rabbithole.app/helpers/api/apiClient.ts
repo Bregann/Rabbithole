@@ -1,7 +1,7 @@
-import { apiBaseUrl } from '@/helpers/apiBaseUrl'
-import { notificationHelper } from '@/helpers/notificationHelper'
-import { sessionEvents } from '@/helpers/sessionEvents'
-import { sessionTransport } from '@/helpers/sessionTransport'
+import { apiBaseUrl } from '@/helpers/api'
+import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { sessionEvents } from '@/helpers/auth/sessionEvents'
+import { sessionTransport } from '@/helpers/auth'
 import axios, { AxiosError } from 'axios'
 
 const TIMEOUT_MS = 20000

@@ -1,10 +1,12 @@
-// Resolved per platform by Metro. The web signs in with HttpOnly cookies; Android and desktop builds keep
-// tokens in secure storage and send them as a bearer token (Orbit's RefreshAppToken pattern).
 import { DeleteUserSessionRequest } from '@/interfaces/api/auth/DeleteUserSessionRequest'
 import { LoginUserResponse } from '@/interfaces/api/auth/LoginUserResponse'
 import { AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 
-export declare const sessionTransport: {
+/**
+ * How a session travels. The web signs in with HttpOnly cookies; Android and desktop builds keep
+ * tokens in secure storage and send them as a bearer token (Orbit's RefreshAppToken pattern).
+ */
+export interface SessionTransport {
   /** Sent as LoginUserRequest.isMobile */
   isMobile: boolean
   addAuth: (_config: InternalAxiosRequestConfig) => Promise<InternalAxiosRequestConfig>

@@ -1,6 +1,6 @@
 import Slider from '@/components/common/Slider'
 import { usePlayer, usePlayerProgress } from '@/context/playerContext'
-import { formatDuration } from '@/helpers/durationHelper'
+import { formatDuration } from '@/helpers/ui/formatHelper'
 import { useCacheStatus } from '@/hooks/useCacheStatus'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'

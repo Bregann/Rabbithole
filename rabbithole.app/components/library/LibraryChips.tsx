@@ -1,5 +1,5 @@
 import Chip from '@/components/common/Chip'
-import { LibraryView, libraryViews } from '@/helpers/libraryHelper'
+import { LibraryView, libraryViews } from '@/helpers/ui/libraryHelper'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { makeLibraryStyles } from '@/styles/libraryStyles'
 import { View } from 'react-native'

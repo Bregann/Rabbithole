@@ -1,6 +1,6 @@
 import { usePlayer } from '@/context/playerContext'
-import { notificationHelper } from '@/helpers/notificationHelper'
-import { getData } from '@/helpers/queryHelper'
+import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { getData } from '@/helpers/api/queryHelper'
 import { ShuffleSource } from '@/interfaces/api/enums/ShuffleSource'
 import { GetShuffleDto } from '@/interfaces/api/home/GetShuffleDto'
 import { useState } from 'react'

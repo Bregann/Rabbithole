@@ -1,3 +1,4 @@
+import { KeychainHelper } from '@/interfaces/KeychainHelper'
 import * as SecureStore from 'expo-secure-store'
 
 let cachedAccessToken: string | null = null
@@ -50,7 +51,7 @@ const deleteTokens = async (): Promise<void> => {
   }
 }
 
-export const keychainHelper = {
+export const keychainHelper: KeychainHelper = {
   getAccessToken,
   getRefreshToken,
   setTokens,

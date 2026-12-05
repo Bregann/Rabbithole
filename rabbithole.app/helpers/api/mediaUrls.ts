@@ -1,5 +1,5 @@
-import { apiBaseUrl } from '@/helpers/apiBaseUrl'
-import { keychainHelper } from '@/helpers/keychainHelper'
+import { apiBaseUrl } from '@/helpers/api'
+import { keychainHelper } from '@/helpers/auth'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 
 // The API snaps cover sizes to these, so asking for one of them keeps the browser and image caches small

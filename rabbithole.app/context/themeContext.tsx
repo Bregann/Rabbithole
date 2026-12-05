@@ -8,7 +8,7 @@ import {
   defaultThemeName,
   themePalettes,
 } from '@/constants/theme'
-import { preferenceStorage } from '@/helpers/preferenceStorage'
+import { preferenceStorage } from '@/helpers/storage'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { useColorScheme } from 'react-native'
 

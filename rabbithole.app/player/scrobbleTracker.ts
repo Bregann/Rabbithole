@@ -1,4 +1,7 @@
-import { scrobbleThresholdSeconds } from '@/helpers/playerHelper'
+
+/** Scrobble once half the song (or four minutes) has been heard, as Last.fm and ListenBrainz expect */
+const scrobbleThresholdSeconds = (durationSeconds: number): number =>
+  Math.min(240, Math.max(1, durationSeconds / 2))
 
 /** How much of the current song has actually been listened to, for scrobbling */
 export interface ScrobbleTracker {
