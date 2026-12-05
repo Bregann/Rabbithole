@@ -14,6 +14,15 @@ export const streamUrl = (songId: string, quality: StreamQuality): string =>
   `${apiBaseUrl}/api/Player/Stream?songId=${encodeURIComponent(songId)}&quality=${quality}`
 
 /**
+ * Android's native player sends no headers with a playlist's audio or the lock-screen artwork, so those URLs carry
+ * the access token instead. The API accepts it only on the stream and cover art endpoints. Nothing to add on the web.
+ */
+export const withMediaToken = (url: string): string => {
+  const token = keychainHelper.getCachedAccessToken()
+  return token === null ? url : `${url}&access_token=${encodeURIComponent(token)}`
+}
+
+/**
  * Headers for media the app loads outside axios (images, audio). The web sends its cookies by itself,
  * so this is only ever set on Android and desktop.
  */

@@ -11,6 +11,7 @@ import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import ToastHost from '@/components/common/ToastHost'
 import AppShell from '@/components/layout/AppShell'
@@ -20,6 +21,7 @@ import { PlayerProvider } from '@/context/playerContext'
 import { SongActionsProvider } from '@/context/songActionsContext'
 import { ThemeProvider, useTheme } from '@/context/themeContext'
 import { useResponsive } from '@/hooks/useResponsive'
+import { useHiddenScrollbars } from '@/hooks/useHiddenScrollbars'
 
 export { ErrorBoundary } from 'expo-router'
 
@@ -37,17 +39,19 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
-          <DeviceSettingsProvider>
-            <PlayerProvider>
-              <RootNavigator />
-            </PlayerProvider>
-          </DeviceSettingsProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <DeviceSettingsProvider>
+              <PlayerProvider>
+                <RootNavigator />
+              </PlayerProvider>
+            </DeviceSettingsProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   )
 }
 
@@ -55,6 +59,7 @@ function RootNavigator() {
   const { theme, isLoaded } = useTheme()
   const { user, isLoading } = useAuth()
   const { isDesktop } = useResponsive()
+  useHiddenScrollbars()
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_800ExtraBold,

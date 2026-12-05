@@ -1,6 +1,7 @@
 import Cover from '@/components/common/Cover'
 import IconButton from '@/components/common/IconButton'
 import MiniPlayerProgress from '@/components/player/MiniPlayerProgress'
+import PlayerSwipeArea from '@/components/player/PlayerSwipeArea'
 import { useTheme } from '@/context/themeContext'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
@@ -14,22 +15,26 @@ interface MiniPlayerProps {
   onOpen: () => void
   onTogglePlay: () => void
   onToggleFavourite: () => void
+  onNext: () => void
+  onPrevious: () => void
 }
 
 /** The phone's floating player above the tab bar */
-export default function MiniPlayer({ song, isPlaying, bottom, onOpen, onTogglePlay, onToggleFavourite }: MiniPlayerProps) {
+export default function MiniPlayer({ song, isPlaying, bottom, onOpen, onTogglePlay, onToggleFavourite, onNext, onPrevious }: MiniPlayerProps) {
   const styles = useThemedStyles(makePlayerStyles)
   const { theme } = useTheme()
 
   return (
     <View style={[styles.mini, { bottom }]}>
-      <Pressable style={styles.miniInfo} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Now playing: ${song.title}. Open player`}>
-        <Cover coverArtId={song.coverArtId} size={42} radius={3} />
-        <View style={styles.songText}>
-          <Text style={styles.miniTitle} numberOfLines={1}>{song.title}</Text>
-          <Text style={styles.miniArtist} numberOfLines={1}>{song.artistName}</Text>
-        </View>
-      </Pressable>
+      <PlayerSwipeArea style={styles.miniSwipe} onNext={onNext} onPrevious={onPrevious} onSwipeUp={onOpen}>
+        <Pressable style={styles.miniInfo} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Now playing: ${song.title}. Open player`}>
+          <Cover coverArtId={song.coverArtId} size={42} radius={3} />
+          <View style={styles.songText}>
+            <Text style={styles.miniTitle} numberOfLines={1}>{song.title}</Text>
+            <Text style={styles.miniArtist} numberOfLines={1}>{song.artistName}</Text>
+          </View>
+        </Pressable>
+      </PlayerSwipeArea>
       <IconButton
         icon={song.isFavourite ? 'heart' : 'heartOutline'}
         label={song.isFavourite ? 'Unfavourite' : 'Favourite'}

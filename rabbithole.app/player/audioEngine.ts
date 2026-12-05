@@ -18,12 +18,14 @@ let tracks: AudioEngineTrack[] = []
 let lockScreenActive = false
 let wasPlaying = false
 let wasBuffering = false
+/** The track last reported through onTrackChange (or set by the app), so each change is reported once */
+let reportedKey: string | null = null
 
 const keyOf = (track: AudioEngineTrack) => track.key
-// Any change to a waiting track's URL (newly cached) or headers (refreshed token) replaces it
-const identityOf = (track: AudioEngineTrack) => `${track.key}|${track.url}|${JSON.stringify(track.headers ?? {})}`
+// Any change to a waiting track's URL (newly cached, or a refreshed token) replaces it
+const identityOf = (track: AudioEngineTrack) => `${track.key}|${track.url}`
 
-const sourceOf = (track: AudioEngineTrack): AudioSource => ({ uri: track.url, headers: track.headers, name: track.title })
+const sourceOf = (track: AudioEngineTrack): AudioSource => ({ uri: track.url, name: track.title })
 
 const metadataOf = (track: AudioEngineTrack): AudioMetadata => ({
   title: track.title,
@@ -47,6 +49,25 @@ const showOnLockScreen = (player: AudioPlaylist) => {
   }
 }
 
+/**
+ * Reports a track the player moved to by itself (end of a song, lock screen, media keys).
+ * The index in Android's events is read when the event is sent, and the app may have removed tracks before the
+ * current one by the time it arrives, so it would point one song too far. `currentIndex` is read from the player
+ * synchronously, so it always matches `tracks`. Android also skips the event after such a removal, so status updates
+ * check too.
+ */
+const reportCurrentTrack = (player: AudioPlaylist) => {
+  const track = tracks[player.currentIndex]
+
+  if (track === undefined || track.key === reportedKey) {
+    return
+  }
+
+  reportedKey = track.key
+  showOnLockScreen(player)
+  events?.onTrackChange(track.key)
+}
+
 const onStatus = (status: StatusWithError) => {
   events?.onProgress(status.currentTime, status.duration > 0 ? status.duration : tracks[status.currentIndex]?.durationSeconds ?? 0)
 
@@ -54,6 +75,10 @@ const onStatus = (status: StatusWithError) => {
     wasPlaying = status.playing
     wasBuffering = status.isBuffering
     events?.onStateChange(status.playing, status.isBuffering)
+  }
+
+  if (playlist !== null) {
+    reportCurrentTrack(playlist)
   }
 
   if (status.error) {
@@ -73,17 +98,10 @@ const getPlaylist = (): AudioPlaylist => {
   // Keep playing with the screen off or the app in the background, and pause other apps' audio
   setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {})
 
-  // The web sends its auth cookie with the audio requests; Android sends the headers on each track
+  // The web sends its auth cookie with the audio requests; on Android the token is in each track's URL
   const created = createAudioPlaylist({ updateInterval: STATUS_INTERVAL_MS, loop: 'none', crossOrigin: 'use-credentials' })
   created.addListener('playlistStatusUpdate', onStatus)
-  created.addListener('trackChanged', ({ currentIndex }) => {
-    const track = tracks[currentIndex]
-
-    if (track !== undefined) {
-      showOnLockScreen(created)
-      events?.onTrackChange(track.key)
-    }
-  })
+  created.addListener('trackChanged', () => reportCurrentTrack(created))
 
   playlist = created
   return created
@@ -123,6 +141,8 @@ export const audioEngine: AudioEngine = {
       tracks = next
     }
 
+    // The app chose this track, so it doesn't need reporting back
+    reportedKey = next[currentIndex]?.key ?? null
     showOnLockScreen(player)
   },
   setLoop: (loop: AudioEngineLoop) => {
@@ -149,6 +169,7 @@ export const audioEngine: AudioEngine = {
     playlist.clearLockScreenControls()
     playlist.clear()
     tracks = []
+    reportedKey = null
     lockScreenActive = false
   },
 }

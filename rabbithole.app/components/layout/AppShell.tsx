@@ -86,6 +86,8 @@ export default function AppShell({ children }: AppShellProps) {
           bottom={TAB_BAR_HEIGHT + insets.bottom + 8}
           onOpen={() => router.push('/now-playing')}
           onTogglePlay={player.togglePlay}
+          onNext={player.next}
+          onPrevious={player.previous}
           onToggleFavourite={() => player.currentSong && toggleFavourite(player.currentSong)}
         />
       )}

@@ -4,7 +4,7 @@ import { useAuth } from '@/context/authContext'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { makeAuthStyles } from '@/styles/authStyles'
 import { useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native'
 
 export default function LoginScreen() {
   const styles = useThemedStyles(makeAuthStyles)
@@ -25,7 +25,8 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    // 'padding' works on both platforms now Android is edge-to-edge (the window no longer resizes for the keyboard)
+    <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <View style={styles.brand}>
@@ -37,6 +38,6 @@ export default function LoginScreen() {
           <Text style={styles.footnote}>SAME USERNAME AND PASSWORD AS NAVIDROME</Text>
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   )
 }

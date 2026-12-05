@@ -3,7 +3,7 @@ import { useAuth } from '@/context/authContext'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { keychainHelper } from '@/helpers/auth'
-import { coverArtUrl, mediaHeaders, streamUrl } from '@/helpers/api/mediaUrls'
+import { coverArtUrl, streamUrl, withMediaToken } from '@/helpers/api/mediaUrls'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { AudioEngineTrack } from '@/interfaces/AudioEngine'
@@ -77,12 +77,11 @@ const postScrobble = (songId: string, submission: boolean) => {
 
 const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, quality: StreamQuality): AudioEngineTrack => ({
   key: entry.key,
-  url: cachedUrl ?? streamUrl(entry.song.id, quality),
-  headers: cachedUrl === null ? mediaHeaders() : undefined,
+  url: cachedUrl ?? withMediaToken(streamUrl(entry.song.id, quality)),
   title: entry.song.title,
   artist: entry.song.artistName,
   album: entry.song.albumName,
-  artworkUrl: entry.song.coverArtId !== null ? coverArtUrl(entry.song.coverArtId, 600) : null,
+  artworkUrl: entry.song.coverArtId !== null ? withMediaToken(coverArtUrl(entry.song.coverArtId, 600)) : null,
   durationSeconds: entry.song.durationSeconds,
 })
 

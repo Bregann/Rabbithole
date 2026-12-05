@@ -2,6 +2,9 @@ import IconButton from '@/components/common/IconButton'
 import StateView from '@/components/common/StateView'
 import NowPlayingArtwork from '@/components/player/NowPlayingArtwork'
 import PlayerSeekBar from '@/components/player/PlayerSeekBar'
+import PlayerSwipeArea from '@/components/player/PlayerSwipeArea'
+import QueueSheet from '@/components/player/QueueSheet'
+import SheetSwipeArea from '@/components/player/SheetSwipeArea'
 import TransportControls from '@/components/player/TransportControls'
 import UpNextSheet from '@/components/player/UpNextSheet'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
@@ -15,7 +18,8 @@ import { useToggleFavourite } from '@/hooks/useToggleFavourite'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
+import { ScrollView } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export default function NowPlayingScreen() {
@@ -28,7 +32,7 @@ export default function NowPlayingScreen() {
   const { quality } = useDeviceSettings()
   const { openSongActions } = useSongActions()
   const toggleFavourite = useToggleFavourite()
-  const [queueExpanded, setQueueExpanded] = useState(false)
+  const [queueOpen, setQueueOpen] = useState(false)
   const song = player.currentSong
   // As big as fits, leaving room for the controls and the up next sheet (or, on desktop, the player bar)
   const artworkSize = Math.max(180, Math.min(width - 64, height - (isDesktop ? 420 : 470), 420))
@@ -36,8 +40,20 @@ export default function NowPlayingScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.navigate('/'))
 
   return (
-    <View style={styles.nowPlaying}>
-      <ScrollView contentContainerStyle={[styles.nowPlayingContent, { paddingBottom: insets.bottom }]}>
+    // Anywhere on the screen: swipe down to close, up for the queue (phone only; the desktop has its queue panel).
+    // While the queue sheet is open, its own drag closes it instead
+    <SheetSwipeArea
+      style={styles.nowPlaying}
+      enabled={!queueOpen}
+      onSwipeDown={close}
+      onSwipeUp={isDesktop || song === null ? undefined : () => setQueueOpen(true)}
+    >
+      {/*
+        Gesture handler's ScrollView, so scrolling and the swipe area take turns properly.
+        It claims vertical drags even with nothing to scroll, which would swallow swipe down/up, so it only scrolls on
+        desktop (on a phone the page fits the screen, and the queue has its own sheet)
+      */}
+      <ScrollView scrollEnabled={isDesktop} contentContainerStyle={[styles.nowPlayingContent, { paddingBottom: insets.bottom }]}>
         <View style={styles.nowPlayingHeader}>
           <IconButton icon="chevronDown" label="Close player" size={44} iconSize={24} onPress={close} />
           <View style={styles.nowPlayingSource}>
@@ -47,31 +63,37 @@ export default function NowPlayingScreen() {
           <IconButton icon="more" label="More options" size={44} iconSize={22} disabled={song === null} onPress={() => song && openSongActions({ song })} />
         </View>
 
+        {/* The artwork and title swipe sideways to skip; vertical swipes fall through to the whole screen */}
+        {song !== null && (
+          <PlayerSwipeArea style={styles.nowPlayingSwipe} onNext={player.next} onPrevious={player.previous}>
+            <NowPlayingArtwork coverArtId={song.coverArtId} size={artworkSize} />
+            <View style={styles.nowPlayingTitleRow}>
+              <View style={styles.nowPlayingTitleText}>
+                <Text style={styles.nowPlayingTitle} numberOfLines={2}>{song.title}</Text>
+                <Pressable
+                  accessibilityRole="link"
+                  disabled={song.artistId === null}
+                  onPress={() => song.artistId && router.push({ pathname: '/artist/[id]', params: { id: song.artistId } })}
+                >
+                  <Text style={styles.nowPlayingArtist} numberOfLines={1}>{song.artistName}</Text>
+                </Pressable>
+              </View>
+              <IconButton
+                icon={song.isFavourite ? 'heart' : 'heartOutline'}
+                label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
+                size={44}
+                iconSize={24}
+                colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
+                onPress={() => toggleFavourite(song)}
+              />
+            </View>
+          </PlayerSwipeArea>
+        )}
+
         {song === null
           ? <StateView kind="empty" title="Nothing playing" message="Pick an album, playlist or song to start." />
           : (
             <>
-              <NowPlayingArtwork coverArtId={song.coverArtId} size={artworkSize} />
-              <View style={styles.nowPlayingTitleRow}>
-                <View style={styles.nowPlayingTitleText}>
-                  <Text style={styles.nowPlayingTitle} numberOfLines={2}>{song.title}</Text>
-                  <Pressable
-                    accessibilityRole="link"
-                    disabled={song.artistId === null}
-                    onPress={() => song.artistId && router.push({ pathname: '/artist/[id]', params: { id: song.artistId } })}
-                  >
-                    <Text style={styles.nowPlayingArtist} numberOfLines={1}>{song.artistName}</Text>
-                  </Pressable>
-                </View>
-                <IconButton
-                  icon={song.isFavourite ? 'heart' : 'heartOutline'}
-                  label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
-                  size={44}
-                  iconSize={24}
-                  colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
-                  onPress={() => toggleFavourite(song)}
-                />
-              </View>
               <View style={styles.nowPlayingSeek}>
                 <PlayerSeekBar variant="large" qualityLabel={qualityLabels[quality]} />
               </View>
@@ -93,16 +115,24 @@ export default function NowPlayingScreen() {
                 <UpNextSheet
                   upcoming={player.queue.slice(player.index + 1)}
                   upcomingStart={player.index + 1}
-                  expanded={queueExpanded}
-                  onToggleExpanded={() => setQueueExpanded((open) => !open)}
+                  onOpenQueue={() => setQueueOpen(true)}
                   onPlayAt={player.playAt}
-                  onRemoveAt={player.removeAt}
-                  onClear={player.clearUpcoming}
                 />
               )}
             </>
           )}
       </ScrollView>
-    </View>
+      {queueOpen && (
+        <QueueSheet
+          currentSong={song}
+          upcoming={player.queue.slice(player.index + 1)}
+          upcomingStart={player.index + 1}
+          onPlayAt={player.playAt}
+          onRemoveAt={player.removeAt}
+          onClear={player.clearUpcoming}
+          onClose={() => setQueueOpen(false)}
+        />
+      )}
+    </SheetSwipeArea>
   )
 }

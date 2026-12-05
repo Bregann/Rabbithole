@@ -30,9 +30,10 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
   const { isDesktop } = useResponsive()
 
   return (
+    // No button role: on the web that renders a <button>, and the favourite/more buttons can't nest inside one.
+    // The row is still focusable and plays on Enter.
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
       accessibilityLabel={`Play ${song.title} by ${song.artistName}`}
       style={({ pressed }) => [styles.trackRow, pressed && styles.trackRowPressed]}
     >

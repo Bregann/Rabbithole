@@ -132,7 +132,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("JwtKey")!))
         };
 
-        // Android and desktop send "Authorization: Bearer"; the web sends its HttpOnly cookie
+        // Android and desktop send "Authorization: Bearer"; the web sends its HttpOnly cookie.
+        // Android's native player can't send headers with a playlist's audio or the lock-screen artwork, so those two
+        // endpoints (and only those) also take the token from the query string
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
@@ -140,6 +142,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 if (string.IsNullOrEmpty(context.Token) && context.Request.Cookies.TryGetValue(AuthController.AccessTokenCookie, out var cookieToken))
                 {
                     context.Token = cookieToken;
+                }
+
+                if (string.IsNullOrEmpty(context.Token)
+                    && (context.Request.Path.StartsWithSegments("/api/Player/Stream") || context.Request.Path.StartsWithSegments("/api/Library/GetCoverArt"))
+                    && context.Request.Query.TryGetValue("access_token", out var queryToken))
+                {
+                    context.Token = queryToken;
                 }
 
                 return Task.CompletedTask;

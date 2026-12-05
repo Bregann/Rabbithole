@@ -2,8 +2,8 @@ import Button from '@/components/common/Button'
 import TextField from '@/components/common/TextField'
 import { useThemedStyles } from '@/hooks/useThemedStyles'
 import { makeAuthStyles } from '@/styles/authStyles'
-import { useState } from 'react'
-import { Text, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { Text, TextInputInstance, View } from 'react-native'
 
 interface LoginFormProps {
   error: string | null
@@ -15,6 +15,7 @@ export default function LoginForm({ error, submitting, onSubmit }: LoginFormProp
   const styles = useThemedStyles(makeAuthStyles)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const passwordRef = useRef<TextInputInstance>(null)
   const canSubmit = username.trim() !== '' && password !== '' && !submitting
 
   const submit = () => {
@@ -34,9 +35,12 @@ export default function LoginForm({ error, submitting, onSubmit }: LoginFormProp
         autoComplete="username"
         textContentType="username"
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
       />
       <TextField
         label="Password"
+        ref={passwordRef}
         value={password}
         onChangeText={setPassword}
         secureTextEntry

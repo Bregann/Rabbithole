@@ -57,7 +57,7 @@ export default function HomeScreen() {
           {data.recentlyPlayed.length > 0 && (
             <View style={isDesktop ? styles.section : styles.sectionCompact}>
               <SectionHeader number="01" title="Recently played" linkLabel={isDesktop ? 'View history' : undefined} onLinkPress={() => openAlbums('RecentlyPlayed')} />
-              <MediaCollection shelfOnPhone>
+              <MediaCollection shelfOnPhone singleRow>
                 {data.recentlyPlayed.map((item) => (
                   <MediaTile
                     key={`${item.kind}-${item.id}`}
@@ -80,7 +80,7 @@ export default function HomeScreen() {
             {data.recentlyAdded.length === 0
               ? <StateView kind="empty" message="Albums show up here once Navidrome has scanned your music." />
               : (
-                <MediaCollection shelfOnPhone>
+                <MediaCollection shelfOnPhone singleRow>
                   {data.recentlyAdded.map((album) => (
                     <MediaTile
                       key={album.id}

@@ -50,6 +50,21 @@ namespace Rabbithole.Tests.Services.Home
         }
 
         [Test]
+        public async Task GetHome_WhenManyAlbumsAreNew_ShouldReturnTwentyRecentlyAdded()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetAlbumList(It.IsAny<NavidromeCredentials>(), NavidromeAlbumListType.Newest, It.IsAny<int>(), 0)).ReturnsAsync(
+                [.. Enumerable.Range(1, 30).Select(i => new NavidromeAlbum { Id = $"al-{i}", Name = $"Album {i}", Created = DateTime.UtcNow.AddDays(-i) })]);
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            Assert.That(home.RecentlyAdded, Has.Length.EqualTo(20));
+            Assert.That(home.RecentlyAdded[0].Id, Is.EqualTo("al-1"));
+        }
+
+        [Test]
         public async Task GetHome_ShouldMergePlaylistPlaysWithRecentAlbumsNewestFirst()
         {
             // Arrange

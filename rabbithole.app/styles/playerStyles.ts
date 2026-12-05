@@ -253,6 +253,11 @@ export const makePlayerStyles = (theme: Theme) => StyleSheet.create({
     paddingRight: 4,
     overflow: 'hidden',
   },
+  miniSwipe: {
+    flex: 1,
+    minWidth: 0,
+    alignSelf: 'stretch',
+  },
   miniInfo: {
     flex: 1,
     minWidth: 0,
@@ -321,6 +326,11 @@ export const makePlayerStyles = (theme: Theme) => StyleSheet.create({
     color: theme.colours.text,
   },
   // Full-bleed band the height of the cover: the rings are clipped to it, so they never cross the header or title
+  /** Header, artwork and title: one swipe area, spaced like the rest of the page */
+  nowPlayingSwipe: {
+    alignSelf: 'stretch',
+    gap: 20,
+  },
   artworkBand: {
     alignSelf: 'stretch',
     marginHorizontal: -16,
@@ -384,5 +394,37 @@ export const makePlayerStyles = (theme: Theme) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: 6,
+  },
+  queueSheetLayer: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 10,
+  },
+  queueSheetBackdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: theme.colours.overlay,
+  },
+  queueSheetBackdropPress: {
+    flex: 1,
+  },
+  queueSheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    borderTopWidth: 1,
+    borderTopColor: theme.colours.border,
+    backgroundColor: theme.colours.surface,
+  },
+  /** The draggable part: handle and title */
+  queueSheetTop: {
+    paddingTop: 8,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  queueSheetContent: {
+    paddingHorizontal: 20,
+    gap: 20,
   },
 })

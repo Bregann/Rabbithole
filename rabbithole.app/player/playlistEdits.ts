@@ -13,7 +13,7 @@ interface PlanInput<T> {
   nextIndex: number
   /** Matches the current song by key alone, so a newly cached copy doesn't restart it */
   keyOf: (_track: T) => string
-  /** Matches every other track; include anything that should replace it when it changes (its URL, headers) */
+  /** Matches every other track; include anything that should replace it when it changes (its URL) */
   identityOf: (_track: T) => string
 }
 

@@ -2,8 +2,8 @@
 export interface AudioEngineTrack {
   /** Identifies the entry: a track with the same key is the same entry, so it is left alone */
   key: string
+  /** Carries the access token on Android (see withMediaToken), so a refreshed token changes it */
   url: string
-  headers?: Record<string, string>
   title: string
   artist: string
   album: string

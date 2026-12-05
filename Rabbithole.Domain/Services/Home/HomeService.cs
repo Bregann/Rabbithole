@@ -13,7 +13,9 @@ namespace Rabbithole.Domain.Services.Home
 {
     public class HomeService(AppDbContext context, INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : IHomeService
     {
-        private const int SectionSize = 6;
+        /// <summary>Enough albums to fill one row of a wide screen; the app shows as many as fit</summary>
+        private const int ShelfSize = 20;
+        private const int OnRepeatSize = 6;
         private const int ShuffleSize = 100;
 
         public async Task<GetHomeDto> GetHome()
@@ -23,7 +25,7 @@ namespace Rabbithole.Domain.Services.Home
             var scanStatusTask = navidromeClient.GetScanStatus(credentials);
             var artistsTask = navidromeClient.GetArtists(credentials);
             var newestTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Newest, 50, 0);
-            var recentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Recent, SectionSize, 0);
+            var recentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Recent, ShelfSize, 0);
             var frequentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Frequent, 4, 0);
             var playlistsTask = navidromeClient.GetPlaylists(credentials);
 
@@ -43,7 +45,7 @@ namespace Rabbithole.Domain.Services.Home
                     NewThisWeekCount = newest.Count(x => x.Created > weekAgo)
                 },
                 RecentlyPlayed = await GetRecentlyPlayed(recentTask.Result, playlistsTask.Result),
-                RecentlyAdded = [.. newest.Take(SectionSize).Select(x => x.ToAlbumSummaryItem())],
+                RecentlyAdded = [.. newest.Take(ShelfSize).Select(x => x.ToAlbumSummaryItem())],
                 OnRepeat = await GetOnRepeat(credentials, frequentTask.Result)
             };
         }
@@ -69,7 +71,7 @@ namespace Rabbithole.Domain.Services.Home
             var playlistPlays = await context.PlaylistPlays
                 .Where(x => x.UserId == userId)
                 .OrderByDescending(x => x.PlayedAt)
-                .Take(SectionSize)
+                .Take(ShelfSize)
                 .Select(x => new { x.PlaylistId, x.PlayedAt })
                 .ToArrayAsync();
 
@@ -98,7 +100,7 @@ namespace Rabbithole.Domain.Services.Home
                 PlayedAt = album.Played ?? DateTime.MinValue
             });
 
-            return [.. playlistItems.Concat(albumItems).OrderByDescending(x => x.PlayedAt).Take(SectionSize)];
+            return [.. playlistItems.Concat(albumItems).OrderByDescending(x => x.PlayedAt).Take(ShelfSize)];
         }
 
         /// <summary>Subsonic has no "most played songs", so take the most played songs from the most played albums</summary>
@@ -111,7 +113,7 @@ namespace Rabbithole.Domain.Services.Home
                 .SelectMany(x => x.Song)
                 .Where(x => x.PlayCount > 0)
                 .OrderByDescending(x => x.PlayCount)
-                .Take(SectionSize)
+                .Take(OnRepeatSize)
                 .Select(x => x.ToSongItem())];
         }
     }

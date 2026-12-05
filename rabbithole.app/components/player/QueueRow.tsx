@@ -19,9 +19,9 @@ export default function QueueRow({ song, compact, onPress, onRemove }: QueueRowP
   const { theme } = useTheme()
 
   return (
+    // No button role: on the web that renders a <button>, and the remove button can't nest inside one
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
       accessibilityLabel={`Play ${song.title}`}
       style={({ pressed }) => [styles.queueRow, compact && styles.queueRowCompact, pressed && { opacity: 0.7 }]}
     >
