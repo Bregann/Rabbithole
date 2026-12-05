@@ -1,6 +1,7 @@
-/** One track as the audio engine needs it */
+/** One entry in the engine's playlist */
 export interface AudioEngineTrack {
-  id: string
+  /** Identifies the entry: a track with the same key is the same entry, so it is left alone */
+  key: string
   url: string
   headers?: Record<string, string>
   title: string
@@ -10,26 +11,35 @@ export interface AudioEngineTrack {
   durationSeconds: number
 }
 
+/** 'all' only when the playlist holds the whole queue, so looping it is the same as looping the queue */
+export type AudioEngineLoop = 'none' | 'one' | 'all'
+
 export interface AudioEngineEvents {
-  onProgress: (_positionSeconds: number, _durationSeconds: number, _bufferedSeconds: number) => void
+  onProgress: (_positionSeconds: number, _durationSeconds: number) => void
   onStateChange: (_isPlaying: boolean, _isBuffering: boolean) => void
+  /** The engine moved to another track by itself: a song ended, or next/previous on the lock screen or media keys */
+  onTrackChange: (_key: string) => void
+  /** The last track in the playlist finished */
   onEnded: () => void
   onError: (_message: string) => void
-  /** Media keys, the lock screen and notification controls */
-  onRemoteNext: () => void
-  onRemotePrevious: () => void
 }
 
 /**
- * Plays one track at a time; the player context owns the queue. Implemented by
- * player/audioEngine.web.ts (<audio> + Media Session) and player/audioEngine.native.ts (react-native-track-player).
+ * Plays a short playlist (the songs around the current one) so the next song starts natively, even with the
+ * screen off. The player context owns the queue and keeps this playlist in step with it.
+ * Implemented by player/audioEngine.ts on expo-audio, for the web and Android alike.
  */
 export interface AudioEngine {
   setEvents: (_events: AudioEngineEvents) => void
-  load: (_track: AudioEngineTrack, _startSeconds: number, _autoplay: boolean) => Promise<void>
-  play: () => Promise<void>
-  pause: () => Promise<void>
-  seek: (_seconds: number) => Promise<void>
-  setVolume: (_volume: number) => Promise<void>
-  stop: () => Promise<void>
+  /**
+   * Makes the playlist hold exactly these tracks, with tracks[currentIndex] current. Tracks that are already there
+   * stay, so the song that's playing carries on when it is still the current one.
+   */
+  setTracks: (_tracks: AudioEngineTrack[], _currentIndex: number) => void
+  setLoop: (_loop: AudioEngineLoop) => void
+  play: () => void
+  pause: () => void
+  seek: (_seconds: number) => void
+  setVolume: (_volume: number) => void
+  stop: () => void
 }

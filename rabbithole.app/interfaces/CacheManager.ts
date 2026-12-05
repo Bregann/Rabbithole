@@ -13,7 +13,7 @@ export interface CacheRequest {
 export interface CacheManager {
   /** Starts downloads for any of these that aren't cached or already downloading */
   prefetch: (_requests: CacheRequest[], _cacheKey: string) => void
-  /** A local URL for a cached song, or null to stream it */
+  /** A local URL for a cached song, or null to stream it. The same song gives the same URL while it's in use */
   getPlayableUrl: (_songId: string, _cacheKey: string) => Promise<string | null>
   getStatus: (_songId: string, _cacheKey: string) => CacheStatus
   subscribe: (_listener: () => void) => () => void

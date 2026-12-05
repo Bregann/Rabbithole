@@ -97,7 +97,7 @@ To try the production web build against the API, export it into the API's `wwwro
 cd rabbithole.app && npx expo export -p web && rm -rf ../Rabbithole.Core/wwwroot && cp -r dist ../Rabbithole.Core/wwwroot
 ```
 
-`react-native-track-player` needs a development build on Android; Expo Go won't play audio in the background.
+Playback uses `expo-audio` on the web and Android. Background playback and the lock-screen controls on Android need a development build.
 
 EF Core migrations are created with:
 

@@ -6,7 +6,7 @@ import { GestureResponderEvent, LayoutChangeEvent, View } from 'react-native'
 interface SliderProps {
   /** 0–1 */
   value: number
-  /** 0–1, drawn behind the fill (the buffered part of a song) */
+  /** 0–1, drawn behind the fill (how much of the song is saved on the device) */
   secondaryValue?: number
   knobSize?: number
   /** 'accent' for seek bars, 'text' for volume */

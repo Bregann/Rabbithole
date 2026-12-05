@@ -322,7 +322,7 @@ rabbithole.app/
 ├── helpers/<feature>Helper.ts       # pure formatting/label functions
 ├── hooks/                           # useResponsive, useThemedStyles, cross-page actions
 ├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its …Item interfaces)
-├── player/                          # usePlayer() + player.native.ts (react-native-track-player) / player.web.ts (<audio> + Media Session)
+├── player/                          # audioEngine.ts (expo-audio playlist, web + Android), playlistWindow, playlistEdits, playerReducer
 ├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
@@ -342,7 +342,9 @@ rabbithole.app/
 - **Platform differences** live in `.native.ts` / `.web.ts` files behind one hook or interface. Screens never branch on `Platform.OS`.
 - **Layout by width, not platform:** `useResponsive` picks the desktop layout (rail, queue panel, player bar) or the phone layout
   (tabs, mini player, full-screen player).
-- `react-native-track-player` needs a development build; Expo Go won't play audio in the background.
+- Playback is **expo-audio** on every platform. The engine holds a small playlist (the current song, one before, three after) so the
+  next song starts natively with the screen off, and gives lock-screen, notification and media-key controls (Media Session on the web).
+  The player context owns the queue and keeps that playlist in step with it. Background playback on Android needs a development build.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
   Write single quotes, no semicolons. No `setState` inside `useEffect` to sync from props: seed state from props and remount with a `key`.
 
@@ -359,7 +361,7 @@ rabbithole.app/
 - `context/authContext.tsx`: current user, `login`, `logout`. Web auth cookies are HttpOnly; the app never reads them.
 - `context/themeContext.tsx`: current theme + accent, persisted per device.
 - `context/playerContext.tsx`: queue, current song, position, and `usePlayer()` actions (play, pause, seek, next, previous,
-  add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; never touches `<audio>` or track player directly elsewhere.
+  add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; nothing else touches expo-audio.
 
 ---
 
