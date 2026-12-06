@@ -12,7 +12,8 @@ namespace Rabbithole.Core.Controllers
     [Route("api/[controller]/[action]")]
     [ApiController]
     [Authorize]
-    public class PlayerController(IPlayerStreamService playerStreamService, IPlayerScrobbleService playerScrobbleService, IPlayQueueService playQueueService) : ControllerBase
+    public class PlayerController(IPlayerStreamService playerStreamService, IPlayerScrobbleService playerScrobbleService, IPlayQueueService playQueueService,
+        IPlayerCastLinkService playerCastLinkService, IPlayerCastStreamService playerCastStreamService) : ControllerBase
     {
         [HttpGet]
         public async Task<IActionResult> Stream([FromQuery] string songId, [FromQuery] StreamQuality quality = StreamQuality.Original)
@@ -33,6 +34,52 @@ namespace Rabbithole.Core.Controllers
                 AcceptsRanges = stream.AcceptsRanges,
                 CacheControl = "private, max-age=86400"
             };
+        }
+
+        /// <summary>Signed links to the given songs that a speaker (Chromecast, DLNA, Sonos) can play with no sign-in</summary>
+        [HttpPost]
+        public ActionResult<GetCastLinksDto> GetCastLinks([FromBody] GetCastLinksRequest request)
+        {
+            var result = playerCastLinkService.GetCastLinks(request);
+            return result.ToActionResult();
+        }
+
+        /// <summary>A speaker playing a cast link. The token stands in for sign-in and grants only this song</summary>
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> CastStream([FromQuery] string token)
+        {
+            var result = await playerCastStreamService.CastStream(token, Request.Headers.Range.FirstOrDefault());
+
+            if (!result.Success)
+            {
+                return result.ToErrorResponse();
+            }
+
+            var stream = result.Value;
+            return new ProxiedStreamResult(stream.Content, stream.ContentType)
+            {
+                ContentLength = stream.ContentLength,
+                ContentRange = stream.ContentRange,
+                IsPartial = stream.IsPartial,
+                AcceptsRanges = stream.AcceptsRanges,
+                CacheControl = "private, max-age=86400"
+            };
+        }
+
+        /// <summary>A speaker showing a cast song's cover</summary>
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> CastCoverArt([FromQuery] string token)
+        {
+            var result = await playerCastStreamService.CastCoverArt(token);
+
+            if (!result.Success)
+            {
+                return result.ToErrorResponse();
+            }
+
+            return new ProxiedStreamResult(result.Value.Content, result.Value.ContentType) { CacheControl = "private, max-age=86400" };
         }
 
         [HttpPost]

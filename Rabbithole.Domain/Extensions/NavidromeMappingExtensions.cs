@@ -15,6 +15,7 @@ namespace Rabbithole.Domain.Extensions
             AlbumName = song.Album ?? "Unknown album",
             AlbumId = song.AlbumId,
             CoverArtId = song.CoverArt,
+            ContentType = song.ContentType,
             DurationSeconds = song.Duration,
             TrackNumber = song.Track,
             IsFavourite = song.Starred != null,

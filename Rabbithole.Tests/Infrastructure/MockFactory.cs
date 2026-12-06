@@ -3,6 +3,7 @@ using Moq.Protected;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using System.Net;
@@ -87,6 +88,23 @@ namespace Rabbithole.Tests.Infrastructure
             var mock = new Mock<ICurrentUserHelper>();
             mock.Setup(x => x.UserId).Returns(userId);
             mock.Setup(x => x.GetCredentials()).ReturnsAsync(new NavidromeCredentials { Username = username, Password = "test-password" });
+            return mock;
+        }
+
+        /// <summary>Credentials for the given user ids; any other id is a user that no longer exists</summary>
+        public static Mock<IUserCredentialsHelper> CreateUserCredentialsHelper(params int[] userIds)
+        {
+            var mock = new Mock<IUserCredentialsHelper>();
+            mock.Setup(x => x.GetCredentials(It.IsAny<int>()))
+                .ReturnsAsync((int userId) => userIds.Contains(userId) ? new NavidromeCredentials { Username = $"user{userId}", Password = "test-password" } : null);
+            return mock;
+        }
+
+        /// <summary>A request that reached the API on the given address</summary>
+        public static Mock<IRequestUrlHelper> CreateRequestUrlHelper(string baseUrl = "https://rabbitholeapi.example.com")
+        {
+            var mock = new Mock<IRequestUrlHelper>();
+            mock.Setup(x => x.GetBaseUrl()).Returns(baseUrl);
             return mock;
         }
 

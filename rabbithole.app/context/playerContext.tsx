@@ -6,7 +6,7 @@ import { keychainHelper } from '@/helpers/auth'
 import { coverArtUrl, streamUrl, withMediaToken } from '@/helpers/api/mediaUrls'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { AudioEngineTrack } from '@/interfaces/AudioEngine'
+import { AudioEngine, AudioEngineEvents, AudioEngineTrack } from '@/interfaces/AudioEngine'
 import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
 import { RecordPlaylistPlayRequest } from '@/interfaces/api/player/RecordPlaylistPlayRequest'
 import { SavePlayQueueRequest } from '@/interfaces/api/player/SavePlayQueueRequest'
@@ -15,7 +15,7 @@ import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
-import { audioEngine } from '@/player/audioEngine'
+import { activeEngine } from '@/player/activeEngine'
 import { playerReducer } from '@/player/playerReducer'
 import { initialPlayerState } from '@/player/playerState'
 import { buildPlaylistWindow, PlaylistWindowEntry } from '@/player/playlistWindow'
@@ -77,6 +77,9 @@ const postScrobble = (songId: string, submission: boolean) => {
 
 const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, quality: StreamQuality): AudioEngineTrack => ({
   key: entry.key,
+  songId: entry.song.id,
+  coverArtId: entry.song.coverArtId,
+  contentType: entry.song.contentType,
   url: cachedUrl ?? withMediaToken(streamUrl(entry.song.id, quality)),
   title: entry.song.title,
   artist: entry.song.artistName,
@@ -84,6 +87,15 @@ const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, qua
   artworkUrl: entry.song.coverArtId !== null ? withMediaToken(coverArtUrl(entry.song.coverArtId, 600)) : null,
   durationSeconds: entry.song.durationSeconds,
 })
+
+/** Given to an engine that's been switched away from, so a late event from it can't move the player */
+const DETACHED_EVENTS: AudioEngineEvents = {
+  onProgress: () => {},
+  onStateChange: () => {},
+  onTrackChange: () => {},
+  onEnded: () => {},
+  onError: () => {},
+}
 
 /** The server keeps at most 1000 songs and needs the current one among them */
 const queueToSave = (queue: SongItem[], index: number): SongItem[] => {
@@ -101,6 +113,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   const queryClient = useQueryClient()
   const [state, dispatch] = useReducer(playerReducer, initialPlayerState)
   const [progress, setProgress] = useState<PlayerProgress>(EMPTY_PROGRESS)
+  const engine = useSyncExternalStore(activeEngine.subscribe, activeEngine.get, activeEngine.get)
 
   // Engine callbacks and actions read the latest values through refs, so they never go stale
   const stateRef = useRef(state)
@@ -117,10 +130,13 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     qualityRef.current = quality
   }, [quality])
 
+  // Actions run outside render, so they reach the engine in use through a ref
+  const engineRef = useRef<AudioEngine>(engine)
+
   const actions = useMemo<PlayerActions>(() => {
     const seek = (seconds: number) => {
       const target = Math.max(0, seconds)
-      audioEngine.seek(target)
+      engineRef.current.seek(target)
       // A seek isn't listening time
       scrobbleRef.current.lastPosition = target
       progressRef.current = { ...progressRef.current, position: target }
@@ -146,9 +162,9 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
         }
 
         if (isPlaying) {
-          audioEngine.pause()
+          engineRef.current.pause()
         } else {
-          audioEngine.play()
+          engineRef.current.play()
         }
       },
       seek,
@@ -184,8 +200,18 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   const cacheSignature = useSyncExternalStore(cacheManager.subscribe, getCacheSignature, getCacheSignature)
   const accessToken = useSyncExternalStore(keychainHelper.subscribe, keychainHelper.getCachedAccessToken, keychainHelper.getCachedAccessToken)
 
-  // Wire the audio engine's events up once
+  // Wire up the events of the engine in use. Switching engines (casting starting or stopping) stops the old one
+  // and loads the current song on the new one where it had got to, playing if it was playing
   useEffect(() => {
+    const previous = engineRef.current
+    engineRef.current = engine
+
+    if (previous !== engine) {
+      previous.setEvents(DETACHED_EVENTS)
+      previous.stop()
+      dispatch({ type: 'reload', startSeconds: progressRef.current.position, autoplay: stateRef.current.isPlaying })
+    }
+
     const sendNowPlaying = () => {
       const tracker = scrobbleRef.current
 
@@ -195,7 +221,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       }
     }
 
-    audioEngine.setEvents({
+    engine.setEvents({
       onProgress: (position, duration) => {
         progressRef.current = { position, duration }
         setProgress(progressRef.current)
@@ -229,7 +255,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
         dispatch({ type: 'playbackState', isPlaying: false, isBuffering: false })
       },
     })
-  }, [queryClient])
+  }, [engine, queryClient])
 
   // Keep the engine's playlist in step with the queue, and start whatever the reducer asks to load
   const loadRequest = state.loadRequest
@@ -242,7 +268,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
         appliedLoadToken.current = loadRequest.token
         scrobbleRef.current = emptyTracker()
         windowRef.current = playlistWindow
-        audioEngine.stop()
+        engine.stop()
         progressRef.current = EMPTY_PROGRESS
         setProgress(EMPTY_PROGRESS)
         return
@@ -255,21 +281,21 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       }
 
       windowRef.current = playlistWindow
-      audioEngine.setTracks(entries.map((entry, i) => toEngineTrack(entry, cachedUrls[i], quality)), currentIndex)
+      engine.setTracks(entries.map((entry, i) => toEngineTrack(entry, cachedUrls[i], quality)), currentIndex)
 
       const current = entries[currentIndex].song
 
       if (loadRequest.token !== appliedLoadToken.current) {
         appliedLoadToken.current = loadRequest.token
         scrobbleRef.current = startTracker(current.id, current.durationSeconds, loadRequest.startSeconds)
-        audioEngine.seek(loadRequest.startSeconds)
+        engine.seek(loadRequest.startSeconds)
         progressRef.current = { position: loadRequest.startSeconds, duration: current.durationSeconds }
         setProgress(progressRef.current)
 
         if (loadRequest.autoplay) {
-          audioEngine.play()
+          engine.play()
         } else {
-          audioEngine.pause()
+          engine.pause()
         }
       } else if (scrobbleRef.current.songId !== current.id) {
         // The engine moved on to the next song by itself
@@ -282,14 +308,14 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     return () => {
       cancelled = true
     }
-  }, [playlistWindow, quality, cacheSignature, accessToken, loadRequest])
+  }, [engine, playlistWindow, quality, cacheSignature, accessToken, loadRequest])
 
   // Repeat one and a queue short enough to sit whole in the playlist loop natively; anything else loops via the queue
   const repeat = state.repeat
   const coversQueue = playlistWindow.coversQueue
   useEffect(() => {
-    audioEngine.setLoop(repeat === 'one' ? 'one' : repeat === 'all' && coversQueue ? 'all' : 'none')
-  }, [repeat, coversQueue])
+    engine.setLoop(repeat === 'one' ? 'one' : repeat === 'all' && coversQueue ? 'all' : 'none')
+  }, [engine, repeat, coversQueue])
 
   // Download the next few songs ahead of time
   const { queue, index } = state
@@ -355,8 +381,8 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   }, [username])
 
   useEffect(() => {
-    audioEngine.setVolume(volume)
-  }, [volume])
+    engine.setVolume(volume)
+  }, [engine, volume])
 
   const value = useMemo<PlayerContextType>(() => ({
     ...actions,

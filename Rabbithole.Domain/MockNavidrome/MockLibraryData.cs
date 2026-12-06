@@ -83,8 +83,8 @@ namespace Rabbithole.Domain.MockNavidrome
                     // Deterministic lengths between 2:31 and 4:59
                     Duration = 151 + (StableHash.Of(albumName + title) % 148),
                     BitRate = 320,
-                    Suffix = "mp3",
-                    ContentType = "audio/mpeg",
+                    Suffix = "wav",
+                    ContentType = "audio/wav",
                     PlayCount = _playCounts.GetValueOrDefault(title),
                     Starred = _starredSongs.Contains(title) ? now.AddDays(-albumIndex - 1) : null,
                     Created = now.AddDays(-daysAgo)

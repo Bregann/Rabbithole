@@ -2,7 +2,14 @@
 export interface AudioEngineTrack {
   /** Identifies the entry: a track with the same key is the same entry, so it is left alone */
   key: string
-  /** Carries the access token on Android (see withMediaToken), so a refreshed token changes it */
+  songId: string
+  coverArtId: string | null
+  /** The original file's MIME type, which a cast engine passes on to the speaker */
+  contentType: string | null
+  /**
+   * Where this device plays it from: a cached copy, or the stream with the access token on Android (see
+   * withMediaToken), so a refreshed token changes it. Cast engines fetch their own links instead
+   */
   url: string
   title: string
   artist: string
@@ -27,7 +34,8 @@ export interface AudioEngineEvents {
 /**
  * Plays a short playlist (the songs around the current one) so the next song starts natively, even with the
  * screen off. The player context owns the queue and keeps this playlist in step with it.
- * Implemented by player/audioEngine.ts on expo-audio, for the web and Android alike.
+ * Implemented by player/audioEngine.ts on expo-audio, for the web and Android alike, and by each cast engine.
+ * player/activeEngine.ts holds the one in use.
  */
 export interface AudioEngine {
   setEvents: (_events: AudioEngineEvents) => void

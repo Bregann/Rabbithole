@@ -11,6 +11,7 @@ using Rabbithole.Core.Controllers;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
+using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Helpers.Navidrome;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Helpers.Settings;
@@ -21,6 +22,7 @@ using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
@@ -68,7 +70,11 @@ builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<IEnvironmentalSettingHelper, EnvironmentalSettingHelper>();
 builder.Services.AddSingleton<ICredentialProtector, CredentialProtector>();
 builder.Services.AddScoped<IUserContextHelper, UserContextHelper>();
+builder.Services.AddSingleton<ICastLinkProtector, CastLinkProtector>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IUserCredentialsHelper, UserCredentialsHelper>();
 builder.Services.AddScoped<ICurrentUserHelper, CurrentUserHelper>();
+builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 // Navidrome. Streams can run for minutes, but the timeout only covers getting the response headers
@@ -105,6 +111,8 @@ builder.Services.AddScoped<IPlaylistEditService, PlaylistEditService>();
 builder.Services.AddScoped<IPlayerStreamService, PlayerStreamService>();
 builder.Services.AddScoped<IPlayerScrobbleService, PlayerScrobbleService>();
 builder.Services.AddScoped<IPlayQueueService, PlayQueueService>();
+builder.Services.AddScoped<IPlayerCastLinkService, PlayerCastLinkService>();
+builder.Services.AddScoped<IPlayerCastStreamService, PlayerCastStreamService>();
 
 // Encrypts the stored Navidrome passwords. Keys live in Postgres so they survive container rebuilds
 builder.Services.AddDataProtection()

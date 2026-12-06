@@ -274,13 +274,37 @@ External API clients live in `Helpers/` (like ShutterStream's `GeminiCaptionHelp
 8. **Desktop:** Electron shell, server URL setup, media keys, release workflow, auto-update.
 9. **Android release:** icons, privacy policy, Play listing, release workflow, internal track.
 
+## Casting (next, after v1)
+
+Play to speakers and TVs on the home network: **DLNA/UPnP renderers, Chromecast and Sonos**.
+
+- **Each app controls its own casting**, not the server. Every household member casts from their own device to the speaker
+  they choose. The container sits on Docker networks with no view of the home network, so it couldn't discover devices anyway.
+- **Signed cast links.** A speaker fetches the audio itself and can't send our cookie or bearer token, so
+  `POST /api/Player/GetCastLinks` returns per-song links (`CastStream`, `CastCoverArt`) carrying a Data Protection token that
+  grants one song or cover, as one user, for 24 hours. No account token reaches the speaker. Links are built on the address the
+  app reached the API on (`rabbitholeapi.bregan.me` in production), so nothing has to be configured.
+- **Engines.** Local playback and each cast type implement the same `AudioEngine` interface; `player/activeEngine.ts` holds the one
+  in use, and the player hands over (same song, same position) when it changes. The queue stays in the app.
+- **Keeping the queue moving** with the phone asleep: Chromecast gets the upcoming songs in its own queue, DLNA renderers get the next
+  song pre-loaded (`SetNextAVTransportURI`), Sonos gets its own queue.
+
+Order: signed links (server) → engine switching (app) → Android Chromecast → Android DLNA and Sonos → desktop (Electron main
+process: SSDP, UPnP and Cast, through the preload bridge) → web in Chrome (Chromecast only; browsers can't discover DLNA or Sonos).
+
+To check: speakers must reach `https://rabbitholeapi.bregan.me` from inside the network (hairpin NAT or local DNS), and some
+older DLNA TVs only play plain `http`.
+
+**Android Auto and car auto-play** come after casting: both need a native media library service in the Android app (playback
+resumption when the car connects, and the browse tree Android Auto shows), which expo-audio doesn't provide.
+
 ## Later (v2+)
 
 1. Pinned offline downloads ("keep this album/playlist on the device").
 2. Discovery: Rabbithole graph, Deezer previews, Lidarr requests (with weekly cap), ListenBrainz Weekly Exploration and private weekly
    playlist, AudioMuse "songs that fit this playlist", "not for me".
 3. Podcasts (subscriptions, refresh job, progress, same queue as songs).
-4. Lyrics (OpenSubsonic `getLyricsBySongId`, LRCLIB fallback), remote control between devices, household Jam, Android Auto, yearly wrap-up.
+4. Lyrics (OpenSubsonic `getLyricsBySongId`, LRCLIB fallback), remote control between devices, household Jam, yearly wrap-up.
 
 ## Open questions
 

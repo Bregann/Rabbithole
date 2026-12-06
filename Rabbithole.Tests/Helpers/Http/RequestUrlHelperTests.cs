@@ -1,0 +1,62 @@
+using Microsoft.AspNetCore.Http;
+using Moq;
+using Rabbithole.Domain.Helpers.Http;
+
+namespace Rabbithole.Tests.Helpers.Http
+{
+    [TestFixture]
+    public class RequestUrlHelperTests
+    {
+        private static RequestUrlHelper CreateHelper(string scheme, string host, string pathBase = "")
+        {
+            var request = new Mock<HttpRequest>();
+            request.Setup(x => x.Scheme).Returns(scheme);
+            request.Setup(x => x.Host).Returns(new HostString(host));
+            request.Setup(x => x.PathBase).Returns(new PathString(pathBase));
+
+            var context = new Mock<HttpContext>();
+            context.Setup(x => x.Request).Returns(request.Object);
+
+            var accessor = new Mock<IHttpContextAccessor>();
+            accessor.Setup(x => x.HttpContext).Returns(context.Object);
+
+            return new RequestUrlHelper(accessor.Object);
+        }
+
+        [Test]
+        public void GetBaseUrl_ShouldReturnTheSchemeAndHostTheClientUsed()
+        {
+            // Arrange
+            var helper = CreateHelper("https", "rabbitholeapi.example.com");
+
+            // Act
+            var baseUrl = helper.GetBaseUrl();
+
+            // Assert
+            Assert.That(baseUrl, Is.EqualTo("https://rabbitholeapi.example.com"));
+        }
+
+        [Test]
+        public void GetBaseUrl_WhenThereIsAPortAndPathBase_ShouldKeepThem()
+        {
+            // Arrange
+            var helper = CreateHelper("http", "192.168.1.10:5070", "/rabbithole");
+
+            // Act
+            var baseUrl = helper.GetBaseUrl();
+
+            // Assert
+            Assert.That(baseUrl, Is.EqualTo("http://192.168.1.10:5070/rabbithole"));
+        }
+
+        [Test]
+        public void GetBaseUrl_WhenThereIsNoRequest_ShouldThrow()
+        {
+            // Arrange
+            var helper = new RequestUrlHelper(new Mock<IHttpContextAccessor>().Object);
+
+            // Act & Assert
+            Assert.Throws<InvalidOperationException>(() => helper.GetBaseUrl());
+        }
+    }
+}

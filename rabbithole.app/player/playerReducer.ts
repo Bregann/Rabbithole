@@ -18,6 +18,7 @@ export type PlayerAction =
   | { type: 'move', from: number, to: number }
   | { type: 'clearUpcoming' }
   | { type: 'reset' }
+  | { type: 'reload', startSeconds: number, autoplay: boolean }
   | { type: 'playbackState', isPlaying: boolean, isBuffering: boolean }
   | { type: 'updateSong', songId: string, changes: Partial<SongItem> }
 
@@ -237,6 +238,14 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
 
     case 'reset':
       return { ...initialPlayerState, loadRequest: load(state, 0, false) }
+
+    // Load the current song again at a position, e.g. on another engine when casting starts or stops
+    case 'reload':
+      if (state.index < 0) {
+        return state
+      }
+
+      return { ...state, loadRequest: load(state, action.startSeconds, action.autoplay) }
 
     case 'playbackState':
       if (state.isPlaying === action.isPlaying && state.isBuffering === action.isBuffering) {
