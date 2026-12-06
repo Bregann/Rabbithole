@@ -47,9 +47,11 @@ Discovery (Deezer, ListenBrainz, Lidarr, AudioMuse) and podcasts come after v1.
 
 ## Running it
 
-Rabbithole ships as **one Docker image** (API + web app) and needs a Postgres database. It's created and migrated on first start.
+Rabbithole ships as **two Docker images**, `rabbitholeapi` (the API) and `rabbitholeweb` (the web app), and needs a Postgres
+database. It's created and migrated on first start. Put the API at `rabbitholeapi.bregan.me` (with `proxy_buffering off;`) and the
+web app at `rabbithole.bregan.me`.
 
-- **Unraid:** use `unraid/rabbithole.xml`.
+- **Unraid:** use `unraid/rabbitholeapi.xml` and `unraid/rabbitholeweb.xml`.
 - **Docker Compose:** see `docker-compose.example.yml`.
 
 Only the bootstrap values are environment variables:
@@ -68,6 +70,7 @@ Everything else is a row in the `EnvironmentalSettings` table (`Key`, `Value`). 
 | `NavidromeUrl` | Navidrome server everyone signs in with and streams from |
 | `HangfireUsername`, `HangfirePassword` | Job dashboard at `/hangfire` |
 | `ProjectMonitorApiKey` | Optional: heartbeat to Project Monitor |
+| `WebAppUrl` | The web app's address, e.g. `https://rabbithole.bregan.me`: the only site allowed to call the API with cookies (CORS) |
 
 Put Nginx Proxy Manager in front with `proxy_buffering off;` so seeking works.
 

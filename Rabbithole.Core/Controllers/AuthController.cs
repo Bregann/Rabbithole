@@ -93,8 +93,9 @@ namespace Rabbithole.Core.Controllers
             return result.ToActionResult();
         }
 
-        // Both HttpOnly: the web app never reads them. Lax stops other sites sending them (CSRF); the web
-        // app is same-origin with the API, so nothing needs SameSite=None
+        // Both HttpOnly: the web app never reads them. Lax stops other sites sending them (CSRF). The web app's
+        // address (rabbithole.bregan.me) is a different origin from the API's but the same site (bregan.me), so
+        // Lax cookies still go with its requests and nothing needs SameSite=None
         private void SetAuthCookies(string accessToken, string refreshToken)
         {
             Response.Cookies.Append(AccessTokenCookie, accessToken, new CookieOptions

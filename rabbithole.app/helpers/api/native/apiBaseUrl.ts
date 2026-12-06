@@ -20,4 +20,4 @@ const devApiUrl = (): string => {
 
 export const apiBaseUrl: string = __DEV__
   ? devApiUrl()
-  : Constants.expoConfig?.extra?.ApiUrl ?? 'https://rabbithole.bregan.me'
+  : Constants.expoConfig?.extra?.ApiUrl ?? 'https://rabbitholeapi.bregan.me'

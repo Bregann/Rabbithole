@@ -1,10 +1,12 @@
-# Example stack: Rabbithole (one image) + Postgres.
-# On Unraid you'd usually point Rabbithole at a Postgres container you already run instead.
-# The database is created and migrated on first start. Everything else (Navidrome URL, Hangfire login, ...)
-# lives in the EnvironmentalSettings table.
+# Example stack: the API, the web app and Postgres.
+# On Unraid you'd usually point the API at a Postgres container you already run instead.
+# The database is created and migrated on first start. Everything else (Navidrome URL, the web app's address for
+# CORS, Hangfire login, ...) lives in the EnvironmentalSettings table.
+# Nginx Proxy Manager puts rabbithole.bregan.me in front of rabbitholeweb and rabbitholeapi.bregan.me in front of
+# rabbitholeapi (proxy_buffering off on the API, so seeking works).
 services:
-  rabbithole:
-    image: 192.168.1.100:5000/rabbithole:latest
+  rabbitholeapi:
+    image: 192.168.1.100:5000/rabbitholeapi:latest
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -17,6 +19,12 @@ services:
       - ./logs:/app/Logs
     depends_on:
       - postgres
+
+  rabbitholeweb:
+    image: 192.168.1.100:5000/rabbitholeweb:latest
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
 
   postgres:
     image: postgres:17

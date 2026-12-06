@@ -11,17 +11,20 @@ interface MenuItemProps {
   destructive?: boolean
   /** Tighter rows with a hover highlight, for the desktop right-click menu */
   compact?: boolean
+  /** Marks the chosen option with a tick, e.g. the device that's playing */
+  selected?: boolean
 }
 
-export default function MenuItem({ icon, label, onPress, destructive, compact }: MenuItemProps) {
+export default function MenuItem({ icon, label, onPress, destructive, compact, selected }: MenuItemProps) {
   const styles = useThemedStyles(makeCommonStyles)
   const { theme } = useTheme()
-  const colour = destructive ? theme.colours.accent : theme.colours.text
+  const colour = destructive || selected ? theme.colours.accent : theme.colours.text
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="menuitem"
+      accessibilityState={selected !== undefined ? { selected } : undefined}
       style={({ pressed, hovered }) => [
         styles.menuItem,
         compact && styles.menuItemCompact,
@@ -30,7 +33,8 @@ export default function MenuItem({ icon, label, onPress, destructive, compact }:
       ]}
     >
       <Icon name={icon} size={compact ? 18 : 20} colour={colour} />
-      <Text style={[styles.menuItemLabel, compact && styles.menuItemLabelCompact, { color: colour }]}>{label}</Text>
+      <Text style={[styles.menuItemLabel, compact && styles.menuItemLabelCompact, { color: colour }]} numberOfLines={1}>{label}</Text>
+      {selected && <Icon name="check" size={compact ? 16 : 18} colour={colour} />}
     </Pressable>
   )
 }

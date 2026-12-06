@@ -30,6 +30,13 @@ namespace Rabbithole.Domain.Helpers.Startup
                 Value = Environment.GetEnvironmentVariable("NAVIDROME_URL") ?? ""
             });
 
+            // The Expo web dev server
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.WebAppUrl.ToString(),
+                Value = "http://localhost:8081"
+            });
+
             await context.SaveChangesAsync();
         }
     }

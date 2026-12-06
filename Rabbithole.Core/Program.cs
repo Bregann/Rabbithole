@@ -74,7 +74,9 @@ builder.Services.AddSingleton<ICastLinkProtector, CastLinkProtector>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IUserCredentialsHelper, UserCredentialsHelper>();
 builder.Services.AddScoped<ICurrentUserHelper, CurrentUserHelper>();
+builder.Services.AddSingleton<ILocalNetworkAddressHelper, LocalNetworkAddressHelper>();
 builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
+builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 // Navidrome. Streams can run for minutes, but the timeout only covers getting the response headers
@@ -188,21 +190,12 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
-#if DEBUG
-// In production the web app is served by this API, so it's same-origin. In development the Expo web
-// dev server runs on its own port and needs CORS to call the API with cookies
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("ExpoDevServer", policy =>
-    {
-        policy
-            .WithOrigins("http://localhost:8081")
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials();
-    });
-});
+// The web app is served from its own address (its own container) and calls this API on another, so it needs CORS
+// with cookies. The allowed origins come from the WebAppUrl setting (see AllowedOriginHelper); the policy is applied
+// in the pipeline once the settings have loaded
+builder.Services.AddCors();
 
+#if DEBUG
 GlobalConfiguration.Configuration.UseMemoryStorage();
 
 var postgresContainer = new PostgreSqlBuilder("postgres:16")
@@ -250,7 +243,6 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 
 #if DEBUG
-app.UseCors("ExpoDevServer");
 
 // Seed the database
 using (var scope = app.Services.CreateScope())
@@ -286,6 +278,16 @@ using (var scope = app.Services.CreateScope())
 var environmentalSettingHelper = app.Services.GetService<IEnvironmentalSettingHelper>()!;
 await environmentalSettingHelper.LoadEnvironmentalSettings();
 
+// Fail at startup, not on every browser request, when the web app's address isn't set
+var allowedOriginHelper = app.Services.GetRequiredService<IAllowedOriginHelper>();
+allowedOriginHelper.EnsureConfigured();
+
+app.UseCors(policy => policy
+    .SetIsOriginAllowed(allowedOriginHelper.IsAllowedOrigin)
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials());
+
 #if DEBUG
 if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl)))
 {
@@ -305,10 +307,6 @@ app.UseHsts();
 #endif
 
 app.UseRateLimiter();
-
-// The built web app is copied into wwwroot, so the API serves it from the same origin
-app.UseDefaultFiles();
-app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -335,10 +333,6 @@ app.MapHangfireDashboard("/hangfire", new DashboardOptions
 {
     Authorization = auth
 }, JobStorage.Current);
-
-// Unknown API routes are a 404, everything else is a route in the web app
-app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
 
 #if !DEBUG
 HangfireJobSetup.SetupRecurringJobs();

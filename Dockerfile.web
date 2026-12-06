@@ -1,0 +1,16 @@
+# rabbitholeweb: the Expo web export served by nginx (rabbithole.bregan.me). It calls the API at the
+# address baked in from app.json's extra.ApiUrl (rabbitholeapi.bregan.me)
+
+FROM node:26-slim AS build
+ENV CI=1 EXPO_NO_TELEMETRY=1
+WORKDIR /src/rabbithole.app
+COPY ["rabbithole.app/package.json", "rabbithole.app/package-lock.json", "./"]
+RUN npm ci
+COPY rabbithole.app/ ./
+RUN npx expo export -p web
+
+# Runs as a normal user and listens on 8080, like the API image
+FROM nginxinc/nginx-unprivileged:alpine AS final
+COPY docker/web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /src/rabbithole.app/dist /usr/share/nginx/html
+EXPOSE 8080

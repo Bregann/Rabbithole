@@ -80,6 +80,7 @@ const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, qua
   songId: entry.song.id,
   coverArtId: entry.song.coverArtId,
   contentType: entry.song.contentType,
+  quality,
   url: cachedUrl ?? withMediaToken(streamUrl(entry.song.id, quality)),
   title: entry.song.title,
   artist: entry.song.artistName,
@@ -201,7 +202,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   const accessToken = useSyncExternalStore(keychainHelper.subscribe, keychainHelper.getCachedAccessToken, keychainHelper.getCachedAccessToken)
 
   // Wire up the events of the engine in use. Switching engines (casting starting or stopping) stops the old one
-  // and loads the current song on the new one where it had got to, playing if it was playing
+  // and, unless the new one is adopted as it is, loads the current song there where it had got to (see EngineHandOver)
   useEffect(() => {
     const previous = engineRef.current
     engineRef.current = engine
@@ -209,7 +210,11 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     if (previous !== engine) {
       previous.setEvents(DETACHED_EVENTS)
       previous.stop()
-      dispatch({ type: 'reload', startSeconds: progressRef.current.position, autoplay: stateRef.current.isPlaying })
+      const handOver = activeEngine.handOver()
+
+      if (handOver !== 'adopt') {
+        dispatch({ type: 'reload', startSeconds: progressRef.current.position, autoplay: stateRef.current.isPlaying && handOver === 'resume' })
+      }
     }
 
     const sendNowPlaying = () => {

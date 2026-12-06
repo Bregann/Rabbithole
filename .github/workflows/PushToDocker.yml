@@ -13,8 +13,13 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
-      - name: Build Rabbithole image (API + SPA)
-        run: docker build -t 192.168.1.100:5000/rabbithole:latest .
+      - name: Build the API image
+        run: docker build -f Dockerfile.api -t 192.168.1.100:5000/rabbitholeapi:latest .
 
-      - name: Push Docker image
-        run: docker push 192.168.1.100:5000/rabbithole:latest
+      - name: Build the web app image
+        run: docker build -f Dockerfile.web -t 192.168.1.100:5000/rabbitholeweb:latest .
+
+      - name: Push the images
+        run: |
+          docker push 192.168.1.100:5000/rabbitholeapi:latest
+          docker push 192.168.1.100:5000/rabbitholeweb:latest

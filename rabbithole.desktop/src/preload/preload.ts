@@ -1,0 +1,51 @@
+import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron'
+import type { CastMessage, ChromecastDevice, LocalNetworkRequest, LocalNetworkResponse, SsdpResponse } from '../shared/bridgeTypes'
+
+// A sandboxed preload can only require 'electron', so the channel names are written out here (see IpcChannels)
+
+const listen = <T extends unknown[]>(channel: string, listener: (..._args: T) => void) => {
+  const handler = (_event: IpcRendererEvent, ...args: unknown[]) => listener(...(args as T))
+  ipcRenderer.on(channel, handler)
+  return () => {
+    ipcRenderer.removeListener(channel, handler)
+  }
+}
+
+/**
+ * Exposed to the web app as window.rabbitholeDesktop: what a web page can't do itself, to play to speakers on the
+ * home network. The main process only answers the configured server's own pages.
+ */
+contextBridge.exposeInMainWorld('rabbitholeDesktop', {
+  localNetwork: {
+    search: (searchTargets: string[], timeoutMs: number): Promise<SsdpResponse[]> =>
+      ipcRenderer.invoke('network:search', searchTargets, timeoutMs),
+    request: (url: string, request: LocalNetworkRequest): Promise<LocalNetworkResponse> =>
+      ipcRenderer.invoke('network:request', url, request),
+  },
+  chromecast: {
+    startDiscovery: (onDevices: (_devices: ChromecastDevice[]) => void) => {
+      const stopListening = listen<[ChromecastDevice[]]>('chromecast:devices', onDevices)
+      void ipcRenderer.invoke('chromecast:discovery', true)
+
+      return () => {
+        stopListening()
+        void ipcRenderer.invoke('chromecast:discovery', false)
+      }
+    },
+    connect: (host: string, port: number): Promise<string> => ipcRenderer.invoke('chromecast:connect', host, port),
+    send: (connectionId: string, message: CastMessage): Promise<void> => ipcRenderer.invoke('chromecast:send', connectionId, message),
+    close: (connectionId: string): Promise<void> => ipcRenderer.invoke('chromecast:close', connectionId),
+    onMessage: (connectionId: string, listener: (_message: CastMessage) => void) =>
+      listen<[string, CastMessage]>('chromecast:message', (id, message) => {
+        if (id === connectionId) {
+          listener(message)
+        }
+      }),
+    onClosed: (connectionId: string, listener: () => void) =>
+      listen<[string]>('chromecast:closed', (id) => {
+        if (id === connectionId) {
+          listener()
+        }
+      }),
+  },
+})

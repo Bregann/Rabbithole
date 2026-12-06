@@ -1,3 +1,4 @@
+import CastControl from '@/components/cast/CastControl'
 import IconButton from '@/components/common/IconButton'
 import NowPlayingInfo from '@/components/player/NowPlayingInfo'
 import PlayerSeekBar from '@/components/player/PlayerSeekBar'
@@ -62,6 +63,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
         <View style={styles.qualityBadge}>
           <Text style={styles.qualityLabel}>{qualityLabels[quality]}</Text>
         </View>
+        <CastControl />
         <IconButton
           icon="queue"
           label={queueOpen ? 'Hide queue' : 'Show queue'}

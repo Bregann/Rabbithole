@@ -9,6 +9,10 @@ namespace Rabbithole.Domain.Enums
         NavidromeUrl,
 
         // Key for reporting to Project Monitor (copy it from its Manage projects page)
-        ProjectMonitorApiKey
+        ProjectMonitorApiKey,
+
+        // The web app's address, the only browser origin allowed to call the API (with cookies), e.g. https://rabbithole.bregan.me.
+        // Several are comma separated
+        WebAppUrl
     }
 }

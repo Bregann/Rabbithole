@@ -1,7 +1,8 @@
 # Rabbithole — Project Conventions
 
-Rabbithole is a self-hosted music player for a household. One Docker container serves the API and the web app at
-`rabbithole.bregan.me`; the same Expo codebase builds the Android app, and an Electron shell wraps the web app for desktop.
+Rabbithole is a self-hosted music player for a household. Two Docker containers: `rabbitholeapi` (the API, at
+`rabbitholeapi.bregan.me`) and `rabbitholeweb` (the web app, at `rabbithole.bregan.me`). The same Expo codebase builds the
+web and Android apps, and an Electron shell wraps the web app for desktop.
 Everyone signs in with their own **Navidrome** account and plays their own library and playlists. Navidrome stays the
 music server; discovery (Deezer, ListenBrainz, Lidarr, AudioMuse) and podcasts come after v1.
 
@@ -60,9 +61,10 @@ Rabbithole.sln
 ├── rabbithole.app/                  # Expo app: web + Android
 ├── rabbithole.desktop/              # Electron shell around the web app
 ├── docs/BRIEF.md
-├── Dockerfile                       # Single production image: web export → API publish → one container
+├── Dockerfile.api                   # rabbitholeapi: dotnet publish → aspnet
+├── Dockerfile.web                   # rabbitholeweb: expo export -p web → nginx (docker/web/nginx.conf)
 ├── docker-compose.example.yml
-├── unraid/rabbithole.xml
+├── unraid/rabbitholeapi.xml, rabbitholeweb.xml
 ├── .editorconfig
 ├── renovate.json
 └── .github/
@@ -107,8 +109,10 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
 - `IEnvironmentalSettingHelper.LoadEnvironmentalSettings()` at startup.
 - Serve the web app: `UseDefaultFiles()`, `UseStaticFiles()`, then auth, `MapControllers()`, Hangfire dashboard,
   `MapFallbackToFile("index.html")`.
-- **No CORS policy in production.** The web app is same-origin, and the Android/desktop apps aren't browser origins.
-  The only CORS policy is `#if DEBUG`, for the Expo dev server (`http://localhost:8081`, with credentials).
+- **CORS for the web app only.** The web app (`rabbithole.bregan.me`) calls the API (`rabbitholeapi.bregan.me`) with cookies, so
+  one CORS policy allows the origins in the `WebAppUrl` setting, with credentials (`IAllowedOriginHelper`; DEBUG seeds
+  `http://localhost:8081`). The API stops at startup without it. Both addresses are the same site, so the `SameSite=Lax` cookies
+  still go with the web app's requests. Android and desktop don't need CORS. The API doesn't serve the web app.
 - Hangfire dashboard at `/hangfire` behind basic auth (credentials from `EnvironmentalSettingHelper`); recurring jobs set up in
   `HangfireJobSetup.SetupRecurringJobs()` outside DEBUG.
 
@@ -301,7 +305,7 @@ namespace Rabbithole.Tests.Services.Playlists
 
 ## App (`rabbithole.app`)
 
-One **Expo** (Expo Router, TypeScript) codebase builds the **web** app (served from the API's `wwwroot`) and the **Android** app.
+One **Expo** (Expo Router, TypeScript) codebase builds the **web** app (its own nginx container) and the **Android** app.
 Structure and habits follow `orbit.app` and `retrotrack.app`.
 
 ```
@@ -330,6 +334,8 @@ rabbithole.app/
 ├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its ...Item interfaces)
 ├── player/                          # audioEngine.ts (expo-audio playlist, web + Android), playlistWindow, playlistEdits, playerReducer
 ├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
+├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
+├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
 
@@ -339,8 +345,9 @@ rabbithole.app/
 - **Small components.** A card, a row, a modal, a toolbar = separate files. Modals are their own components.
 - Props interface named `<Component>Props`, declared above the component; default export the component.
 - Unused callback params are prefixed with `_` (`onPlay: (_songId: string) => void`).
-- All API calls go through `apiClient` (axios). Web uses relative URLs (same origin); native uses the server URL from settings
-  (default from `app.json` `extra.ApiUrl` = `https://rabbithole.bregan.me`; a local IP under `__DEV__`, like Orbit).
+- All API calls go through `apiClient` (axios). Web and Android both call the API at `app.json` `extra.ApiUrl`
+  (`https://rabbitholeapi.bregan.me`); the web sends its cookies with every request (`withCredentials`). Under `__DEV__` the web
+  uses `http://localhost:5070` and Android the PC running Metro (like Orbit).
   One in-flight refresh shared by concurrent 401s; force logout when refresh fails; "Can't reach Rabbithole" on 502/503/504 and on timeout.
 - Queries use the `QueryKeys` enum. Mutations use the `useMutation*` hooks with query invalidation and success/error notifications.
 - Types in `interfaces/api/<feature>/` match the C# DTOs exactly (camelCase): one file per C# file, same name.
@@ -371,34 +378,44 @@ rabbithole.app/
 - `context/themeContext.tsx`: current theme + accent, persisted per device.
 - `context/playerContext.tsx`: queue, current song, position, and `usePlayer()` actions (play, pause, seek, next, previous,
   add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; nothing else touches expo-audio.
+- `cast/castManager.ts`: devices and the cast session, over the providers this platform has (`cast/providers`). A connected
+  provider hands the player an `AudioEngine` through `player/activeEngine.ts`; nothing else switches engines. Speakers fetch
+  audio through signed cast links (`helpers/api/castLinks.ts`), never with the user's token.
 
 ---
 
 ## Desktop (`rabbithole.desktop`)
 
 - Thin Electron shell (main process + preload), **not** electron-react-boilerplate: the UI is the web app.
-- `contextIsolation: true`, `nodeIntegration: false`; the preload exposes only what's needed via `contextBridge` (media keys now,
-  desktop cache later).
-- First run asks for the server URL (default `https://rabbithole.bregan.me`).
+- `contextIsolation: true`, `nodeIntegration: false`, sandboxed preload. The preload exposes `window.rabbitholeDesktop` via
+  `contextBridge`: what a web page can't do itself for casting (SSDP and HTTP to speakers, mDNS and Cast protocol connections).
+  Media keys work through the web app's Media Session. Desktop cache later.
+- The main process answers only the configured server's own pages and only reaches private (home network) addresses.
+  Multicast (SSDP, mDNS) goes out of every home network interface: Windows otherwise picks one, often a virtual adapter.
+- The bridge's shapes are in `src/shared/bridgeTypes.ts` and, for the web app, `interfaces/desktop/DesktopBridge.ts`; change both together.
+- First run asks for the server URL (default `https://rabbithole.bregan.me`); File > Change server (Alt shows the menu).
+- Plain TypeScript compiled with `tsc` (no bundler). `npm start` builds and runs it.
 - electron-builder (Windows NSIS), published to GitHub Releases, auto-updated with `electron-updater`.
 
 ---
 
 ## Docker, CI and releases
 
-- **One image: `rabbithole`.** The root `Dockerfile` is multi-stage:
-  1. `node` stage: `npm ci && npx expo export -p web` in `rabbithole.app` → `dist/`
-  2. `dotnet/sdk` stage: restore, then `dotnet publish Rabbithole.Core`
-  3. `dotnet/aspnet` final stage: copy the publish output, copy `dist/` into `wwwroot/`, run as `$APP_UID`, expose 8080, volume `/app/Logs`.
-- Postgres is external. Ship an Unraid template (port 8080, `RabbitholeConnString`, `JwtKey`, `JwtValidIssuer`, `JwtValidAudience`,
-  logs path) and a `docker-compose.example.yml` with Postgres.
-- Nginx Proxy Manager in front: SSL, `proxy_buffering off;` (Range requests for seeking), websockets on.
+- **Two images**, both built from the repo root:
+  - **`rabbitholeapi`** (`Dockerfile.api`): `dotnet/sdk` restore and `dotnet publish Rabbithole.Core`, then `dotnet/aspnet`, run as
+    `$APP_UID`, expose 8080, volume `/app/Logs`.
+  - **`rabbitholeweb`** (`Dockerfile.web`): `npm ci && npx expo export -p web` in `rabbithole.app`, then `nginx-unprivileged` serving
+    `dist/` on 8080 (`docker/web/nginx.conf`: every unknown path is `index.html`, hashed bundles cached forever, `index.html` never).
+- Postgres is external. Ship Unraid templates (`rabbitholeapi`: port 8080, `RabbitholeConnString`, `JwtKey`, `JwtValidIssuer`,
+  `JwtValidAudience`, logs path; `rabbitholeweb`: port) and a `docker-compose.example.yml` with Postgres.
+- Nginx Proxy Manager in front of both: SSL. On the API, `proxy_buffering off;` (Range requests for seeking) and websockets on.
 - **`ci.yml`** (PRs and pushes to main):
   - **api:** `dotnet restore` → `dotnet format --verify-no-changes` → `dotnet build -c Release` → `dotnet test`.
   - **app:** `npm ci` → `npx expo lint -- --max-warnings 0` → `npx tsc --noEmit` → `npx expo export -p web` → advisory `npx expo install --check`.
-  - **desktop:** `npm ci` → lint.
-  - **image:** `docker build .`
-- **`PushToDocker.yml`**: build and push the image to `192.168.1.100:5000/rabbithole:latest` on main via the self-hosted runner.
+  - **desktop:** `npm ci` → lint → build.
+  - **images:** `docker build -f Dockerfile.api .` and `docker build -f Dockerfile.web .`
+- **`PushToDocker.yml`**: build and push `192.168.1.100:5000/rabbitholeapi:latest` and `rabbitholeweb:latest` on main via the
+  self-hosted runner.
 - **`release-android.yml`**: copied from RetroTrack. Manual run with a Play track (internal/alpha/beta) on the self-hosted Windows runner;
   `versionCode` from Google Play, `expo prebuild`, upload-keystore signing, `bundleRelease`, upload to Play. Promote to production by hand.
   Package `com.bregan.rabbithole.app`.

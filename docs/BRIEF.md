@@ -9,7 +9,8 @@ Design canvas (mockups, themes, logo): https://claude.ai/artifact/LsJfurxmckfZP9
 
 ## What Rabbithole is
 
-A self-hosted music player for a household. One Docker container on Unraid, used three ways:
+A self-hosted music player for a household. Two Docker containers on Unraid (the API at `rabbitholeapi.bregan.me`, the web app
+at `rabbithole.bregan.me`), used three ways:
 
 - **Web** at `rabbithole.bregan.me`
 - **Android app**, released through Google Play
@@ -24,8 +25,8 @@ Navidrome stays the music server; Rabbithole is a better front end for it, with 
 
 | Area | Decision |
 |---|---|
-| Server | ASP.NET Core API in **one Docker image**: serves `/api/*` and the web build from `wwwroot`. Postgres is external. |
-| Hosting | Unraid, behind **Nginx Proxy Manager** at `rabbithole.bregan.me` (HTTPS via NPM). |
+| Server | ASP.NET Core API in its own image (`rabbitholeapi`); the web build in another (`rabbitholeweb`, nginx). Postgres is external. |
+| Hosting | Unraid, behind **Nginx Proxy Manager**: `rabbitholeapi.bregan.me` (API) and `rabbithole.bregan.me` (web), HTTPS via NPM. |
 | Clients | **One Expo app** (`rabbithole.app`, Expo Router) builds both the **web** SPA and the **Android** app. |
 | Desktop | **Electron** shell around the web build (`rabbithole.desktop`). |
 | Mobile platforms | **Android only.** No iOS. |
@@ -73,9 +74,10 @@ Rabbithole.sln
 ├── Rabbithole.Tests/            # NUnit + Moq + Testcontainers
 ├── rabbithole.app/              # Expo app: web + Android
 ├── rabbithole.desktop/          # Electron shell
-├── Dockerfile                   # expo export (web) → dotnet publish → one aspnet image
+├── Dockerfile.api               # dotnet publish → aspnet (rabbitholeapi)
+├── Dockerfile.web               # expo export (web) → nginx (rabbitholeweb)
 ├── docker-compose.example.yml
-├── unraid/rabbithole.xml
+├── unraid/rabbitholeapi.xml, rabbitholeweb.xml
 └── .github/
     ├── workflows/               # ci.yml, PushToDocker.yml, release-android.yml, release-desktop.yml, expo-sdk-check.yml
     └── scripts/                 # play-next-version-code.mjs, android-release-signing.mjs (from RetroTrack)
@@ -129,7 +131,8 @@ rabbithole.app/
 - **Web:** JWT access token + HttpOnly refresh token in cookies, refreshed on 401 (Orbit's pattern).
 - **Android/desktop:** the same login endpoint returns the tokens in the body when the client asks for them; the app keeps them in
   `expo-secure-store` and sends `Authorization: Bearer`. The API accepts either a cookie or a bearer token.
-- Native clients don't need CORS (not a browser origin), so **no CORS policy** is added.
+- The web app is on a different origin from the API, so the API allows that one origin (the `WebAppUrl` setting) with credentials.
+  Native clients don't need CORS (not a browser origin).
 - Public internet hardening, part of v1, not extras:
   - Login rate limiting / lockout (per IP and per username) so Rabbithole can't be used to brute-force Navidrome.
   - `ForwardedHeaders` configured to trust NPM, so scheme, `Secure` cookies and client IPs are right.
@@ -222,8 +225,8 @@ External API clients live in `Helpers/` (like ShutterStream's `GeminiCaptionHelp
 ## Release pipelines (copied from RetroTrack)
 
 - **`ci.yml`** (PRs and pushes to main): `api` (restore, `dotnet format --verify-no-changes`, build, test), `app` (`npm ci`,
-  `expo lint --max-warnings 0`, `tsc --noEmit`, `expo export -p web`, advisory `expo install --check`), `desktop` (lint), `image` (`docker build .`).
-- **`PushToDocker.yml`**: build and push the single image to `192.168.1.100:5000/rabbithole:latest` via the self-hosted runner.
+  `expo lint --max-warnings 0`, `tsc --noEmit`, `expo export -p web`, advisory `expo install --check`), `desktop` (lint, build), `images` (both Dockerfiles).
+- **`PushToDocker.yml`**: build and push `192.168.1.100:5000/rabbitholeapi:latest` and `rabbitholeweb:latest` via the self-hosted runner.
 - **`release-android.yml`**: manual "Run workflow" with a track choice (internal/alpha/beta) and optional release notes. Runs on the
   self-hosted Windows runner: Node, Java 17, Android SDK check, `npm ci`, next `versionCode` from Google Play, `expo prebuild`,
   long-path CMake fix, upload keystore signing, `gradlew bundleRelease`, upload with `r0adkll/upload-google-play`, keep the `.aab` as an artifact,
@@ -241,8 +244,9 @@ External API clients live in `Helpers/` (like ShutterStream's `GeminiCaptionHelp
 
 ## Nginx Proxy Manager
 
-- Proxy host for `rabbithole.bregan.me` → the container's port 8080, with SSL.
-- Advanced: `proxy_buffering off;` so audio Range requests and seeking pass straight through.
+- Proxy host for `rabbitholeapi.bregan.me` → `rabbitholeapi`'s port 8080, with SSL.
+  Advanced: `proxy_buffering off;` so audio Range requests and seeking pass straight through.
+- Proxy host for `rabbithole.bregan.me` → `rabbitholeweb`'s port 8080, with SSL.
 - Websockets on (needed later for remote control / Jam).
 
 ---
@@ -288,12 +292,21 @@ Play to speakers and TVs on the home network: **DLNA/UPnP renderers, Chromecast 
   in use, and the player hands over (same song, same position) when it changes. The queue stays in the app.
 - **Keeping the queue moving** with the phone asleep: Chromecast gets the upcoming songs in its own queue, DLNA renderers get the next
   song pre-loaded (`SetNextAVTransportURI`), Sonos gets its own queue.
+- **Where each works:**
 
-Order: signed links (server) → engine switching (app) → Android Chromecast → Android DLNA and Sonos → desktop (Electron main
-process: SSDP, UPnP and Cast, through the preload bridge) → web in Chrome (Chromecast only; browsers can't discover DLNA or Sonos).
+  | | Chromecast | Sonos | DLNA |
+  |---|---|---|---|
+  | Android | Google Cast SDK (`react-native-google-cast`), plus `modules/cast-scan` to make Android actually scan | `modules/ssdp` + UPnP over HTTP | same |
+  | Desktop app | Main process: mDNS discovery and the Cast protocol over TLS; the page drives it through the preload bridge | Main process: SSDP and HTTP to the speaker | same |
+  | Chrome | Google's Cast sender SDK; Chrome shows its own device dialog | can't (no UDP, no cross-origin requests) | can't |
+
+- Sonos is listed by **group** (as the Sonos app shows them) and always played through the group's coordinator.
+- Volume stays on the speaker (its buttons or app). Queue changes other than adding to the end re-load the speaker's queue at the
+  current position (a short re-buffer).
 
 To check: speakers must reach `https://rabbitholeapi.bregan.me` from inside the network (hairpin NAT or local DNS), and some
-older DLNA TVs only play plain `http`.
+older DLNA TVs only play plain `http`. With the phone asleep, the app stops polling DLNA and Sonos (no foreground service yet):
+Sonos carries on through its own queue, a DLNA renderer through one pre-loaded song.
 
 **Android Auto and car auto-play** come after casting: both need a native media library service in the Android app (playback
 resumption when the car connects, and the browse tree Android Auto shows), which expo-audio doesn't provide.
@@ -308,7 +321,7 @@ resumption when the car connects, and the browse tree Android Auto shows), which
 
 ## Open questions
 
-- **Electron content:** load the live site (always current, needs the server) or bundle the web build? Recommendation: load the live site.
+- **Electron content:** load the live site (always current, needs the server) or bundle the web build? Built as: load the live site.
 - **Desktop platforms:** Windows only, or Linux/macOS too?
 - **Desktop code signing:** accept the SmartScreen warning for now, or set up Azure Trusted Signing?
 - **Play developer account:** personal or organisation (affects the closed-testing requirement)?

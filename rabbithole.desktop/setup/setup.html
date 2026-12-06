@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+  <title>Rabbithole</title>
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <main>
+    <h1>Rabbithole</h1>
+    <p>Where's your Rabbithole server?</p>
+    <form id="form">
+      <label for="serverUrl">Server address</label>
+      <input id="serverUrl" type="text" autocomplete="url" spellcheck="false" required>
+      <p id="error" role="alert"></p>
+      <button id="save" type="submit">Connect</button>
+    </form>
+  </main>
+  <script src="setup.js"></script>
+</body>
+</html>

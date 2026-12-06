@@ -1,3 +1,5 @@
+import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
+
 /** One entry in the engine's playlist */
 export interface AudioEngineTrack {
   /** Identifies the entry: a track with the same key is the same entry, so it is left alone */
@@ -6,6 +8,8 @@ export interface AudioEngineTrack {
   coverArtId: string | null
   /** The original file's MIME type, which a cast engine passes on to the speaker */
   contentType: string | null
+  /** The quality chosen on this device, which a cast engine streams at too */
+  quality: StreamQuality
   /**
    * Where this device plays it from: a cached copy, or the stream with the access token on Android (see
    * withMediaToken), so a refreshed token changes it. Cast engines fetch their own links instead

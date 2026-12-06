@@ -1,3 +1,5 @@
+import CastControl from '@/components/cast/CastControl'
+import PlayingOnLabel from '@/components/cast/PlayingOnLabel'
 import IconButton from '@/components/common/IconButton'
 import StateView from '@/components/common/StateView'
 import NowPlayingArtwork from '@/components/player/NowPlayingArtwork'
@@ -15,6 +17,7 @@ import { playSourceLabel, qualityLabels } from '@/helpers/ui/playerHelper'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
+import { useCast } from '@/hooks/player/useCast'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -31,6 +34,7 @@ export default function NowPlayingScreen() {
   const player = usePlayer()
   const { quality } = useDeviceSettings()
   const { openSongActions } = useSongActions()
+  const cast = useCast()
   const toggleFavourite = useToggleFavourite()
   const [queueOpen, setQueueOpen] = useState(false)
   const song = player.currentSong
@@ -60,8 +64,10 @@ export default function NowPlayingScreen() {
             <Text style={styles.nowPlayingSourceLabel}>{playSourceLabel(player.source)}</Text>
             {player.source !== null && <Text style={styles.nowPlayingSourceName} numberOfLines={1}>{player.source.name}</Text>}
           </View>
+          <CastControl size={44} iconSize={22} />
           <IconButton icon="more" label="More options" size={44} iconSize={22} disabled={song === null} onPress={() => song && openSongActions({ song })} />
         </View>
+        {cast.device !== null && <PlayingOnLabel deviceName={cast.device.name} connecting={cast.status === 'connecting'} />}
 
         {/* The artwork and title swipe sideways to skip; vertical swipes fall through to the whole screen */}
         {song !== null && (

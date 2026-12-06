@@ -37,14 +37,30 @@
       "expo-image",
       "expo-secure-store",
       "expo-status-bar",
-      "expo-audio"
+      "expo-audio",
+      [
+        "react-native-google-cast",
+        {
+          "receiverAppId": "CC1AD845",
+          "expandedController": false,
+          "androidPlayServicesCastFrameworkVersion": "22.3.1"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
     "extra": {
-      "ApiUrl": "https://rabbithole.bregan.me"
+      "ApiUrl": "https://rabbitholeapi.bregan.me"
     }
   }
 }
