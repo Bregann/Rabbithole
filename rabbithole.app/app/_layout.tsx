@@ -23,6 +23,7 @@ import { SongActionsProvider } from '@/context/songActionsContext'
 import { ThemeProvider, useTheme } from '@/context/themeContext'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useHiddenScrollbars } from '@/hooks/ui/useHiddenScrollbars'
+import { useIgnoredSecondaryMouseUp } from '@/hooks/ui/useIgnoredSecondaryMouseUp'
 
 export { ErrorBoundary } from 'expo-router'
 
@@ -61,6 +62,7 @@ function RootNavigator() {
   const { user, isLoading } = useAuth()
   const { isDesktop } = useResponsive()
   useHiddenScrollbars()
+  useIgnoredSecondaryMouseUp()
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_600SemiBold,
     BricolageGrotesque_800ExtraBold,
