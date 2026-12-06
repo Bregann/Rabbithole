@@ -1,5 +1,5 @@
 import { usePlayerProgress } from '@/context/playerContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { View } from 'react-native'
 

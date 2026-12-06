@@ -1,6 +1,6 @@
 import Icon, { IconName } from '@/components/common/Icon'
 import { useTheme } from '@/context/themeContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { Pressable, StyleProp, ViewStyle } from 'react-native'
 

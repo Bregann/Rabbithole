@@ -1,22 +1,22 @@
-import MediaCollection from '@/components/common/MediaCollection'
-import MediaTile from '@/components/common/MediaTile'
+import MediaCollection from '@/components/media/MediaCollection'
+import MediaTile from '@/components/media/MediaTile'
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
-import TrackList from '@/components/common/TrackList'
+import TrackList from '@/components/media/TrackList'
 import SearchBox from '@/components/search/SearchBox'
 import { usePlayer } from '@/context/playerContext'
+import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { pluralise } from '@/helpers/ui/formatHelper'
-import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { getData } from '@/helpers/api/queryHelper'
-import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { usePagePadding } from '@/hooks/usePagePadding'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
-import { useToggleFavourite } from '@/hooks/useToggleFavourite'
-import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
+import { searchQuery } from '@/helpers/api/queryHelper'
+import { albumRef, artistRef } from '@/helpers/ui/collectionRefHelper'
+import { useDebouncedValue } from '@/hooks/ui/useDebouncedValue'
+import { usePagePadding } from '@/hooks/ui/usePagePadding'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
+import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePageStyles } from '@/styles/pageStyles'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -28,16 +28,12 @@ export default function SearchScreen() {
   const padding = usePagePadding()
   const { play, currentSong } = usePlayer()
   const { openSongActions } = useSongActions()
+  const { openCollectionActions } = useCollectionActions()
   const toggleFavourite = useToggleFavourite()
   const [text, setText] = useState('')
   const query = useDebouncedValue(text.trim(), 300)
 
-  const { data, isFetching, isError, error } = useQuery({
-    queryKey: [QueryKeys.Search, query],
-    queryFn: () => getData<SearchLibraryDto>('/api/Library/Search', { query }),
-    enabled: query !== '',
-    placeholderData: keepPreviousData,
-  })
+  const { data, isFetching, isError, error } = useQuery({ ...searchQuery(query), enabled: query !== '' })
 
   const results = query === '' ? undefined : data
   const nothingFound = results !== undefined && results.songs.length + results.albums.length + results.artists.length === 0
@@ -66,7 +62,7 @@ export default function SearchScreen() {
             showAlbum
             onPlay={(index) => play(results.songs, index, source)}
             onToggleFavourite={toggleFavourite}
-            onMore={(song) => openSongActions({ song })}
+            onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
           />
         </View>
       )}
@@ -82,6 +78,7 @@ export default function SearchScreen() {
                 subtitle={album.artistName}
                 coverArtId={album.coverArtId}
                 onPress={() => router.push({ pathname: '/album/[id]', params: { id: album.id } })}
+                onMore={(anchor) => openCollectionActions(albumRef(album, anchor))}
               />
             ))}
           </MediaCollection>
@@ -101,6 +98,7 @@ export default function SearchScreen() {
                 round
                 fallbackIcon="person"
                 onPress={() => router.push({ pathname: '/artist/[id]', params: { id: artist.id } })}
+                onMore={(anchor) => openCollectionActions(artistRef(artist, anchor))}
               />
             ))}
           </MediaCollection>

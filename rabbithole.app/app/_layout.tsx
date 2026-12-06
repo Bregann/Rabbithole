@@ -16,12 +16,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import ToastHost from '@/components/common/ToastHost'
 import AppShell from '@/components/layout/AppShell'
 import { AuthProvider, useAuth } from '@/context/authContext'
+import { CollectionActionsProvider } from '@/context/collectionActionsContext'
 import { DeviceSettingsProvider } from '@/context/deviceSettingsContext'
 import { PlayerProvider } from '@/context/playerContext'
 import { SongActionsProvider } from '@/context/songActionsContext'
 import { ThemeProvider, useTheme } from '@/context/themeContext'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useHiddenScrollbars } from '@/hooks/useHiddenScrollbars'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useHiddenScrollbars } from '@/hooks/ui/useHiddenScrollbars'
 
 export { ErrorBoundary } from 'expo-router'
 
@@ -85,30 +86,32 @@ function RootNavigator() {
 
   return (
     <SongActionsProvider>
-      <AppShell>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: theme.colours.background },
-            animation: isDesktop ? 'none' : 'default',
-          }}
-        >
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="(stack)/album/[id]" />
-            <Stack.Screen name="(stack)/artist/[id]" />
-            <Stack.Screen name="(stack)/playlist/[id]" />
-            <Stack.Screen name="(stack)/settings" />
-            <Stack.Screen
-              name="(stack)/now-playing"
-              options={{ animation: isDesktop ? 'none' : 'slide_from_bottom', presentation: isDesktop ? 'card' : 'fullScreenModal' }}
-            />
-          </Stack.Protected>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="(auth)/login" />
-          </Stack.Protected>
-        </Stack>
-      </AppShell>
+      <CollectionActionsProvider>
+        <AppShell>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: theme.colours.background },
+              animation: isDesktop ? 'none' : 'default',
+            }}
+          >
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="(stack)/album/[id]" />
+              <Stack.Screen name="(stack)/artist/[id]" />
+              <Stack.Screen name="(stack)/playlist/[id]" />
+              <Stack.Screen name="(stack)/settings" />
+              <Stack.Screen
+                name="(stack)/now-playing"
+                options={{ animation: isDesktop ? 'none' : 'slide_from_bottom', presentation: isDesktop ? 'card' : 'fullScreenModal' }}
+              />
+            </Stack.Protected>
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="(auth)/login" />
+            </Stack.Protected>
+          </Stack>
+        </AppShell>
+      </CollectionActionsProvider>
       <ToastHost />
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
     </SongActionsProvider>

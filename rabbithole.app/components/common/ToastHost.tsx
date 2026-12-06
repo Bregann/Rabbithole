@@ -1,5 +1,5 @@
 import { AppNotification, notificationHelper } from '@/helpers/ui/notificationHelper'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'

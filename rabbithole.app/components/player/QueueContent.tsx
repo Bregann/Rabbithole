@@ -1,6 +1,7 @@
 import Cover from '@/components/common/Cover'
 import QueueRow from '@/components/player/QueueRow'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useSongActions } from '@/context/songActionsContext'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'
@@ -20,6 +21,7 @@ interface QueueContentProps {
 export default function QueueContent({ currentSong, upcoming, upcomingStart, onPlayAt, onRemoveAt, onClear }: QueueContentProps) {
   const styles = useThemedStyles(makePlayerStyles)
   const common = useThemedStyles(makeCommonStyles)
+  const { openSongActions } = useSongActions()
 
   return (
     <>
@@ -54,6 +56,7 @@ export default function QueueContent({ currentSong, upcoming, upcomingStart, onP
             song={song}
             onPress={() => onPlayAt(upcomingStart + i)}
             onRemove={() => onRemoveAt(upcomingStart + i)}
+            onMore={(anchor) => openSongActions({ song, anchor, queueIndex: upcomingStart + i })}
           />
         ))}
       </View>

@@ -38,9 +38,9 @@ Rabbithole.sln
 │   │   ├── Models/
 │   │   └── Migrations/
 │   ├── DTOs/<Feature>/Requests/     # <Action>Request.cs — what the API accepts
-│   ├── DTOs/<Feature>/Responses/    # <Action>Dto.cs — what the API returns (with its …Item types in the same file)
+│   ├── DTOs/<Feature>/Responses/    # <Action>Dto.cs — what the API returns (with its ...Item types in the same file)
 │   ├── DTOs/<Feature>/              # Internal service types that never cross the API (e.g. StreamResult)
-│   ├── DTOs/Shared/                 # …Item types used by several features
+│   ├── DTOs/Shared/                 # ...Item types used by several features
 │   ├── DTOs/<Upstream>/             # Upstream API shapes, e.g. DTOs/Navidrome (like ShutterStream's DTOs/Gemini)
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
@@ -94,7 +94,7 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
 - **Serilog** first: async file sink at `/app/Logs/log.log` (7-day retention), console, Seq at `http://192.168.1.20:5341`,
   enriched with `Application = "Rabbithole-Api"` (+ `-Test` in Development).
 - Controllers, `AddHttpContextAccessor`, Swagger **in DEBUG only**.
-- Helpers registered as singletons; external clients with `AddHttpClient<IClient, Client>(c => c.Timeout = …)`; services **scoped**,
+- Helpers registered as singletons; external clients with `AddHttpClient<IClient, Client>(c => c.Timeout = ...)`; services **scoped**,
   grouped and commented by feature.
 - `AddProblemDetails()` + `app.UseExceptionHandler()`: unhandled exceptions become a generic 500 with no internals exposed.
 - JWT bearer auth. The token comes from the `Authorization` header (Android/desktop) or the access-token cookie (web), read in
@@ -135,7 +135,7 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
 - `[Route("api/[controller]/[action]")]`, `[ApiController]`, `[Authorize]` on the class (opt out with `[AllowAnonymous]` per action).
 - Inject `I<Feature>Service` via primary constructor.
 - Query params via `[FromQuery]`, bodies via `[FromBody] <Name>Request`.
-- Binary endpoints (stream, cover art) follow ShutterStream's `PhotoImageResult`: the service returns a `Result<…Result>` (an internal
+- Binary endpoints (stream, cover art) follow ShutterStream's `PhotoImageResult`: the service returns a `Result<...Result>` (an internal
   DTO with the stream, content type and length/range) and the controller returns `File(...)` / the proxied response.
 
 ```csharp
@@ -220,10 +220,10 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
   stars and the play queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
-- Requests: `DTOs/<Feature>/Requests/<Action>Request.cs`, namespace `…DTOs.<Feature>.Requests`.
-- Responses: `DTOs/<Feature>/Responses/<Action>Dto.cs` (e.g. `GetAlbumDto`), namespace `…DTOs.<Feature>.Responses`.
-- `…Item` types that belong to one response live **in that response's file** (e.g. `AlbumSongItem` inside `GetAlbumDto.cs`).
-  `…Item` types used across features live in `DTOs/Shared/`, one per file.
+- Requests: `DTOs/<Feature>/Requests/<Action>Request.cs`, namespace `...DTOs.<Feature>.Requests`.
+- Responses: `DTOs/<Feature>/Responses/<Action>Dto.cs` (e.g. `GetAlbumDto`), namespace `...DTOs.<Feature>.Responses`.
+- `...Item` types that belong to one response live **in that response's file** (e.g. `AlbumSongItem` inside `GetAlbumDto.cs`).
+  `...Item` types used across features live in `DTOs/Shared/`, one per file.
 - Internal types that never cross the API sit directly in `DTOs/<Feature>/`.
 - Upstream shapes in `DTOs/<Upstream>/` may group one service's types in a file; their properties are nullable/defaulted, never `required`.
 - Use `required` properties; arrays default to `[]`. Return arrays, not `List<T>`.
@@ -313,7 +313,10 @@ rabbithole.app/
 │   ├── (tabs)/index.tsx | search.tsx | library.tsx
 │   └── (stack)/album/[id].tsx | artist/[id].tsx | playlist/[id].tsx | now-playing.tsx | settings.tsx
 ├── components/<feature>/            # small, render-only feature components
-├── components/common/               # Button, IconButton, Cover, TrackRow, Chip, SectionHeader, EmptyState, ...
+├── components/common/               # small building blocks: Button, IconButton, Icon, Cover, Chip, SectionHeader, StateView, TextField, ...
+├── components/media/                # song, album, artist and playlist rows, tiles and lists shared across features: TrackRow, TrackList, MediaTile, ...
+├── components/menus/                # the song and collection action menus (right-click / long-press) and their parts
+├── components/modals/               # ModalSheet and the generic modals built on it (ConfirmModal, TextInputModal)
 ├── components/player/               # PlayerBar, MiniPlayer, QueuePanel, SeekBar
 ├── constants/theme.ts               # themes (Dark, Light, Midnight, OLED, Slate), accents, Theme type
 ├── context/                         # authContext.tsx, themeContext.tsx, playerContext.tsx
@@ -322,15 +325,16 @@ rabbithole.app/
 ├── helpers/storage/                 # preferenceStorage
 ├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
 ├── helpers/ui/                      # pure formatting/label functions (formatHelper, <feature>Helper), notificationHelper
-├── hooks/                           # useResponsive, useThemedStyles, cross-page actions
-├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its …Item interfaces)
+├── hooks/ui/                        # useThemedStyles, useResponsive, usePagePadding, useContextMenuProps, ...
+├── hooks/player/                    # song and playback actions used across screens: useToggleFavourite, useShufflePlay, useCacheStatus
+├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its ...Item interfaces)
 ├── player/                          # audioEngine.ts (expo-audio playlist, web + Android), playlistWindow, playlistEdits, playerReducer
 ├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
 
 ### Rules
-- **Routes orchestrate; components render.** Queries and mutations live in the route file (or a `use<Thing>` hook in `hooks/`).
+- **Routes orchestrate; components render.** Queries and mutations live in the route file (or a `use<Thing>` hook in `hooks/<area>/`).
   Feature components get typed props and callbacks and never fetch.
 - **Small components.** A card, a row, a modal, a toolbar = separate files. Modals are their own components.
 - Props interface named `<Component>Props`, declared above the component; default export the component.

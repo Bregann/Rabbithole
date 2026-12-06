@@ -1,7 +1,8 @@
-import TrackRow from '@/components/common/TrackRow'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import TrackRow from '@/components/media/TrackRow'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
+import { MenuAnchor } from '@/interfaces/MenuAnchor'
 import { makeHomeStyles } from '@/styles/homeStyles'
 import { View } from 'react-native'
 
@@ -9,7 +10,7 @@ interface OnRepeatListProps {
   songs: SongItem[]
   currentSongId: string | null
   onPlay: (_index: number) => void
-  onMore: (_song: SongItem) => void
+  onMore: (_song: SongItem, _anchor: MenuAnchor | null) => void
 }
 
 /** Most-played songs in two columns on wide screens, with big faint numbers */
@@ -36,7 +37,7 @@ export default function OnRepeatList({ songs, currentSongId, onPlay, onMore }: O
                 trailingLabel={`${song.playCount} plays`}
                 isCurrent={song.id === currentSongId}
                 onPress={() => onPlay(index)}
-                onMore={() => onMore(song)}
+                onMore={(anchor) => onMore(song, anchor)}
               />
             )
           })}

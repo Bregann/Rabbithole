@@ -1,7 +1,7 @@
 import Icon from '@/components/common/Icon'
 import IconButton from '@/components/common/IconButton'
 import { useTheme } from '@/context/themeContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeSearchStyles } from '@/styles/searchStyles'
 import { TextInput, View } from 'react-native'
 

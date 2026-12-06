@@ -1,6 +1,6 @@
 import Button from '@/components/common/Button'
-import ModalSheet from '@/components/common/ModalSheet'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import ModalSheet from '@/components/modals/ModalSheet'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { Text, View } from 'react-native'
 

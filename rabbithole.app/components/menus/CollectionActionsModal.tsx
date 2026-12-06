@@ -1,0 +1,44 @@
+import ActionsMenu from '@/components/menus/ActionsMenu'
+import MenuItem from '@/components/menus/MenuItem'
+import { CollectionRef } from '@/interfaces/CollectionRef'
+
+interface CollectionActionsModalProps {
+  collection: CollectionRef
+  onPlay: () => void
+  onShuffle: () => void
+  onPlayNext: () => void
+  onAddToQueue: () => void
+  onAddToPlaylist: () => void
+  onGoToArtist: () => void
+  onClose: () => void
+}
+
+/** Actions on a whole album, playlist or artist (an artist's are its popular songs, as on its page) */
+export default function CollectionActionsModal(props: CollectionActionsModalProps) {
+  const { collection } = props
+  const isArtist = collection.kind === 'artist'
+  const hasArtist = collection.kind === 'album' && collection.artistId !== undefined && collection.artistId !== null
+
+  return (
+    <ActionsMenu
+      anchor={collection.anchor ?? null}
+      title={collection.name}
+      subtitle={collection.subtitle}
+      coverArtId={collection.coverArtId}
+      round={isArtist}
+      fallbackIcon={isArtist ? 'person' : collection.kind === 'playlist' ? 'playlists' : 'disc'}
+      onClose={props.onClose}
+    >
+      {(compact) => (
+        <>
+          <MenuItem compact={compact} icon="play" label={isArtist ? 'Play popular songs' : 'Play'} onPress={props.onPlay} />
+          <MenuItem compact={compact} icon="shuffle" label="Shuffle" onPress={props.onShuffle} />
+          <MenuItem compact={compact} icon="playNext" label="Play next" onPress={props.onPlayNext} />
+          <MenuItem compact={compact} icon="addToQueue" label="Add to queue" onPress={props.onAddToQueue} />
+          <MenuItem compact={compact} icon="playlists" label="Add to playlist" onPress={props.onAddToPlaylist} />
+          {hasArtist && <MenuItem compact={compact} icon="person" label="Go to artist" onPress={props.onGoToArtist} />}
+        </>
+      )}
+    </ActionsMenu>
+  )
+}

@@ -1,7 +1,7 @@
 import LoginForm from '@/components/auth/LoginForm'
 import Logo from '@/components/common/Logo'
 import { useAuth } from '@/context/authContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeAuthStyles } from '@/styles/authStyles'
 import { useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native'

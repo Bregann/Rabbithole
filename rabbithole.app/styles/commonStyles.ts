@@ -356,6 +356,33 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
     fontSize: 15,
     color: theme.colours.text,
   },
+  /** Desktop right-click menu: tighter rows */
+  menuItemCompact: {
+    gap: 12,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: 4,
+  },
+  menuItemLabelCompact: {
+    fontSize: 14,
+  },
+  menuItemHovered: {
+    backgroundColor: theme.colours.raised,
+  },
+  contextMenuBackdrop: {
+    flex: 1,
+  },
+  contextMenu: {
+    position: 'absolute',
+    padding: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colours.borderStrong,
+    backgroundColor: theme.colours.floating,
+  },
+  contextMenuMeasuring: {
+    opacity: 0,
+  },
   menuHeader: {
     flexDirection: 'row',
     alignItems: 'center',

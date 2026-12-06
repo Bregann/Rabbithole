@@ -1,5 +1,5 @@
 import { usePlayer } from '@/context/playerContext'
-import { useResponsive } from '@/hooks/useResponsive'
+import { useResponsive } from '@/hooks/ui/useResponsive'
 
 /** Page padding, leaving room at the bottom for the phone's floating mini player */
 export function usePagePadding() {

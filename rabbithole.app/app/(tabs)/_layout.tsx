@@ -1,6 +1,6 @@
 import { TabSwipeProvider, useTabSwipe } from '@/context/tabSwipeContext'
 import { useTheme } from '@/context/themeContext'
-import { useResponsive } from '@/hooks/useResponsive'
+import { useResponsive } from '@/hooks/ui/useResponsive'
 import { TopTabs } from 'expo-router/js-top-tabs'
 
 /**

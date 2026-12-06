@@ -1,4 +1,4 @@
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeSettingsStyles } from '@/styles/settingsStyles'
 import { ReactNode } from 'react'
 import { Text, View } from 'react-native'

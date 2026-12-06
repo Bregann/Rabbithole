@@ -89,10 +89,14 @@ Follows `retrotrack.app`'s structure, which already carries Orbit's patterns ove
 rabbithole.app/
 ├── app/                         # Expo Router: (auth)/login, (tabs)/index|search|library, album/[id], artist/[id], playlist/[id], settings
 ├── components/<feature>/        # small render-only components
-├── components/common/           # Button, IconButton, Cover, TrackRow, Chip, SectionHeader, ...
+├── components/common/           # small building blocks: Button, IconButton, Icon, Cover, Chip, SectionHeader, StateView, TextField, ...
+├── components/media/            # song, album, artist and playlist rows, tiles and lists shared across features: TrackRow, TrackList, MediaTile, ...
+├── components/menus/            # the song and collection action menus (right-click / long-press) and their parts
+├── components/modals/           # ModalSheet and the generic modals built on it (ConfirmModal, TextInputModal)
 ├── context/                     # authContext, playerContext, themeContext
 ├── helpers/                     # apiClient.ts, QueryKeys.ts, mutations/useMutation*.ts, notificationHelper, keychainHelper
-├── hooks/                       # useResponsive, cross-page actions
+├── hooks/ui/                    # useThemedStyles, useResponsive, usePagePadding, useContextMenuProps, ...
+├── hooks/player/                # song and playback actions used across screens: useToggleFavourite, useShufflePlay, useCacheStatus
 ├── interfaces/api/<feature>/    # mirror the C# DTOs (camelCase)
 ├── player/                      # audioEngine.ts (expo-audio playlist, web + Android) + the queue reducer
 ├── cache/                       # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
@@ -134,7 +138,7 @@ rabbithole.app/
 
 ### Streaming and caching
 
-- `GET /api/player/Stream?songId=…&quality=…` proxies Navidrome's `stream` with **Range** passthrough (seeking), and maps quality to
+- `GET /api/player/Stream?songId=...&quality=...` proxies Navidrome's `stream` with **Range** passthrough (seeking), and maps quality to
   `format`/`maxBitRate` (Navidrome transcodes). Stable URLs and headers per song + quality so cached copies are recognised.
 - Cover art proxied with long cache headers.
 - **Behaviour:** the current song streams straight away and is cached as it plays; the next **N** songs (default 3) download in the background.
@@ -187,7 +191,7 @@ v1 uses **Navidrome** only. The rest are for discovery later, kept here so the l
 | **Deezer** (later) | Artist search, related artists, top tracks, previews | Preview URLs are signed and expire: fetch fresh on every play. Errors are 200 with an `error` object. ~50 requests / 5 s, so cache. |
 | **ListenBrainz** (later) | Top artists, Weekly Exploration | `/1/stats/user/{name}/artists` returns 204 until calculated. Weekly Exploration in `/1/user/{name}/playlists/createdfor`, refreshed Mondays. Consider a user token to prove ownership. |
 | **Lidarr** (later) | Requests | `X-Api-Key`. Adding an artist posts back the full lookup object plus quality profile, metadata profile and root folder. Add with monitoring none, then monitor and search only the requested album. |
-| **AudioMuse-AI** (later) | Sonic similarity | `GET /api/similar_tracks?item_id=…&n=…` with the Navidrome song id. Optional Bearer token. 404 for songs not analysed yet. |
+| **AudioMuse-AI** (later) | Sonic similarity | `GET /api/similar_tracks?item_id=...&n=...` with the Navidrome song id. Optional Bearer token. 404 for songs not analysed yet. |
 
 Compare artist names and titles across services only through the shared normalisation helpers.
 

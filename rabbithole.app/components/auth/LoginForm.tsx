@@ -1,6 +1,6 @@
 import Button from '@/components/common/Button'
 import TextField from '@/components/common/TextField'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeAuthStyles } from '@/styles/authStyles'
 import { useRef, useState } from 'react'
 import { Text, TextInputInstance, View } from 'react-native'

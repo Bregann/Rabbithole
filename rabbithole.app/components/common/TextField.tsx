@@ -1,5 +1,5 @@
 import { useTheme } from '@/context/themeContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { Ref, useState } from 'react'
 import { Text, TextInput, TextInputInstance, TextInputProps, View } from 'react-native'

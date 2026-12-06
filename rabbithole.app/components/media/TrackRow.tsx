@@ -2,9 +2,11 @@ import Cover from '@/components/common/Cover'
 import IconButton from '@/components/common/IconButton'
 import { useTheme } from '@/context/themeContext'
 import { formatDuration } from '@/helpers/ui/formatHelper'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useContextMenuProps } from '@/hooks/ui/useContextMenuProps'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
+import { MenuAnchor } from '@/interfaces/MenuAnchor'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { Pressable, Text, View } from 'react-native'
 
@@ -21,13 +23,15 @@ interface TrackRowProps {
   isCurrent: boolean
   onPress: () => void
   onToggleFavourite?: () => void
-  onMore?: () => void
+  /** The "..." button (no anchor), right-click on desktop (anchored at the pointer) or long-press on Android */
+  onMore?: (_anchor: MenuAnchor | null) => void
 }
 
 export default function TrackRow({ song, number, bigNumber, showCover, showAlbum, trailingLabel, isCurrent, onPress, onToggleFavourite, onMore }: TrackRowProps) {
   const styles = useThemedStyles(makeCommonStyles)
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
+  const contextMenu = useContextMenuProps(onMore)
 
   return (
     // No button role: on the web that renders a <button>, and the favourite/more buttons can't nest inside one.
@@ -36,6 +40,7 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
       onPress={onPress}
       accessibilityLabel={`Play ${song.title} by ${song.artistName}`}
       style={({ pressed }) => [styles.trackRow, pressed && styles.trackRowPressed]}
+      {...contextMenu}
     >
       {number !== undefined && (
         <Text style={[bigNumber ? styles.trackIndexBig : styles.trackIndex, isCurrent && styles.trackTitleCurrent]}>{number}</Text>
@@ -60,7 +65,7 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
         ? <Text style={styles.trackMono}>{trailingLabel}</Text>
         : <Text style={styles.trackDuration}>{formatDuration(song.durationSeconds)}</Text>}
       {onMore !== undefined && (
-        <IconButton icon="more" label="More options" onPress={onMore} size={32} iconSize={18} colour={theme.colours.muted} />
+        <IconButton icon="more" label="More options" onPress={() => onMore(null)} size={32} iconSize={18} colour={theme.colours.muted} />
       )}
     </Pressable>
   )

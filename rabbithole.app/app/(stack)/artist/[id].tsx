@@ -1,22 +1,22 @@
 import Button from '@/components/common/Button'
-import MediaCollection from '@/components/common/MediaCollection'
-import MediaTile from '@/components/common/MediaTile'
+import MediaCollection from '@/components/media/MediaCollection'
+import MediaTile from '@/components/media/MediaTile'
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
-import TrackList from '@/components/common/TrackList'
+import TrackList from '@/components/media/TrackList'
 import BackButton from '@/components/library/BackButton'
 import CollectionHeader from '@/components/library/CollectionHeader'
 import { usePlayer } from '@/context/playerContext'
+import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { pluralise } from '@/helpers/ui/formatHelper'
-import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { ApiError } from '@/helpers/api/apiError'
-import { getData } from '@/helpers/api/queryHelper'
-import { usePagePadding } from '@/hooks/usePagePadding'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
-import { useToggleFavourite } from '@/hooks/useToggleFavourite'
-import { GetArtistDto } from '@/interfaces/api/library/GetArtistDto'
+import { artistQuery } from '@/helpers/api/queryHelper'
+import { albumRef } from '@/helpers/ui/collectionRefHelper'
+import { usePagePadding } from '@/hooks/ui/usePagePadding'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
+import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePageStyles } from '@/styles/pageStyles'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -30,11 +30,9 @@ export default function ArtistScreen() {
   const padding = usePagePadding()
   const { play, currentSong } = usePlayer()
   const { openSongActions } = useSongActions()
+  const { openCollectionActions } = useCollectionActions()
   const toggleFavourite = useToggleFavourite()
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: [QueryKeys.Artist, id],
-    queryFn: () => getData<GetArtistDto>('/api/Library/GetArtist', { artistId: id }),
-  })
+  const { data, isLoading, error, refetch } = useQuery(artistQuery(id))
 
   const source = data ? { kind: 'artist' as const, id: data.id, name: data.name } : null
 
@@ -75,7 +73,7 @@ export default function ArtistScreen() {
                 showAlbum
                 onPlay={(index) => play(data.popularSongs, index, source)}
                 onToggleFavourite={toggleFavourite}
-                onMore={(song) => openSongActions({ song })}
+                onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
               />
             </View>
           )}
@@ -90,6 +88,7 @@ export default function ArtistScreen() {
                   subtitle={album.year !== null ? String(album.year) : pluralise(album.songCount, 'song').toLowerCase()}
                   coverArtId={album.coverArtId}
                   onPress={() => router.push({ pathname: '/album/[id]', params: { id: album.id } })}
+                  onMore={(anchor) => openCollectionActions(albumRef(album, anchor))}
                 />
               ))}
             </MediaCollection>

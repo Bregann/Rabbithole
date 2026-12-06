@@ -1,10 +1,10 @@
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { Pressable, Text, View } from 'react-native'
 
 interface SectionHeaderProps {
-  /** "01", "02"… in the accent colour, as on the design canvas */
+  /** "01", "02"... in the accent colour, as on the design canvas */
   number?: string
   title: string
   linkLabel?: string

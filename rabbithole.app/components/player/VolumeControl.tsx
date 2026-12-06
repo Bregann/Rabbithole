@@ -1,7 +1,7 @@
 import Icon from '@/components/common/Icon'
 import Slider from '@/components/common/Slider'
 import { useTheme } from '@/context/themeContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { View } from 'react-native'
 

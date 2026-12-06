@@ -1,31 +1,29 @@
 import Button from '@/components/common/Button'
 import IconButton from '@/components/common/IconButton'
-import ListRow from '@/components/common/ListRow'
-import MediaCollection from '@/components/common/MediaCollection'
-import MediaTile from '@/components/common/MediaTile'
+import ListRow from '@/components/media/ListRow'
+import MediaCollection from '@/components/media/MediaCollection'
+import MediaTile from '@/components/media/MediaTile'
 import StateView from '@/components/common/StateView'
-import TextInputModal from '@/components/common/TextInputModal'
-import TrackList from '@/components/common/TrackList'
+import TextInputModal from '@/components/modals/TextInputModal'
+import TrackList from '@/components/media/TrackList'
 import LibraryChips from '@/components/library/LibraryChips'
 import LibraryToolbar from '@/components/library/LibraryToolbar'
 import { usePlayer } from '@/context/playerContext'
+import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { pluralise } from '@/helpers/ui/formatHelper'
 import { LibraryView, albumMeta, albumSortLabels, artistMeta, isLibraryView, nextAlbumSort, playlistMeta } from '@/helpers/ui/libraryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { getData } from '@/helpers/api/queryHelper'
-import { usePagePadding } from '@/hooks/usePagePadding'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
-import { useToggleFavourite } from '@/hooks/useToggleFavourite'
+import { albumsQuery, artistsQuery, likedSongsQuery, playlistsQuery } from '@/helpers/api/queryHelper'
+import { albumRef, artistRef, playlistRef } from '@/helpers/ui/collectionRefHelper'
+import { usePagePadding } from '@/hooks/ui/usePagePadding'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
+import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
-import { GetAlbumsDto } from '@/interfaces/api/library/GetAlbumsDto'
-import { GetArtistsDto } from '@/interfaces/api/library/GetArtistsDto'
-import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
 import { CreatePlaylistDto } from '@/interfaces/api/playlists/CreatePlaylistDto'
 import { CreatePlaylistRequest } from '@/interfaces/api/playlists/CreatePlaylistRequest'
-import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { makeLibraryStyles } from '@/styles/libraryStyles'
 import { makePageStyles } from '@/styles/pageStyles'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -33,7 +31,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 
-const PAGE_SIZE = 60
 const albumSorts: AlbumSort[] = ['RecentlyAdded', 'RecentlyPlayed', 'MostPlayed', 'Alphabetical']
 
 export default function LibraryScreen() {
@@ -45,34 +42,18 @@ export default function LibraryScreen() {
   const padding = usePagePadding()
   const { play, currentSong } = usePlayer()
   const { openSongActions } = useSongActions()
+  const { openCollectionActions } = useCollectionActions()
   const toggleFavourite = useToggleFavourite()
   const [creating, setCreating] = useState(false)
 
   const view: LibraryView = isLibraryView(params.view) ? params.view : 'playlists'
   const sort: AlbumSort = albumSorts.includes(params.sort as AlbumSort) ? params.sort as AlbumSort : 'RecentlyAdded'
 
-  const playlists = useQuery({
-    queryKey: [QueryKeys.Playlists],
-    queryFn: () => getData<GetPlaylistsDto>('/api/Playlists/GetPlaylists'),
-    enabled: view === 'playlists',
-  })
-  const albums = useInfiniteQuery({
-    queryKey: [QueryKeys.Albums, sort],
-    queryFn: ({ pageParam }) => getData<GetAlbumsDto>('/api/Library/GetAlbums', { sort, offset: pageParam, size: PAGE_SIZE }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * PAGE_SIZE : undefined),
-    enabled: view === 'albums',
-  })
-  const artists = useQuery({
-    queryKey: [QueryKeys.Artists],
-    queryFn: () => getData<GetArtistsDto>('/api/Library/GetArtists'),
-    enabled: view === 'artists',
-  })
-  const liked = useQuery({
-    queryKey: [QueryKeys.LikedSongs],
-    queryFn: () => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'),
-    enabled: view === 'songs',
-  })
+  // Only the open view's list loads
+  const playlists = useQuery({ ...playlistsQuery(), enabled: view === 'playlists' })
+  const albums = useInfiniteQuery({ ...albumsQuery(sort), enabled: view === 'albums' })
+  const artists = useQuery({ ...artistsQuery(), enabled: view === 'artists' })
+  const liked = useQuery({ ...likedSongsQuery(), enabled: view === 'songs' })
 
   const createPlaylist = useMutationPost<CreatePlaylistRequest, CreatePlaylistDto>({
     url: '/api/Playlists/CreatePlaylist',
@@ -106,6 +87,7 @@ export default function LibraryScreen() {
                   coverArtId={playlist.coverArtId}
                   fallbackIcon="playlists"
                   onPress={() => router.push({ pathname: '/playlist/[id]', params: { id: playlist.id } })}
+                  onMore={(anchor) => openCollectionActions(playlistRef(playlist, anchor))}
                 />
               ))}
             </View>
@@ -133,6 +115,7 @@ export default function LibraryScreen() {
                       meta={album.year !== null ? String(album.year) : null}
                       coverArtId={album.coverArtId}
                       onPress={() => router.push({ pathname: '/album/[id]', params: { id: album.id } })}
+                      onMore={(anchor) => openCollectionActions(albumRef(album, anchor))}
                     />
                   ))}
                 </MediaCollection>
@@ -146,6 +129,7 @@ export default function LibraryScreen() {
                       meta={albumMeta(album).toUpperCase()}
                       coverArtId={album.coverArtId}
                       onPress={() => router.push({ pathname: '/album/[id]', params: { id: album.id } })}
+                      onMore={(anchor) => openCollectionActions(albumRef(album, anchor))}
                     />
                   ))}
                 </View>
@@ -176,6 +160,7 @@ export default function LibraryScreen() {
                       round
                       fallbackIcon="person"
                       onPress={() => router.push({ pathname: '/artist/[id]', params: { id: artist.id } })}
+                      onMore={(anchor) => openCollectionActions(artistRef(artist, anchor))}
                     />
                   ))}
                 </MediaCollection>
@@ -191,6 +176,7 @@ export default function LibraryScreen() {
                       round
                       fallbackIcon="person"
                       onPress={() => router.push({ pathname: '/artist/[id]', params: { id: artist.id } })}
+                      onMore={(anchor) => openCollectionActions(artistRef(artist, anchor))}
                     />
                   ))}
                 </View>
@@ -220,7 +206,7 @@ export default function LibraryScreen() {
                     showAlbum
                     onPlay={(index) => play(songs, index, likedSource)}
                     onToggleFavourite={toggleFavourite}
-                    onMore={(song) => openSongActions({ song })}
+                    onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
                   />
                 </>
               )}

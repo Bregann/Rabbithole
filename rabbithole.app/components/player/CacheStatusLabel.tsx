@@ -1,5 +1,5 @@
-import { useCacheStatus } from '@/hooks/useCacheStatus'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useCacheStatus } from '@/hooks/player/useCacheStatus'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { Text } from 'react-native'
 

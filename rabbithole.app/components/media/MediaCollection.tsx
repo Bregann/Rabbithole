@@ -1,6 +1,6 @@
 import { useTabSwipe } from '@/context/tabSwipeContext'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { Children, ReactNode, useState } from 'react'
 import { LayoutChangeEvent, ScrollView, View } from 'react-native'

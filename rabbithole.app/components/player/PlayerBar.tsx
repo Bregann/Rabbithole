@@ -5,10 +5,11 @@ import TransportControls from '@/components/player/TransportControls'
 import VolumeControl from '@/components/player/VolumeControl'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
 import { usePlayer } from '@/context/playerContext'
+import { useSongActions } from '@/context/songActionsContext'
 import { useTheme } from '@/context/themeContext'
 import { qualityLabels } from '@/helpers/ui/playerHelper'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
-import { useToggleFavourite } from '@/hooks/useToggleFavourite'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
+import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -24,6 +25,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
   const styles = useThemedStyles(makePlayerStyles)
   const { theme } = useTheme()
   const router = useRouter()
+  const { openSongActions } = useSongActions()
   const player = usePlayer()
   const { quality, volume, setVolume } = useDeviceSettings()
   const toggleFavourite = useToggleFavourite()
@@ -38,6 +40,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
         onOpenNowPlaying={() => router.push('/now-playing')}
         onOpenArtist={() => song?.artistId && router.push({ pathname: '/artist/[id]', params: { id: song.artistId } })}
         onToggleFavourite={() => song && toggleFavourite(song)}
+        onMore={(anchor) => song && openSongActions({ song, anchor })}
       />
       <View style={styles.barCentre}>
         <TransportControls

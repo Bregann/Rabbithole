@@ -1,6 +1,6 @@
 import IconButton from '@/components/common/IconButton'
 import { useTheme } from '@/context/themeContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { ActivityIndicator, View } from 'react-native'

@@ -1,21 +1,19 @@
 import Button from '@/components/common/Button'
 import IconButton from '@/components/common/IconButton'
 import StateView from '@/components/common/StateView'
-import TrackList from '@/components/common/TrackList'
+import TrackList from '@/components/media/TrackList'
 import BackButton from '@/components/library/BackButton'
 import CollectionHeader from '@/components/library/CollectionHeader'
 import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { collectionMeta } from '@/helpers/ui/libraryHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
-import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { ApiError } from '@/helpers/api/apiError'
-import { getData } from '@/helpers/api/queryHelper'
-import { usePagePadding } from '@/hooks/usePagePadding'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
-import { useToggleFavourite } from '@/hooks/useToggleFavourite'
-import { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
+import { albumQuery } from '@/helpers/api/queryHelper'
+import { usePagePadding } from '@/hooks/ui/usePagePadding'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
+import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePageStyles } from '@/styles/pageStyles'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -30,10 +28,7 @@ export default function AlbumScreen() {
   const { play, addToEnd, currentSong } = usePlayer()
   const { openSongActions, openAddToPlaylist } = useSongActions()
   const toggleFavourite = useToggleFavourite()
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: [QueryKeys.Album, id],
-    queryFn: () => getData<GetAlbumDto>('/api/Library/GetAlbum', { albumId: id }),
-  })
+  const { data, isLoading, error, refetch } = useQuery(albumQuery(id))
 
   const source = data ? { kind: 'album' as const, id: data.id, name: data.name } : null
 
@@ -78,7 +73,7 @@ export default function AlbumScreen() {
             numbering="track"
             onPlay={(index) => play(data.songs, index, source)}
             onToggleFavourite={toggleFavourite}
-            onMore={(song) => openSongActions({ song })}
+            onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
           />
         </>
       )}

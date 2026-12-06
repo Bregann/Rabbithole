@@ -1,7 +1,7 @@
 import IconButton from '@/components/common/IconButton'
 import QueueContent from '@/components/player/QueueContent'
 import { useTheme } from '@/context/themeContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { ScrollView, Text, View } from 'react-native'

@@ -1,16 +1,17 @@
-import SongActionsModal from '@/components/common/SongActionsModal'
+import SongActionsModal from '@/components/menus/SongActionsModal'
 import AddToPlaylistModal from '@/components/playlists/AddToPlaylistModal'
 import { usePlayer } from '@/context/playerContext'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { getData } from '@/helpers/api/queryHelper'
+import { playlistsQuery } from '@/helpers/api/queryHelper'
 import { AddSongsToPlaylistRequest } from '@/interfaces/api/playlists/AddSongsToPlaylistRequest'
 import { CreatePlaylistDto } from '@/interfaces/api/playlists/CreatePlaylistDto'
 import { CreatePlaylistRequest } from '@/interfaces/api/playlists/CreatePlaylistRequest'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { RemoveSongFromPlaylistRequest } from '@/interfaces/api/playlists/RemoveSongFromPlaylistRequest'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
+import { MenuAnchor } from '@/interfaces/MenuAnchor'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { createContext, useContext, useMemo, useState } from 'react'
@@ -19,6 +20,10 @@ interface SongActionsTarget {
   song: SongItem
   /** Set when the song was opened from a playlist the user can edit */
   playlist?: { id: string, songIndex: number }
+  /** Right-click position: the desktop opens the actions as a small menu there */
+  anchor?: MenuAnchor | null
+  /** Set when the song was opened from the queue: offers "Remove from queue" */
+  queueIndex?: number
 }
 
 interface SongActionsContextType {
@@ -32,18 +37,15 @@ interface SongActionsProviderProps {
 
 const SongActionsContext = createContext<SongActionsContextType | undefined>(undefined)
 
-/** The "…" menu on any song, and the add-to-playlist picker, shared by every screen */
+/** The "..." menu on any song, and the add-to-playlist picker, shared by every screen */
 export function SongActionsProvider({ children }: SongActionsProviderProps) {
   const router = useRouter()
-  const { addNext, addToEnd } = usePlayer()
+  const { addNext, addToEnd, removeAt } = usePlayer()
   const [target, setTarget] = useState<SongActionsTarget | null>(null)
   const [adding, setAdding] = useState<SongItem[] | null>(null)
 
-  const playlistsQuery = useQuery({
-    queryKey: [QueryKeys.Playlists],
-    queryFn: () => getData<GetPlaylistsDto>('/api/Playlists/GetPlaylists'),
-    enabled: adding !== null,
-  })
+  // The picker's playlists, loaded once it opens
+  const playlists = useQuery({ ...playlistsQuery(), enabled: adding !== null })
 
   const addSongs = useMutationPost<AddSongsToPlaylistRequest, void>({
     url: '/api/Playlists/AddSongsToPlaylist',
@@ -78,7 +80,9 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
       {target !== null && (
         <SongActionsModal
           song={target.song}
+          anchor={target.anchor ?? null}
           canRemoveFromPlaylist={target.playlist !== undefined}
+          canRemoveFromQueue={target.queueIndex !== undefined}
           onPlayNext={() => {
             addNext([target.song])
             notificationHelper.success('Playing next')
@@ -111,13 +115,19 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
             }
             close()
           }}
+          onRemoveFromQueue={() => {
+            if (target.queueIndex !== undefined) {
+              removeAt(target.queueIndex)
+            }
+            close()
+          }}
           onClose={close}
         />
       )}
       {adding !== null && (
         <AddToPlaylistModal
           songCount={adding.length}
-          playlists={playlistsQuery.data?.playlists}
+          playlists={playlists.data?.playlists}
           busy={addSongs.isPending || createPlaylist.isPending}
           onPick={(playlistId) => addSongs.mutate({ playlistId, songIds: adding.map((song) => song.id) })}
           onCreate={(name) => createPlaylist.mutate({ name, songIds: adding.map((song) => song.id) })}

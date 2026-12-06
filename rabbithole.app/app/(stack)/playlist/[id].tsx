@@ -1,9 +1,9 @@
 import Button from '@/components/common/Button'
-import ConfirmModal from '@/components/common/ConfirmModal'
+import ConfirmModal from '@/components/modals/ConfirmModal'
 import IconButton from '@/components/common/IconButton'
 import StateView from '@/components/common/StateView'
-import TextInputModal from '@/components/common/TextInputModal'
-import TrackList from '@/components/common/TrackList'
+import TextInputModal from '@/components/modals/TextInputModal'
+import TrackList from '@/components/media/TrackList'
 import BackButton from '@/components/library/BackButton'
 import CollectionHeader from '@/components/library/CollectionHeader'
 import { usePlayer } from '@/context/playerContext'
@@ -13,13 +13,12 @@ import { useMutationDelete } from '@/helpers/mutations/useMutationDelete'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { ApiError } from '@/helpers/api/apiError'
-import { getData } from '@/helpers/api/queryHelper'
-import { usePagePadding } from '@/hooks/usePagePadding'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
-import { useToggleFavourite } from '@/hooks/useToggleFavourite'
+import { playlistQuery } from '@/helpers/api/queryHelper'
+import { usePagePadding } from '@/hooks/ui/usePagePadding'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
+import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { DeletePlaylistRequest } from '@/interfaces/api/playlists/DeletePlaylistRequest'
-import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import { RenamePlaylistRequest } from '@/interfaces/api/playlists/RenamePlaylistRequest'
 import { makePageStyles } from '@/styles/pageStyles'
 import { useQuery } from '@tanstack/react-query'
@@ -38,10 +37,7 @@ export default function PlaylistScreen() {
   const toggleFavourite = useToggleFavourite()
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: [QueryKeys.Playlist, id],
-    queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId: id }),
-  })
+  const { data, isLoading, error, refetch } = useQuery(playlistQuery(id))
 
   const rename = useMutationPost<RenamePlaylistRequest, void>({
     url: '/api/Playlists/RenamePlaylist',
@@ -100,7 +96,7 @@ export default function PlaylistScreen() {
                 showAlbum
                 onPlay={(index) => play(data.songs, index, source)}
                 onToggleFavourite={toggleFavourite}
-                onMore={(song, index) => openSongActions({ song, playlist: data.canEdit ? { id: data.id, songIndex: index } : undefined })}
+                onMore={(song, index, anchor) => openSongActions({ song, anchor, playlist: data.canEdit ? { id: data.id, songIndex: index } : undefined })}
               />
             )}
           {renaming && (

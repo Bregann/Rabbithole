@@ -2,7 +2,7 @@ import Icon from '@/components/common/Icon'
 import { AccentName, ThemeName, accentLabels } from '@/constants/theme'
 import { accentColour } from '@/constants/themePreview'
 import { useTheme } from '@/context/themeContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeSettingsStyles } from '@/styles/settingsStyles'
 import { Pressable, View } from 'react-native'
 

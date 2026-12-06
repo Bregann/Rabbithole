@@ -1,7 +1,7 @@
 import Icon, { IconName } from '@/components/common/Icon'
 import { useTheme } from '@/context/themeContext'
 import { coverArtUrl, mediaHeaders } from '@/helpers/api/mediaUrls'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { Image } from 'expo-image'
 import { useState } from 'react'

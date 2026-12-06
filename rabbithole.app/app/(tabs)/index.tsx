@@ -1,20 +1,20 @@
-import MediaCollection, { SHELF_TILE_WIDTH } from '@/components/common/MediaCollection'
-import MediaTile from '@/components/common/MediaTile'
+import MediaCollection, { SHELF_TILE_WIDTH } from '@/components/media/MediaCollection'
+import MediaTile from '@/components/media/MediaTile'
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
 import HomeHeader from '@/components/home/HomeHeader'
 import OnRepeatList from '@/components/home/OnRepeatList'
 import { useAuth } from '@/context/authContext'
 import { usePlayer } from '@/context/playerContext'
+import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { getGreeting } from '@/helpers/ui/greetingHelper'
-import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { getData } from '@/helpers/api/queryHelper'
-import { usePagePadding } from '@/hooks/usePagePadding'
-import { useResponsive } from '@/hooks/useResponsive'
-import { useShufflePlay } from '@/hooks/useShufflePlay'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
-import { GetHomeDto } from '@/interfaces/api/home/GetHomeDto'
+import { homeQuery } from '@/helpers/api/queryHelper'
+import { albumRef, recentlyPlayedRef } from '@/helpers/ui/collectionRefHelper'
+import { usePagePadding } from '@/hooks/ui/usePagePadding'
+import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useShufflePlay } from '@/hooks/player/useShufflePlay'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePageStyles } from '@/styles/pageStyles'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
@@ -28,11 +28,9 @@ export default function HomeScreen() {
   const padding = usePagePadding()
   const { play, currentSong } = usePlayer()
   const { openSongActions } = useSongActions()
+  const { openCollectionActions } = useCollectionActions()
   const { shuffle, loadingSource } = useShufflePlay()
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: [QueryKeys.Home],
-    queryFn: () => getData<GetHomeDto>('/api/Home/GetHome'),
-  })
+  const { data, isLoading, isError, refetch } = useQuery(homeQuery())
   const tileWidth = isDesktop ? undefined : SHELF_TILE_WIDTH
 
   const openAlbums = (sort: string) => router.navigate({ pathname: '/library', params: { view: 'albums', sort } })
@@ -69,6 +67,7 @@ export default function HomeScreen() {
                     fallbackIcon={item.kind === 'Playlist' ? 'playlists' : 'disc'}
                     width={tileWidth}
                     onPress={() => router.push({ pathname: item.kind === 'Playlist' ? '/playlist/[id]' : '/album/[id]', params: { id: item.id } })}
+                    onMore={(anchor) => openCollectionActions(recentlyPlayedRef(item, anchor))}
                   />
                 ))}
               </MediaCollection>
@@ -90,6 +89,7 @@ export default function HomeScreen() {
                       coverArtId={album.coverArtId}
                       width={tileWidth}
                       onPress={() => router.push({ pathname: '/album/[id]', params: { id: album.id } })}
+                      onMore={(anchor) => openCollectionActions(albumRef(album, anchor))}
                     />
                   ))}
                 </MediaCollection>
@@ -103,7 +103,7 @@ export default function HomeScreen() {
                 songs={data.onRepeat}
                 currentSongId={currentSong?.id ?? null}
                 onPlay={(index) => play(data.onRepeat, index, { kind: 'queue', id: null, name: 'On repeat' })}
-                onMore={(song) => openSongActions({ song })}
+                onMore={(song, anchor) => openSongActions({ song, anchor })}
               />
             </View>
           )}

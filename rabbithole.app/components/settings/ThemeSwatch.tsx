@@ -1,6 +1,6 @@
 import { AccentName, ThemeName, themePalettes } from '@/constants/theme'
 import { themePreviewColours } from '@/constants/themePreview'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeSettingsStyles } from '@/styles/settingsStyles'
 import { Pressable, Text, View } from 'react-native'
 

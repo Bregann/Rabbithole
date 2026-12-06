@@ -1,8 +1,8 @@
 import Slider from '@/components/common/Slider'
 import { usePlayer, usePlayerProgress } from '@/context/playerContext'
 import { formatDuration } from '@/helpers/ui/formatHelper'
-import { useCacheStatus } from '@/hooks/useCacheStatus'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useCacheStatus } from '@/hooks/player/useCacheStatus'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { Text, View } from 'react-native'
 

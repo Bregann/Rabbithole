@@ -1,7 +1,7 @@
 import Logo from '@/components/common/Logo'
 import AccountBadge from '@/components/layout/AccountBadge'
 import RailButton from '@/components/layout/RailButton'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { NavDestination, navDestinations } from '@/helpers/ui/navigationHelper'
 import { makeLayoutStyles } from '@/styles/layoutStyles'
 import { View } from 'react-native'

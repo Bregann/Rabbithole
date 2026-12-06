@@ -1,5 +1,5 @@
 import IconButton from '@/components/common/IconButton'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePageStyles } from '@/styles/pageStyles'
 import { useRouter } from 'expo-router'
 import { View } from 'react-native'

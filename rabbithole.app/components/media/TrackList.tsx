@@ -1,5 +1,6 @@
-import TrackRow from '@/components/common/TrackRow'
+import TrackRow from '@/components/media/TrackRow'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
+import { MenuAnchor } from '@/interfaces/MenuAnchor'
 import { View } from 'react-native'
 
 interface TrackListProps {
@@ -11,7 +12,7 @@ interface TrackListProps {
   showAlbum?: boolean
   onPlay: (_index: number) => void
   onToggleFavourite: (_song: SongItem) => void
-  onMore: (_song: SongItem, _index: number) => void
+  onMore: (_song: SongItem, _index: number, _anchor: MenuAnchor | null) => void
 }
 
 export default function TrackList({ songs, currentSongId, numbering = 'position', showCover, showAlbum, onPlay, onToggleFavourite, onMore }: TrackListProps) {
@@ -27,7 +28,7 @@ export default function TrackList({ songs, currentSongId, numbering = 'position'
           isCurrent={song.id === currentSongId}
           onPress={() => onPlay(index)}
           onToggleFavourite={() => onToggleFavourite(song)}
-          onMore={() => onMore(song, index)}
+          onMore={(anchor) => onMore(song, index, anchor)}
         />
       ))}
     </View>

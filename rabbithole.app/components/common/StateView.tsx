@@ -1,6 +1,6 @@
 import Button from '@/components/common/Button'
 import { useTheme } from '@/context/themeContext'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { ActivityIndicator, Text, View } from 'react-native'
 

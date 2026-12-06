@@ -1,6 +1,6 @@
 import Cover from '@/components/common/Cover'
 import { IconName } from '@/components/common/Icon'
-import { useThemedStyles } from '@/hooks/useThemedStyles'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeLibraryStyles } from '@/styles/libraryStyles'
 import { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'

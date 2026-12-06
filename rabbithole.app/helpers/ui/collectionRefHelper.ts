@@ -1,0 +1,47 @@
+import { pluralise } from '@/helpers/ui/formatHelper'
+import { RecentlyPlayedItem } from '@/interfaces/api/home/GetHomeDto'
+import { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
+import { ArtistSummaryItem } from '@/interfaces/api/shared/ArtistSummaryItem'
+import { PlaylistSummaryItem } from '@/interfaces/api/shared/PlaylistSummaryItem'
+import { CollectionRef } from '@/interfaces/CollectionRef'
+import { MenuAnchor } from '@/interfaces/MenuAnchor'
+
+// Turn a summary item into the target for its right-click / long-press actions
+
+export const albumRef = (album: AlbumSummaryItem, anchor: MenuAnchor | null): CollectionRef => ({
+  kind: 'album',
+  id: album.id,
+  name: album.name,
+  subtitle: album.artistName,
+  coverArtId: album.coverArtId,
+  artistId: album.artistId,
+  anchor,
+})
+
+export const playlistRef = (playlist: PlaylistSummaryItem, anchor: MenuAnchor | null): CollectionRef => ({
+  kind: 'playlist',
+  id: playlist.id,
+  name: playlist.name,
+  subtitle: pluralise(playlist.songCount, 'song').toLowerCase(),
+  coverArtId: playlist.coverArtId,
+  anchor,
+})
+
+export const artistRef = (artist: ArtistSummaryItem, anchor: MenuAnchor | null): CollectionRef => ({
+  kind: 'artist',
+  id: artist.id,
+  name: artist.name,
+  subtitle: pluralise(artist.albumCount, 'album').toLowerCase(),
+  coverArtId: artist.coverArtId,
+  anchor,
+})
+
+/** Home's "Recently played" mixes albums and playlists */
+export const recentlyPlayedRef = (item: RecentlyPlayedItem, anchor: MenuAnchor | null): CollectionRef => ({
+  kind: item.kind === 'Playlist' ? 'playlist' : 'album',
+  id: item.id,
+  name: item.name,
+  subtitle: item.subtitle,
+  coverArtId: item.coverArtId,
+  anchor,
+})
