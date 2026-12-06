@@ -188,7 +188,7 @@ namespace Rabbithole.Domain.Services.Auth
 
             return token.Length <= 10
                 ? $"(len {token.Length})"
-                : $"{token[..6]}…{token[^4..]} (len {token.Length})";
+                : $"{token[..6]}...{token[^4..]} (len {token.Length})";
         }
 
         private async Task SaveRefreshToken(string token, int userId)
