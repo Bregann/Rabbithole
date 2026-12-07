@@ -1,0 +1,66 @@
+import { PolicySection } from '@/interfaces/privacy/PolicySection'
+
+// Google Play links to this page (rabbithole.bregan.me/privacy). Change the date when the wording changes.
+export const privacyPolicyUpdated = '7 December 2026'
+
+export const privacyPolicySections: PolicySection[] = [
+  {
+    title: 'Who runs Rabbithole',
+    paragraphs: [
+      'Rabbithole is a music player for one household, made and run by Benjamin Regan. It plays music from the household\'s own Navidrome music server. There are no adverts, no analytics and no tracking, and nothing is sold or shared for marketing.',
+    ],
+  },
+  {
+    title: 'What Rabbithole stores',
+    paragraphs: [
+      'Your Navidrome username and password. You sign in with your Navidrome account, and the Rabbithole server keeps your password encrypted so it can talk to Navidrome for you. It is never stored in plain text.',
+      'Sign-in tokens, so you stay signed in. On Android they are kept in the device\'s secure storage; on the web they are cookies the page itself can\'t read.',
+      'When you signed up and last signed in, whether you are a Navidrome admin, and which playlists you played and when (for "recently played" on the home page).',
+      'Your library, playlists, favourites, play counts and play queue stay in Navidrome, not in Rabbithole.',
+    ],
+  },
+  {
+    title: 'What stays on your device',
+    paragraphs: [
+      'Your theme, accent, streaming quality and similar choices are saved on the device you picked them on.',
+      'Songs coming up in your queue are downloaded to the app\'s cache so playback carries on through a bad connection. Clear them any time in Settings.',
+    ],
+  },
+  {
+    title: 'Listening history',
+    paragraphs: [
+      'When you play a song, Rabbithole tells Navidrome ("scrobbling"), so your play counts and recently played stay up to date. If the household\'s Navidrome is set up to pass plays on to a service such as Last.fm or ListenBrainz, Navidrome does that, under that service\'s own privacy policy.',
+    ],
+  },
+  {
+    title: 'Casting to speakers',
+    paragraphs: [
+      'To find speakers and TVs to cast to, the app looks for them on your home network. When you cast, the speaker is given a link to the song and its cover that stops working after a day, never your password or sign-in tokens.',
+      'On Android, casting to Chromecast and Google Cast devices uses Google Play services, which handles that connection under Google\'s privacy policy.',
+    ],
+  },
+  {
+    title: 'Server logs',
+    paragraphs: [
+      'The Rabbithole server keeps logs to fix problems. They can include your username, what you asked the server to do and your IP address, and are only kept for a limited time. Your IP address is also used to limit repeated sign-in attempts.',
+    ],
+  },
+  {
+    title: 'Where it lives and who sees it',
+    paragraphs: [
+      'Everything Rabbithole stores is on the household\'s own server, not a cloud service. Connections to it are encrypted (HTTPS). Only the person who runs the server can see what it stores. Nothing is passed to anyone else.',
+    ],
+  },
+  {
+    title: 'Deleting your data',
+    paragraphs: [
+      'Sign out on a device to remove its sign-in tokens, and uninstall the app to remove everything it saved on the phone. To have your account and everything stored about you deleted from the Rabbithole server, ask Benjamin Regan, using the contact details on the Rabbithole Google Play listing, and it will be done.',
+    ],
+  },
+  {
+    title: 'Children',
+    paragraphs: [
+      'Rabbithole is not aimed at children, and accounts are only created by the household\'s Navidrome admin.',
+    ],
+  },
+]

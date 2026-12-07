@@ -65,6 +65,7 @@ Rabbithole.sln
 ├── rabbithole.app/                  # Expo app: web + Android
 ├── rabbithole.desktop/              # Electron shell around the web app
 ├── docs/BRIEF.md
+├── docs/PLAY_STORE.md               # Play listing, data safety and release checklist; graphics in docs/play/
 ├── Dockerfile.api                   # rabbitholeapi: dotnet publish → aspnet
 ├── Dockerfile.web                   # rabbitholeweb: expo export -p web → nginx (docker/web/nginx.conf)
 ├── docker-compose.example.yml
@@ -323,7 +324,8 @@ rabbithole.app/
 │   ├── (auth)/login.tsx
 │   ├── (tabs)/_layout.tsx           # web/desktop: icon rail + queue panel + player bar; Android: bottom tabs + mini player
 │   ├── (tabs)/index.tsx | search.tsx | library.tsx
-│   └── (stack)/album/[id].tsx | artist/[id].tsx | playlist/[id].tsx | now-playing.tsx | settings.tsx
+│   ├── (stack)/album/[id].tsx | artist/[id].tsx | playlist/[id].tsx | now-playing.tsx | settings.tsx
+│   └── privacy.tsx                  # public privacy policy (Google Play links to it); text in constants/privacyPolicy.ts
 ├── components/<feature>/            # small, render-only feature components
 ├── components/common/               # small building blocks: Button, IconButton, Icon, Cover, Chip, SectionHeader, StateView, TextField, ...
 ├── components/media/                # song, album, artist and playlist rows, tiles and lists shared across features: TrackRow, TrackList, MediaTile, ...
@@ -426,7 +428,9 @@ rabbithole.app/
   self-hosted runner.
 - **`release-android.yml`**: copied from RetroTrack. Manual run with a Play track (internal/alpha/beta) on the self-hosted Windows runner;
   `versionCode` from Google Play, `expo prebuild`, upload-keystore signing, `bundleRelease`, upload to Play. Promote to production by hand.
-  Package `com.bregan.rabbithole.app`.
+  Package `com.bregan.rabbithole.app`. The first ever run ticks "First upload" (Play's API can't take an app's first bundle).
+  Permissions the app doesn't use are removed in `app.json` (`blockedPermissions`, expo-audio `recordAudioAndroid: false`).
+  When what the app stores or sends changes, update the privacy policy and the data safety notes in `docs/PLAY_STORE.md`.
 - **`release-desktop.yml`**: on a `desktop-v*` tag, build and publish to GitHub Releases with electron-builder.
 - **`expo-sdk-check.yml`**: weekly issue when the Expo SDK or its packages fall behind. Renovate leaves Expo packages alone and
   only auto-merges once CI passes.
