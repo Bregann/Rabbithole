@@ -15,6 +15,7 @@ import { artistQuery } from '@/helpers/api/queryHelper'
 import { albumRef } from '@/helpers/ui/collectionRefHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePageStyles } from '@/styles/pageStyles'
@@ -32,6 +33,7 @@ export default function ArtistScreen() {
   const { openSongActions } = useSongActions()
   const { openCollectionActions } = useCollectionActions()
   const toggleFavourite = useToggleFavourite()
+  const { openAlbum } = useSongLinks()
   const { data, isLoading, error, refetch } = useQuery(artistQuery(id))
 
   const source = data ? { kind: 'artist' as const, id: data.id, name: data.name } : null
@@ -73,6 +75,7 @@ export default function ArtistScreen() {
                 showAlbum
                 onPlay={(index) => play(data.popularSongs, index, source)}
                 onToggleFavourite={toggleFavourite}
+                onOpenAlbum={openAlbum}
                 onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
               />
             </View>

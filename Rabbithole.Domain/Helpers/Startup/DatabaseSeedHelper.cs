@@ -30,6 +30,19 @@ namespace Rabbithole.Domain.Helpers.Startup
                 Value = Environment.GetEnvironmentVariable("NAVIDROME_URL") ?? ""
             });
 
+            // Set AUDIOMUSE_URL (and AUDIOMUSE_API_TOKEN if its authentication is on) to use a real AudioMuse for radio
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.AudioMuseUrl.ToString(),
+                Value = Environment.GetEnvironmentVariable("AUDIOMUSE_URL") ?? ""
+            });
+
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.AudioMuseApiToken.ToString(),
+                Value = Environment.GetEnvironmentVariable("AUDIOMUSE_API_TOKEN") ?? ""
+            });
+
             // The Expo web dev server
             await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
             {

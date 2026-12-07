@@ -16,6 +16,7 @@ import { HomeSection, homeSectionNumber } from '@/helpers/ui/homeHelper'
 import { albumRef, recentlyPlayedRef } from '@/helpers/ui/collectionRefHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useShufflePlay } from '@/hooks/player/useShufflePlay'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePageStyles } from '@/styles/pageStyles'
@@ -31,6 +32,7 @@ export default function HomeScreen() {
   const padding = usePagePadding()
   const { play, currentSong } = usePlayer()
   const { openSongActions } = useSongActions()
+  const { openArtist } = useSongLinks()
   const { openCollectionActions } = useCollectionActions()
   const { shuffle, loadingSource } = useShufflePlay()
   const { data, isLoading, isError, refetch } = useQuery(homeQuery())
@@ -135,6 +137,7 @@ export default function HomeScreen() {
                 songs={data.onRepeat}
                 currentSongId={currentSong?.id ?? null}
                 onPlay={(index) => play(data.onRepeat, index, { kind: 'queue', id: null, name: 'On repeat' })}
+                onOpenArtist={openArtist}
                 onMore={(song, anchor) => openSongActions({ song, anchor })}
               />
             </View>

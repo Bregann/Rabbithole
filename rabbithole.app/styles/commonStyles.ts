@@ -212,6 +212,15 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
     fontSize: 13,
     color: theme.colours.muted,
   },
+  /** Sizes to the name, so only the name opens the page */
+  trackLink: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+  },
+  trackLinkHovered: {
+    color: theme.colours.text,
+    textDecorationLine: 'underline',
+  },
   trackMono: {
     fontFamily: theme.fonts.mono,
     fontSize: 12,

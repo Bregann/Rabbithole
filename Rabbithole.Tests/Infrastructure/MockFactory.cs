@@ -1,7 +1,9 @@
 using Moq;
 using Moq.Protected;
+using Rabbithole.Domain.DTOs.AudioMuse;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
@@ -81,6 +83,14 @@ namespace Rabbithole.Tests.Infrastructure
         public static Mock<INavidromeClient> CreateNavidromeClient()
         {
             return new Mock<INavidromeClient> { DefaultValue = DefaultValue.Empty };
+        }
+
+        /// <summary>An AudioMuse client that isn't set up: every song comes back null until a test sets one up</summary>
+        public static Mock<IAudioMuseClient> CreateAudioMuseClient()
+        {
+            var mock = new Mock<IAudioMuseClient>();
+            mock.Setup(x => x.GetSimilarTracks(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((AudioMuseSimilarTrack[]?)null);
+            return mock;
         }
 
         /// <summary>A loose ListenBrainz client: anything not set up returns empty arrays, null objects or false</summary>

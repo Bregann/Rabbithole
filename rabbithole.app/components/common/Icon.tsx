@@ -6,7 +6,7 @@ export type IconName =
   | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
-  | 'cast' | 'speaker' | 'tv' | 'phone'
+  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio'
 
 interface IconProps {
   name: IconName
@@ -30,6 +30,7 @@ const shapes: Record<IconName, ReactNode> = {
     </>
   ),
   shuffle: <Path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />,
+  radio: <><Circle cx={12} cy={12} r={2} /><Path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" /></>,
   heart: <Path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z" />,
   heartOutline: <Path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z" />,
   previous: <><Path d="M19 5v14L8 12z" /><Rect x={5} y={5} width={2.5} height={14} rx={1} /></>,

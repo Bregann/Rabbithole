@@ -19,6 +19,7 @@ import { albumsQuery, artistsQuery, likedSongsQuery, playlistsQuery } from '@/he
 import { albumRef, artistRef, playlistRef } from '@/helpers/ui/collectionRefHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
@@ -44,6 +45,7 @@ export default function LibraryScreen() {
   const { openSongActions } = useSongActions()
   const { openCollectionActions } = useCollectionActions()
   const toggleFavourite = useToggleFavourite()
+  const { openArtist, openAlbum } = useSongLinks()
   const [creating, setCreating] = useState(false)
 
   const view: LibraryView = isLibraryView(params.view) ? params.view : 'playlists'
@@ -222,6 +224,8 @@ export default function LibraryScreen() {
                     showAlbum
                     onPlay={(index) => play(songs, index, likedSource)}
                     onToggleFavourite={toggleFavourite}
+                    onOpenArtist={openArtist}
+                    onOpenAlbum={openAlbum}
                     onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
                   />
                 </>

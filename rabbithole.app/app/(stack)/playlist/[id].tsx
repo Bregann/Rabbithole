@@ -16,6 +16,7 @@ import { ApiError } from '@/helpers/api/apiError'
 import { playlistQuery } from '@/helpers/api/queryHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { DeletePlaylistRequest } from '@/interfaces/api/playlists/DeletePlaylistRequest'
@@ -35,6 +36,7 @@ export default function PlaylistScreen() {
   const { play, currentSong } = usePlayer()
   const { openSongActions } = useSongActions()
   const toggleFavourite = useToggleFavourite()
+  const { openArtist, openAlbum } = useSongLinks()
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const { data, isLoading, error, refetch } = useQuery(playlistQuery(id))
@@ -96,6 +98,8 @@ export default function PlaylistScreen() {
                 showAlbum
                 onPlay={(index) => play(data.songs, index, source)}
                 onToggleFavourite={toggleFavourite}
+                onOpenArtist={openArtist}
+                onOpenAlbum={openAlbum}
                 onMore={(song, index, anchor) => openSongActions({ song, anchor, playlist: data.canEdit ? { id: data.id, songIndex: index } : undefined })}
               />
             )}

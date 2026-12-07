@@ -12,6 +12,7 @@ import { ApiError } from '@/helpers/api/apiError'
 import { albumQuery } from '@/helpers/api/queryHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePageStyles } from '@/styles/pageStyles'
@@ -28,6 +29,7 @@ export default function AlbumScreen() {
   const { play, addToEnd, currentSong } = usePlayer()
   const { openSongActions, openAddToPlaylist } = useSongActions()
   const toggleFavourite = useToggleFavourite()
+  const { openArtist } = useSongLinks()
   const { data, isLoading, error, refetch } = useQuery(albumQuery(id))
 
   const source = data ? { kind: 'album' as const, id: data.id, name: data.name } : null
@@ -73,6 +75,7 @@ export default function AlbumScreen() {
             numbering="track"
             onPlay={(index) => play(data.songs, index, source)}
             onToggleFavourite={toggleFavourite}
+            onOpenArtist={openArtist}
             onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
           />
         </>
