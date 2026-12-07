@@ -81,6 +81,12 @@ namespace Rabbithole.Domain.Helpers.Navidrome
             return response?.Song;
         }
 
+        public async Task<NavidromeStructuredLyrics[]?> GetLyrics(NavidromeCredentials credentials, string songId)
+        {
+            var response = await GetOkOrNotFound("getLyricsBySongId", credentials, [("id", songId)]);
+            return response == null ? null : response.LyricsList?.StructuredLyrics ?? [];
+        }
+
         public async Task<NavidromeSong[]> GetSimilarSongs(NavidromeCredentials credentials, string id, int count)
         {
             var response = await GetOkOrNotFound("getSimilarSongs2", credentials, [("id", id), ("count", count.ToString())]);

@@ -11,6 +11,7 @@ import { GetArtistDto } from '@/interfaces/api/library/GetArtistDto'
 import { GetArtistsDto } from '@/interfaces/api/library/GetArtistsDto'
 import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
 import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
+import { GetLyricsDto } from '@/interfaces/api/lyrics/GetLyricsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
@@ -96,6 +97,15 @@ export const playlistsQuery = () => queryOptions({
 export const playlistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.Playlist, playlistId],
   queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
+})
+
+// ── Lyrics ──
+
+/** A song's lyrics don't change, so they're fetched once per song */
+export const lyricsQuery = (songId: string) => queryOptions({
+  queryKey: [QueryKeys.Lyrics, songId],
+  queryFn: () => getData<GetLyricsDto>('/api/Lyrics/GetLyrics', { songId }),
+  staleTime: Infinity,
 })
 
 // ── Radio ──

@@ -204,5 +204,75 @@ namespace Rabbithole.Tests.MockNavidrome
             // Assert
             Assert.That(stream, Is.Null);
         }
+
+        [Test]
+        public async Task GetSong_ShouldFindTheSong()
+        {
+            // Act
+            var song = await _client.GetSong(_credentials, "al-1-tr-1");
+
+            // Assert
+            Assert.That(song, Is.Not.Null);
+            Assert.That(song!.Title, Is.EqualTo("Harbour Lights"));
+        }
+
+        [Test]
+        public async Task GetSong_WhenUnknown_ShouldReturnNull()
+        {
+            // Act
+            var song = await _client.GetSong(_credentials, "missing");
+
+            // Assert
+            Assert.That(song, Is.Null);
+        }
+
+        [Test]
+        public async Task GetLyrics_ForASyncedAlbum_ShouldReturnTimedLinesWithinTheSong()
+        {
+            // Arrange
+            var song = (await _client.GetSong(_credentials, "al-1-tr-1"))!;
+
+            // Act
+            var lyrics = await _client.GetLyrics(_credentials, "al-1-tr-1");
+
+            // Assert
+            var single = lyrics!.Single();
+            Assert.That(single.Synced, Is.True);
+            Assert.That(single.Line.Select(x => x.Value), Has.Some.Contains("Harbour Lights"));
+            Assert.That(single.Line.Select(x => x.Start!.Value), Is.Ordered.Ascending);
+            Assert.That(single.Line.Last().Start, Is.LessThan(song.Duration * 1000L));
+        }
+
+        [Test]
+        public async Task GetLyrics_ForAPlainAlbum_ShouldReturnLinesWithoutTimes()
+        {
+            // Act
+            var lyrics = await _client.GetLyrics(_credentials, "al-4-tr-1");
+
+            // Assert
+            var single = lyrics!.Single();
+            Assert.That(single.Synced, Is.False);
+            Assert.That(single.Line.Select(x => x.Start), Is.All.Null);
+        }
+
+        [Test]
+        public async Task GetLyrics_ForASongWithoutLyrics_ShouldReturnEmpty()
+        {
+            // Act
+            var lyrics = await _client.GetLyrics(_credentials, "al-7-tr-1");
+
+            // Assert
+            Assert.That(lyrics, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetLyrics_WhenUnknown_ShouldReturnNull()
+        {
+            // Act
+            var lyrics = await _client.GetLyrics(_credentials, "missing");
+
+            // Assert
+            Assert.That(lyrics, Is.Null);
+        }
     }
 }

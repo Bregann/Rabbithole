@@ -30,6 +30,13 @@ namespace Rabbithole.Domain.Helpers.Startup
                 Value = Environment.GetEnvironmentVariable("NAVIDROME_URL") ?? ""
             });
 
+            // LRCLIB for lyrics Navidrome doesn't have. Set LRCLIB_URL to "" to only use Navidrome's
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.LrclibUrl.ToString(),
+                Value = Environment.GetEnvironmentVariable("LRCLIB_URL") ?? "https://lrclib.net"
+            });
+
             // Set AUDIOMUSE_URL (and AUDIOMUSE_API_TOKEN if its authentication is on) to use a real AudioMuse for radio
             await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
             {

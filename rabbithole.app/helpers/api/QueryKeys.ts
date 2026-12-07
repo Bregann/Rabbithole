@@ -24,6 +24,9 @@ export enum QueryKeys {
   // ── Player ──
   PlayQueue = 'playQueue',
 
+  // ── Lyrics ──
+  Lyrics = 'lyrics',
+
   // ── Radio ──
   Radio = 'radio',
 

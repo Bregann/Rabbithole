@@ -102,6 +102,32 @@ namespace Rabbithole.Domain.MockNavidrome
             }
         }
 
+        public Task<NavidromeStructuredLyrics[]?> GetLyrics(NavidromeCredentials credentials, string songId)
+        {
+            var song = _data.Songs.FirstOrDefault(x => x.Id == songId);
+
+            if (song == null)
+            {
+                return Task.FromResult<NavidromeStructuredLyrics[]?>(null);
+            }
+
+            var synced = MockLyrics.NavidromeSyncedAlbumIds.Contains(song.AlbumId);
+
+            if (!synced && !MockLyrics.NavidromePlainAlbumIds.Contains(song.AlbumId))
+            {
+                return Task.FromResult<NavidromeStructuredLyrics[]?>([]);
+            }
+
+            var lyrics = new NavidromeStructuredLyrics
+            {
+                Lang = "eng",
+                Synced = synced,
+                Line = [.. MockLyrics.Lines(song).Select(x => new NavidromeLyricsLine { Start = synced ? x.StartMs : null, Value = x.Text })]
+            };
+
+            return Task.FromResult<NavidromeStructuredLyrics[]?>([lyrics]);
+        }
+
         /// <summary>Like Navidrome's (similar artists from Last.fm): songs by every other artist, in a fixed shuffle per id</summary>
         public Task<NavidromeSong[]> GetSimilarSongs(NavidromeCredentials credentials, string id, int count)
         {

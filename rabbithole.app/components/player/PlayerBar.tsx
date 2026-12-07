@@ -12,7 +12,7 @@ import { qualityLabels } from '@/helpers/ui/playerHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePlayerStyles } from '@/styles/playerStyles'
-import { useRouter } from 'expo-router'
+import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 
@@ -33,6 +33,9 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
   // Follows the slider while dragging; the saved volume only changes on release
   const [liveVolume, setLiveVolume] = useState<number | null>(null)
   const song = player.currentSong
+  const pathname = usePathname()
+  const { view } = useGlobalSearchParams()
+  const lyricsOpen = pathname === '/now-playing' && view === 'lyrics'
 
   return (
     <View style={styles.bar} accessibilityLabel="Player">
@@ -64,6 +67,15 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
           <Text style={styles.qualityLabel}>{qualityLabels[quality]}</Text>
         </View>
         <CastControl />
+        <IconButton
+          icon="lyrics"
+          label={lyricsOpen ? 'Hide lyrics' : 'Show lyrics'}
+          disabled={song === null}
+          onPress={() => (pathname === '/now-playing'
+            ? router.setParams({ view: lyricsOpen ? undefined : 'lyrics' })
+            : router.push({ pathname: '/now-playing', params: { view: 'lyrics' } }))}
+          colour={lyricsOpen ? theme.colours.accent : theme.colours.muted}
+        />
         <IconButton
           icon="queue"
           label={queueOpen ? 'Hide queue' : 'Show queue'}
