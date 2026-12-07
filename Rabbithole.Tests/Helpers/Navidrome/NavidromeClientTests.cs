@@ -158,6 +158,82 @@ namespace Rabbithole.Tests.Helpers.Navidrome
         }
 
         [Test]
+        public async Task GetSong_ShouldParseTheSong()
+        {
+            // Arrange
+            var client = CreateClient("""
+                {"subsonic-response":{"status":"ok","version":"1.16.1","song":{"id":"s-1","title":"Harbour Lights","artist":"The Lowlands","albumId":"al-1","duration":201}}}
+                """);
+
+            // Act
+            var song = await client.GetSong(_credentials, "s-1");
+
+            // Assert
+            Assert.That(song?.Title, Is.EqualTo("Harbour Lights"));
+            Assert.That(song?.Duration, Is.EqualTo(201));
+            Assert.That(_requests.Single().RequestUri!.AbsolutePath, Is.EqualTo("/rest/getSong"));
+            Assert.That(HttpUtility.ParseQueryString(_requests.Single().RequestUri!.Query)["id"], Is.EqualTo("s-1"));
+        }
+
+        [Test]
+        public async Task GetSong_WhenNotFound_ShouldReturnNull()
+        {
+            // Arrange
+            var client = CreateClient(NotFound);
+
+            // Act
+            var song = await client.GetSong(_credentials, "missing");
+
+            // Assert
+            Assert.That(song, Is.Null);
+        }
+
+        [Test]
+        public async Task GetSimilarSongs_ShouldAskForTheCountAndParseTheSongs()
+        {
+            // Arrange
+            var client = CreateClient("""
+                {"subsonic-response":{"status":"ok","version":"1.16.1","similarSongs2":{"song":[{"id":"s-7","title":"Tidewater","artist":"Marlow Pike"},{"id":"s-9","title":"Sea Glass","artist":"Ada Wren"}]}}}
+                """);
+
+            // Act
+            var songs = await client.GetSimilarSongs(_credentials, "s-1", 25);
+
+            // Assert
+            Assert.That(songs.Select(x => x.Id), Is.EqualTo(new[] { "s-7", "s-9" }));
+            var request = _requests.Single().RequestUri!;
+            Assert.That(request.AbsolutePath, Is.EqualTo("/rest/getSimilarSongs2"));
+            Assert.That(HttpUtility.ParseQueryString(request.Query)["id"], Is.EqualTo("s-1"));
+            Assert.That(HttpUtility.ParseQueryString(request.Query)["count"], Is.EqualTo("25"));
+        }
+
+        [Test]
+        public async Task GetSimilarSongs_WhenNavidromeKnowsNone_ShouldReturnEmpty()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","similarSongs2":{}}}""");
+
+            // Act
+            var songs = await client.GetSimilarSongs(_credentials, "s-1", 25);
+
+            // Assert
+            Assert.That(songs, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetSimilarSongs_WhenIdNotFound_ShouldReturnEmpty()
+        {
+            // Arrange
+            var client = CreateClient(NotFound);
+
+            // Act
+            var songs = await client.GetSimilarSongs(_credentials, "missing", 25);
+
+            // Assert
+            Assert.That(songs, Is.Empty);
+        }
+
+        [Test]
         public async Task GetArtists_ShouldFlattenTheIndexes()
         {
             // Arrange

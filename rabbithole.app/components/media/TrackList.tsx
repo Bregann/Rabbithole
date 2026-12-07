@@ -12,10 +12,14 @@ interface TrackListProps {
   showAlbum?: boolean
   onPlay: (_index: number) => void
   onToggleFavourite: (_song: SongItem) => void
+  /** Omit on the artist's own page */
+  onOpenArtist?: (_song: SongItem) => void
+  /** Omit on the album's own page */
+  onOpenAlbum?: (_song: SongItem) => void
   onMore: (_song: SongItem, _index: number, _anchor: MenuAnchor | null) => void
 }
 
-export default function TrackList({ songs, currentSongId, numbering = 'position', showCover, showAlbum, onPlay, onToggleFavourite, onMore }: TrackListProps) {
+export default function TrackList({ songs, currentSongId, numbering = 'position', showCover, showAlbum, onPlay, onToggleFavourite, onOpenArtist, onOpenAlbum, onMore }: TrackListProps) {
   return (
     <View>
       {songs.map((song, index) => (
@@ -28,6 +32,8 @@ export default function TrackList({ songs, currentSongId, numbering = 'position'
           isCurrent={song.id === currentSongId}
           onPress={() => onPlay(index)}
           onToggleFavourite={() => onToggleFavourite(song)}
+          onOpenArtist={onOpenArtist && (() => onOpenArtist(song))}
+          onOpenAlbum={onOpenAlbum && (() => onOpenAlbum(song))}
           onMore={(anchor) => onMore(song, index, anchor)}
         />
       ))}

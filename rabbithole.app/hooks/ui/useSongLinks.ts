@@ -1,0 +1,20 @@
+import { SongItem } from '@/interfaces/api/shared/SongItem'
+import { useRouter } from 'expo-router'
+
+/** Opens a song's artist or album page, for the clickable names in track rows */
+export function useSongLinks() {
+  const router = useRouter()
+
+  return {
+    openArtist: (song: SongItem) => {
+      if (song.artistId !== null) {
+        router.push({ pathname: '/artist/[id]', params: { id: song.artistId } })
+      }
+    },
+    openAlbum: (song: SongItem) => {
+      if (song.albumId !== null) {
+        router.push({ pathname: '/album/[id]', params: { id: song.albumId } })
+      }
+    },
+  }
+}

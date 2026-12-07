@@ -1,10 +1,13 @@
 using Moq;
 using Moq.Protected;
+using Rabbithole.Domain.DTOs.AudioMuse;
 using Rabbithole.Domain.DTOs.Lrclib;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
@@ -90,6 +93,20 @@ namespace Rabbithole.Tests.Infrastructure
             var mock = new Mock<ILrclibClient>();
             mock.Setup(x => x.GetLyrics(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((LrclibTrack?)null);
             return mock;
+        }
+
+        /// <summary>An AudioMuse client that isn't set up: every song comes back null until a test sets one up</summary>
+        public static Mock<IAudioMuseClient> CreateAudioMuseClient()
+        {
+            var mock = new Mock<IAudioMuseClient>();
+            mock.Setup(x => x.GetSimilarTracks(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((AudioMuseSimilarTrack[]?)null);
+            return mock;
+        }
+
+        /// <summary>A loose ListenBrainz client: anything not set up returns empty arrays, null objects or false</summary>
+        public static Mock<IListenBrainzClient> CreateListenBrainzClient()
+        {
+            return new Mock<IListenBrainzClient> { DefaultValue = DefaultValue.Empty };
         }
 
         /// <summary>The signed-in user, with plain test credentials</summary>

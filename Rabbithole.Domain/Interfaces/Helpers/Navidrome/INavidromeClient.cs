@@ -24,6 +24,12 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Navidrome
         /// synced and not). Empty when it has none; null when Navidrome doesn't know the song
         /// </summary>
         Task<NavidromeStructuredLyrics[]?> GetLyrics(NavidromeCredentials credentials, string songId);
+
+        /// <summary>
+        /// Songs by similar artists, from Navidrome's metadata agents (Last.fm). Takes a song, album or artist id.
+        /// Empty when Navidrome knows none, or doesn't know the id
+        /// </summary>
+        Task<NavidromeSong[]> GetSimilarSongs(NavidromeCredentials credentials, string id, int count);
         Task<NavidromeSearchResult> GetStarred(NavidromeCredentials credentials);
         Task<NavidromeSearchResult> Search(NavidromeCredentials credentials, string query, int artistCount, int albumCount, int songCount);
 

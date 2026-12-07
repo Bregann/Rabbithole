@@ -7,4 +7,10 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    rules: {
+      // Every if gets braces, even a one-line early return
+      curly: ['error', 'all'],
+    },
+  },
 ]);

@@ -37,6 +37,56 @@ namespace Rabbithole.Tests.MockNavidrome
         }
 
         [Test]
+        public async Task GetSong_ShouldReturnTheSongAndNullForAnUnknownId()
+        {
+            // Act
+            var song = await _client.GetSong(_credentials, "al-1-tr-1");
+            var missing = await _client.GetSong(_credentials, "nope");
+
+            // Assert
+            Assert.That(song?.Title, Is.EqualTo("Harbour Lights"));
+            Assert.That(missing, Is.Null);
+        }
+
+        [Test]
+        public async Task GetSimilarSongs_ShouldOnlyGiveOtherArtistsAndStayTheSameEachTime()
+        {
+            // Act
+            var first = await _client.GetSimilarSongs(_credentials, "al-1-tr-1", 10);
+            var second = await _client.GetSimilarSongs(_credentials, "al-1-tr-1", 10);
+
+            // Assert
+            Assert.That(first, Has.Length.EqualTo(10));
+            Assert.That(first.Select(x => x.Artist), Has.None.EqualTo("The Lowlands"));
+            Assert.That(second.Select(x => x.Id), Is.EqualTo(first.Select(x => x.Id)));
+        }
+
+        [Test]
+        public async Task GetSimilarSongs_ShouldTakeAlbumAndArtistIdsAndNothingElse()
+        {
+            // Act
+            var forAlbum = await _client.GetSimilarSongs(_credentials, "al-2", 5);
+            var forArtist = await _client.GetSimilarSongs(_credentials, "ar-1", 5);
+            var forUnknown = await _client.GetSimilarSongs(_credentials, "nope", 5);
+
+            // Assert
+            Assert.That(forAlbum.Select(x => x.Artist), Has.None.EqualTo("Marlow Pike"));
+            Assert.That(forArtist.Select(x => x.Artist), Has.None.EqualTo("The Lowlands"));
+            Assert.That(forUnknown, Is.Empty);
+        }
+
+        [Test]
+        public async Task Search_ShouldMatchEveryWordAcrossTitleArtistAndAlbum()
+        {
+            // Act
+            var result = await _client.Search(_credentials, "ada wren sea glass", 5, 5, 20);
+
+            // Assert
+            Assert.That(result.Song.Select(x => x.Title), Is.EqualTo(new[] { "Sea Glass" }));
+            Assert.That(result.Artist, Is.Empty);
+        }
+
+        [Test]
         public async Task GetAlbum_ShouldReturnTheAlbumsSongs()
         {
             // Act

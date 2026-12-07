@@ -29,6 +29,8 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'PLAYING FROM SEARCH'
     case 'shuffle':
       return 'SHUFFLING'
+    case 'radio':
+      return 'PLAYING RADIO'
     default:
       return 'NOW PLAYING'
   }

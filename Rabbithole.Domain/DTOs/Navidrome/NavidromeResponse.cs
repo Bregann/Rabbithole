@@ -29,6 +29,7 @@ namespace Rabbithole.Domain.DTOs.Navidrome
         public NavidromeSongList? RandomSongs { get; set; }
         public NavidromeSong? Song { get; set; }
         public NavidromeLyricsList? LyricsList { get; set; }
+        public NavidromeSongList? SimilarSongs2 { get; set; }
         public NavidromeScanStatus? ScanStatus { get; set; }
         public NavidromePlayQueue? PlayQueue { get; set; }
 

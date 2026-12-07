@@ -2,6 +2,7 @@ import SongActionsModal from '@/components/menus/SongActionsModal'
 import AddToPlaylistModal from '@/components/playlists/AddToPlaylistModal'
 import { usePlayer } from '@/context/playerContext'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
+import { useStartRadio } from '@/hooks/player/useStartRadio'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { playlistsQuery } from '@/helpers/api/queryHelper'
@@ -41,6 +42,7 @@ const SongActionsContext = createContext<SongActionsContextType | undefined>(und
 export function SongActionsProvider({ children }: SongActionsProviderProps) {
   const router = useRouter()
   const { addNext, addToEnd, removeAt } = usePlayer()
+  const startRadio = useStartRadio()
   const [target, setTarget] = useState<SongActionsTarget | null>(null)
   const [adding, setAdding] = useState<SongItem[] | null>(null)
 
@@ -96,6 +98,14 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
           onAddToPlaylist={() => {
             setAdding([target.song])
             close()
+          }}
+          onStartRadio={() => {
+            close()
+            startRadio({ kind: 'song', id: target.song.id })
+          }}
+          onGoToRadio={() => {
+            close()
+            router.push({ pathname: '/radio/[kind]/[id]', params: { kind: 'song', id: target.song.id } })
           }}
           onGoToAlbum={() => {
             close()

@@ -9,11 +9,16 @@ interface CollectionActionsModalProps {
   onPlayNext: () => void
   onAddToQueue: () => void
   onAddToPlaylist: () => void
+  onStartRadio: () => void
+  onGoToRadio: () => void
   onGoToArtist: () => void
   onClose: () => void
 }
 
-/** Actions on a whole album, playlist or artist (an artist's are its popular songs, as on its page) */
+/**
+ * Actions on a whole album, playlist or artist (an artist's are its popular songs, as on its page).
+ * Radio is for albums and artists only: a playlist is already a mix
+ */
 export default function CollectionActionsModal(props: CollectionActionsModalProps) {
   const { collection } = props
   const isArtist = collection.kind === 'artist'
@@ -36,6 +41,8 @@ export default function CollectionActionsModal(props: CollectionActionsModalProp
           <MenuItem compact={compact} icon="playNext" label="Play next" onPress={props.onPlayNext} />
           <MenuItem compact={compact} icon="addToQueue" label="Add to queue" onPress={props.onAddToQueue} />
           <MenuItem compact={compact} icon="playlists" label="Add to playlist" onPress={props.onAddToPlaylist} />
+          {collection.kind !== 'playlist' && <MenuItem compact={compact} icon="radio" label="Start radio" onPress={props.onStartRadio} />}
+          {collection.kind !== 'playlist' && <MenuItem compact={compact} icon="queue" label="Go to radio" onPress={props.onGoToRadio} />}
           {hasArtist && <MenuItem compact={compact} icon="person" label="Go to artist" onPress={props.onGoToArtist} />}
         </>
       )}

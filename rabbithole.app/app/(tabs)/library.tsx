@@ -19,6 +19,7 @@ import { albumsQuery, artistsQuery, likedSongsQuery, playlistsQuery } from '@/he
 import { albumRef, artistRef, playlistRef } from '@/helpers/ui/collectionRefHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
@@ -44,6 +45,7 @@ export default function LibraryScreen() {
   const { openSongActions } = useSongActions()
   const { openCollectionActions } = useCollectionActions()
   const toggleFavourite = useToggleFavourite()
+  const { openArtist, openAlbum } = useSongLinks()
   const [creating, setCreating] = useState(false)
 
   const view: LibraryView = isLibraryView(params.view) ? params.view : 'playlists'
@@ -72,8 +74,12 @@ export default function LibraryScreen() {
   const renderContent = () => {
     switch (view) {
       case 'playlists':
-        if (playlists.isLoading) return <StateView kind="loading" />
-        if (playlists.isError) return <StateView kind="error" message={playlists.error.message} onRetry={playlists.refetch} />
+        if (playlists.isLoading) {
+          return <StateView kind="loading" />
+        }
+        if (playlists.isError) {
+          return <StateView kind="error" message={playlists.error.message} onRetry={playlists.refetch} />
+        }
         return (
           <>
             <LibraryToolbar countLabel={pluralise(playlists.data?.playlists.length ?? 0, 'PLAYLIST')} />
@@ -95,8 +101,12 @@ export default function LibraryScreen() {
         )
 
       case 'albums':
-        if (albums.isLoading) return <StateView kind="loading" />
-        if (albums.isError) return <StateView kind="error" message={albums.error.message} onRetry={albums.refetch} />
+        if (albums.isLoading) {
+          return <StateView kind="loading" />
+        }
+        if (albums.isError) {
+          return <StateView kind="error" message={albums.error.message} onRetry={albums.refetch} />
+        }
         return (
           <>
             <LibraryToolbar
@@ -143,8 +153,12 @@ export default function LibraryScreen() {
         )
 
       case 'artists':
-        if (artists.isLoading) return <StateView kind="loading" />
-        if (artists.isError) return <StateView kind="error" message={artists.error.message} onRetry={artists.refetch} />
+        if (artists.isLoading) {
+          return <StateView kind="loading" />
+        }
+        if (artists.isError) {
+          return <StateView kind="error" message={artists.error.message} onRetry={artists.refetch} />
+        }
         return (
           <>
             <LibraryToolbar countLabel={pluralise(artists.data?.artists.length ?? 0, 'ARTIST')} />
@@ -185,8 +199,12 @@ export default function LibraryScreen() {
         )
 
       case 'songs': {
-        if (liked.isLoading) return <StateView kind="loading" />
-        if (liked.isError) return <StateView kind="error" message={liked.error.message} onRetry={liked.refetch} />
+        if (liked.isLoading) {
+          return <StateView kind="loading" />
+        }
+        if (liked.isError) {
+          return <StateView kind="error" message={liked.error.message} onRetry={liked.refetch} />
+        }
         const songs = liked.data?.songs ?? []
         return (
           <>
@@ -206,6 +224,8 @@ export default function LibraryScreen() {
                     showAlbum
                     onPlay={(index) => play(songs, index, likedSource)}
                     onToggleFavourite={toggleFavourite}
+                    onOpenArtist={openArtist}
+                    onOpenAlbum={openAlbum}
                     onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
                   />
                 </>

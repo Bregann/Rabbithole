@@ -46,10 +46,12 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, Http, Lrclib, Navidrome, ProjectMonitor, Settings, Startup
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Http, ListenBrainz, Lrclib, Navidrome, ProjectMonitor, Settings, Startup
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
+│   ├── MockListenBrainz/            # DEBUG-only stand-in ListenBrainz, used alongside the mock Navidrome
+│   ├── MockAudioMuse/               # DEBUG-only stand-in AudioMuse, used alongside the mock Navidrome
 │   ├── MockLrclib/                  # DEBUG-only stand-in LRCLIB, used alongside the mock Navidrome
 │   ├── Results/Result.cs            # Result / Result<T> (copied from ShutterStream)
 │   └── Services/<Feature>/
@@ -58,6 +60,8 @@ Rabbithole.sln
 │   ├── Services/<Feature>/          # <Service>IntegrationTests.cs
 │   ├── Helpers/<Area>/              # Helper and client tests (e.g. NavidromeClientTests with a mocked HttpMessageHandler)
 │   ├── MockNavidrome/               # MockNavidromeClientTests
+│   ├── MockListenBrainz/            # MockListenBrainzClientTests
+│   ├── MockAudioMuse/               # MockAudioMuseClientTests
 │   ├── MockLrclib/                  # MockLrclibClientTests
 │   └── Extensions/                  # Plain unit tests
 ├── rabbithole.app/                  # Expo app: web + Android
@@ -76,8 +80,10 @@ Rabbithole.sln
 
 Features (use these names for folders across Domain, Tests and the app; never name a feature `System`, it shadows the .NET namespace):
 - **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
+- **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
+  `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome).
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
-- **Later:** `Discover`, `Requests` (Lidarr), `Feedback` (blocklist), `Podcasts`.
+- **Later:** `Requests` (Lidarr), `Feedback` (blocklist), `Podcasts`.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
 
@@ -133,9 +139,11 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   username and password, serves a small fixed library (artists, albums, songs and playlists, with generated cover art and short
   generated audio clips so streaming and seeking work), and keeps playlist edits, stars and the play queue in memory. It logs a
   `[Navidrome] Using the mock library` warning at startup. It never exists outside DEBUG, so production still fails fast
-  without a URL. With the mock library, `ILrclibClient` is `MockLrclibClient` (`Domain/MockLrclib`) too. The made-up lyrics
-  (`MockNavidrome/MockLyrics`) cover every case: synced and plain lyrics in Navidrome, synced lyrics only LRCLIB has,
-  instrumentals, and songs with none.
+  without a URL. With the mock library, `IListenBrainzClient` is `MockListenBrainzClient` (`Domain/MockListenBrainz`) too: any username
+  exists, and its playlists mix songs from the mock library with songs it doesn't have. `IAudioMuseClient` is likewise
+  `MockAudioMuseClient` (`Domain/MockAudioMuse`); its newest album counts as not analysed yet, so radio's Navidrome fallback can be tried.
+  `ILrclibClient` is `MockLrclibClient` (`Domain/MockLrclib`) as well. The made-up lyrics (`MockNavidrome/MockLyrics`) cover every
+  case: synced and plain lyrics in Navidrome, synced lyrics only LRCLIB has, instrumentals, and songs with none.
 
 ### Controllers (`Rabbithole.Core/Controllers`)
 - Thin. One service call per action. **No business logic, no try/catch, no DbContext.**
@@ -200,9 +208,9 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 | `INavidromeClient` | Navidrome Subsonic API: ping, browse, search, playlists, stream, cover art, scrobble, star, play queue, lyrics | v1 |
 | `ILrclibClient` | LRCLIB public API, no key: lyrics for songs Navidrome has none for. Off unless the `LrclibUrl` setting is there | lyrics |
 | `IDeezerClient` | Artist search, related artists, top tracks, previews (no key) | later |
-| `IListenBrainzClient` | Stats, Weekly Exploration | later |
+| `IListenBrainzClient` | Public API, no key: user check, made-for-you playlists (JSPF), top artist stats | discovery |
 | `ILidarrClient` | Artist/album lookup + add | later |
-| `IAudioMuseClient` | Sonic similarity | later |
+| `IAudioMuseClient` | Sonic similarity (`/api/similar_tracks`). Optional: off until the `AudioMuseUrl` setting exists | radio |
 
 - Clients only translate HTTP ↔ `DTOs/<Upstream>` types. No business rules in clients.
 - Typed `HttpClient` with an explicit timeout.

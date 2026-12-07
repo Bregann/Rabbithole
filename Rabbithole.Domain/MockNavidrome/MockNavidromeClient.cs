@@ -128,6 +128,29 @@ namespace Rabbithole.Domain.MockNavidrome
             return Task.FromResult<NavidromeStructuredLyrics[]?>([lyrics]);
         }
 
+        /// <summary>Like Navidrome's (similar artists from Last.fm): songs by every other artist, in a fixed shuffle per id</summary>
+        public Task<NavidromeSong[]> GetSimilarSongs(NavidromeCredentials credentials, string id, int count)
+        {
+            lock (_lock)
+            {
+                var artistId = _data.Songs.FirstOrDefault(x => x.Id == id)?.ArtistId
+                    ?? _data.Albums.FirstOrDefault(x => x.Id == id)?.ArtistId
+                    ?? _data.Artists.FirstOrDefault(x => x.Id == id)?.Id;
+
+                if (artistId == null)
+                {
+                    return Task.FromResult<NavidromeSong[]>([]);
+                }
+
+                return Task.FromResult(_data.Songs
+                    .Where(x => x.ArtistId != artistId)
+                    .OrderBy(x => StableHash.Of(id + x.Id))
+                    .Take(count)
+                    .Select(Copy)
+                    .ToArray());
+            }
+        }
+
         public Task<NavidromeSearchResult> GetStarred(NavidromeCredentials credentials)
         {
             lock (_lock)
@@ -143,15 +166,21 @@ namespace Rabbithole.Domain.MockNavidrome
 
         public Task<NavidromeSearchResult> Search(NavidromeCredentials credentials, string query, int artistCount, int albumCount, int songCount)
         {
-            bool Matches(string? value) => value != null && value.Contains(query, StringComparison.OrdinalIgnoreCase);
+            // Like Navidrome: every word has to appear somewhere in the item's title, artist or album
+            var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            bool Matches(params string?[] fields)
+            {
+                var text = string.Join(' ', fields.OfType<string>());
+                return words.All(word => text.Contains(word, StringComparison.OrdinalIgnoreCase));
+            }
 
             lock (_lock)
             {
                 return Task.FromResult(new NavidromeSearchResult
                 {
                     Artist = [.. _data.Artists.Where(x => Matches(x.Name)).Take(artistCount).Select(CopyArtist)],
-                    Album = [.. _data.Albums.Where(x => Matches(x.Name) || Matches(x.Artist)).Take(albumCount).Select(CopyAlbum)],
-                    Song = [.. _data.Songs.Where(x => Matches(x.Title) || Matches(x.Artist) || Matches(x.Album)).Take(songCount).Select(Copy)]
+                    Album = [.. _data.Albums.Where(x => Matches(x.Name, x.Artist)).Take(albumCount).Select(CopyAlbum)],
+                    Song = [.. _data.Songs.Where(x => Matches(x.Title, x.Artist, x.Album)).Take(songCount).Select(Copy)]
                 });
             }
         }
