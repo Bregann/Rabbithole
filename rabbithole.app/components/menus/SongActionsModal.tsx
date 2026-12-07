@@ -12,6 +12,7 @@ interface SongActionsModalProps {
   onAddToQueue: () => void
   onAddToPlaylist: () => void
   onStartRadio: () => void
+  onGoToRadio: () => void
   onGoToAlbum: () => void
   onGoToArtist: () => void
   onRemoveFromPlaylist: () => void
@@ -36,6 +37,7 @@ export default function SongActionsModal(props: SongActionsModalProps) {
           <MenuItem compact={compact} icon="addToQueue" label="Add to queue" onPress={props.onAddToQueue} />
           <MenuItem compact={compact} icon="playlists" label="Add to playlist" onPress={props.onAddToPlaylist} />
           <MenuItem compact={compact} icon="radio" label="Start radio" onPress={props.onStartRadio} />
+          <MenuItem compact={compact} icon="queue" label="Go to radio" onPress={props.onGoToRadio} />
           {song.albumId !== null && <MenuItem compact={compact} icon="disc" label="Go to album" onPress={props.onGoToAlbum} />}
           {song.artistId !== null && <MenuItem compact={compact} icon="person" label="Go to artist" onPress={props.onGoToArtist} />}
           {props.canRemoveFromQueue && (

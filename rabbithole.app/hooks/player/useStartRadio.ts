@@ -1,6 +1,7 @@
 import { usePlayer } from '@/context/playerContext'
 import { fetchQueryData, radioQuery } from '@/helpers/api/queryHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { radioSource } from '@/helpers/ui/radioHelper'
 import { RadioSeed } from '@/interfaces/radio/RadioSeed'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -15,7 +16,7 @@ export function useStartRadio() {
 
     try {
       const radio = await fetchQueryData(queryClient, radioQuery(seed))
-      play(radio.songs, 0, { kind: 'radio', id: `${seed.kind}:${seed.id}`, name: radio.name })
+      play(radio.songs, 0, radioSource(seed, radio.name))
     } catch (error) {
       notificationHelper.error(error instanceof Error ? error.message : 'Something went wrong')
     }

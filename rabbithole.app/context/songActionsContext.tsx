@@ -103,6 +103,10 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
             close()
             startRadio({ kind: 'song', id: target.song.id })
           }}
+          onGoToRadio={() => {
+            close()
+            router.push({ pathname: '/radio/[kind]/[id]', params: { kind: 'song', id: target.song.id } })
+          }}
           onGoToAlbum={() => {
             close()
             if (target.song.albumId !== null) {

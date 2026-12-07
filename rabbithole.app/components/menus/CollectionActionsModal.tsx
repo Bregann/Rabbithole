@@ -10,6 +10,7 @@ interface CollectionActionsModalProps {
   onAddToQueue: () => void
   onAddToPlaylist: () => void
   onStartRadio: () => void
+  onGoToRadio: () => void
   onGoToArtist: () => void
   onClose: () => void
 }
@@ -41,6 +42,7 @@ export default function CollectionActionsModal(props: CollectionActionsModalProp
           <MenuItem compact={compact} icon="addToQueue" label="Add to queue" onPress={props.onAddToQueue} />
           <MenuItem compact={compact} icon="playlists" label="Add to playlist" onPress={props.onAddToPlaylist} />
           {collection.kind !== 'playlist' && <MenuItem compact={compact} icon="radio" label="Start radio" onPress={props.onStartRadio} />}
+          {collection.kind !== 'playlist' && <MenuItem compact={compact} icon="queue" label="Go to radio" onPress={props.onGoToRadio} />}
           {hasArtist && <MenuItem compact={compact} icon="person" label="Go to artist" onPress={props.onGoToArtist} />}
         </>
       )}

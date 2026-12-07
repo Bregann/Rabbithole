@@ -73,6 +73,12 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
               startRadio({ kind: target.kind, id: target.id })
             }
           }}
+          onGoToRadio={() => {
+            close()
+            if (target.kind !== 'playlist') {
+              router.push({ pathname: '/radio/[kind]/[id]', params: { kind: target.kind, id: target.id } })
+            }
+          }}
           onGoToArtist={() => {
             close()
             if (target.artistId) {
