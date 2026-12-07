@@ -4,7 +4,7 @@ import { useResponsive } from '@/hooks/ui/useResponsive'
 import { TopTabs } from 'expo-router/js-top-tabs'
 
 /**
- * Home, Search and Library keep their own state (scroll position, search text) while you switch between them.
+ * Home, Search, Discover and Library keep their own state (scroll position, search text) while you switch between them.
  * They sit in a pager, so on a phone you can swipe between them as well as using the tab bar. The desktop switches
  * with the rail only. The visible navigation (desktop rail or phone tab bar) is drawn by AppShell, because it also
  * shows on album, artist and playlist pages, so the navigator's own tab bar is hidden.
@@ -34,6 +34,7 @@ function SwipeableTabs() {
     >
       <TopTabs.Screen name="index" options={{ title: 'Home' }} />
       <TopTabs.Screen name="search" options={{ title: 'Search' }} />
+      <TopTabs.Screen name="discover" options={{ title: 'Discover' }} />
       <TopTabs.Screen name="library" options={{ title: 'Library' }} />
     </TopTabs>
   )

@@ -32,5 +32,9 @@ namespace Rabbithole.Domain.Database.Models
 
         [Required]
         public DateTime LastLoginAt { get; set; }
+
+        /// <summary>The user's ListenBrainz account, for the Discover page. Null until they link one in Settings</summary>
+        [MaxLength(64)]
+        public string? ListenBrainzUsername { get; set; }
     }
 }

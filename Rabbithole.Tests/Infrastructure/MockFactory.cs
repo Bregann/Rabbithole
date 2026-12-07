@@ -4,6 +4,7 @@ using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using System.Net;
@@ -80,6 +81,12 @@ namespace Rabbithole.Tests.Infrastructure
         public static Mock<INavidromeClient> CreateNavidromeClient()
         {
             return new Mock<INavidromeClient> { DefaultValue = DefaultValue.Empty };
+        }
+
+        /// <summary>A loose ListenBrainz client: anything not set up returns empty arrays, null objects or false</summary>
+        public static Mock<IListenBrainzClient> CreateListenBrainzClient()
+        {
+            return new Mock<IListenBrainzClient> { DefaultValue = DefaultValue.Empty };
         }
 
         /// <summary>The signed-in user, with plain test credentials</summary>

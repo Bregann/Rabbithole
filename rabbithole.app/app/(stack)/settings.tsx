@@ -6,20 +6,27 @@ import AccentSwatch from '@/components/settings/AccentSwatch'
 import SettingRow from '@/components/settings/SettingRow'
 import SettingsSection from '@/components/settings/SettingsSection'
 import ThemeSwatch from '@/components/settings/ThemeSwatch'
+import TextInputModal from '@/components/modals/TextInputModal'
 import { cacheManager } from '@/cache/cacheManager'
 import { AccentName, ThemeName, accentLabels, themePalettes } from '@/constants/theme'
 import { useAuth } from '@/context/authContext'
 import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsContext'
 import { useTheme } from '@/context/themeContext'
+import { QueryKeys } from '@/helpers/api/QueryKeys'
+import { accountSettingsQuery } from '@/helpers/api/queryHelper'
+import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
+import { UpdateListenBrainzUsernameRequest } from '@/interfaces/api/settings/UpdateListenBrainzUsernameRequest'
 import { makePageStyles } from '@/styles/pageStyles'
 import { makeSettingsStyles } from '@/styles/settingsStyles'
+import { useQuery } from '@tanstack/react-query'
 import Constants from 'expo-constants'
+import { useState } from 'react'
 import { useRouter } from 'expo-router'
 import { ScrollView, Switch, Text, View } from 'react-native'
 
@@ -34,6 +41,16 @@ export default function SettingsScreen() {
   const { user, logout } = useAuth()
   const { theme, themeName, accentName, followSystem, setThemeName, setAccentName, setFollowSystem } = useTheme()
   const { quality, preloadCount, setQuality, setPreloadCount } = useDeviceSettings()
+  const { data: accountSettings } = useQuery(accountSettingsQuery())
+  const [editingListenBrainz, setEditingListenBrainz] = useState(false)
+  const listenBrainzUsername = accountSettings?.listenBrainzUsername ?? null
+
+  const updateListenBrainz = useMutationPost<UpdateListenBrainzUsernameRequest, void>({
+    url: '/api/Settings/UpdateListenBrainzUsername',
+    invalidateQueries: [[QueryKeys.AccountSettings], [QueryKeys.Discover], [QueryKeys.MadeForYouPlaylist]],
+    successMessage: 'ListenBrainz updated',
+    onSuccess: () => setEditingListenBrainz(false),
+  })
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, styles.pageCompact, settingsStyles.content, padding]}>
@@ -49,6 +66,32 @@ export default function SettingsScreen() {
           </View>
           <Button label="Sign out" icon="signOut" onPress={logout} />
         </View>
+      </SettingsSection>
+
+      <SettingsSection title="ListenBrainz">
+        <SettingRow
+          label={listenBrainzUsername === null ? 'Not linked' : `Linked as ${listenBrainzUsername}`}
+          hint="Discover shows the playlists ListenBrainz makes for you and the artists you've been playing most"
+          inline
+        >
+          <View style={settingsStyles.options}>
+            {listenBrainzUsername !== null && (
+              <Button label="Unlink" loading={updateListenBrainz.isPending && !editingListenBrainz} onPress={() => updateListenBrainz.mutate({ username: null })} />
+            )}
+            <Button label={listenBrainzUsername === null ? 'Link' : 'Change'} onPress={() => setEditingListenBrainz(true)} />
+          </View>
+        </SettingRow>
+        {editingListenBrainz && (
+          <TextInputModal
+            title="Link ListenBrainz"
+            label="ListenBrainz username"
+            initialValue={listenBrainzUsername ?? ''}
+            confirmLabel="Link"
+            loading={updateListenBrainz.isPending}
+            onConfirm={(username) => updateListenBrainz.mutate({ username })}
+            onClose={() => setEditingListenBrainz(false)}
+          />
+        )}
       </SettingsSection>
 
       <SettingsSection title="Appearance">
