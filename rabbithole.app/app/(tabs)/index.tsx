@@ -2,6 +2,8 @@ import MediaCollection, { SHELF_TILE_WIDTH } from '@/components/media/MediaColle
 import MediaTile from '@/components/media/MediaTile'
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
+import MadeForYouShelf from '@/components/discover/MadeForYouShelf'
+import TopArtistsShelf from '@/components/discover/TopArtistsShelf'
 import HomeHeader from '@/components/home/HomeHeader'
 import OnRepeatList from '@/components/home/OnRepeatList'
 import { useAuth } from '@/context/authContext'
@@ -9,7 +11,8 @@ import { usePlayer } from '@/context/playerContext'
 import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { getGreeting } from '@/helpers/ui/greetingHelper'
-import { homeQuery } from '@/helpers/api/queryHelper'
+import { discoverQuery, homeQuery } from '@/helpers/api/queryHelper'
+import { HomeSection, homeSectionNumber } from '@/helpers/ui/homeHelper'
 import { albumRef, recentlyPlayedRef } from '@/helpers/ui/collectionRefHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
@@ -31,7 +34,29 @@ export default function HomeScreen() {
   const { openCollectionActions } = useCollectionActions()
   const { shuffle, loadingSource } = useShufflePlay()
   const { data, isLoading, isError, refetch } = useQuery(homeQuery())
+  // Separate from Home's own query: ListenBrainz is slower, and Home shouldn't wait for it or fail with it
+  const { data: discover } = useQuery(discoverQuery())
   const tileWidth = isDesktop ? undefined : SHELF_TILE_WIDTH
+
+  // Discovery only shows once ListenBrainz is linked, and only shelves that have something in them
+  const linked = discover !== undefined && discover.listenBrainzUsername !== null
+  const madeForYou = linked ? discover.madeForYou : []
+  const topArtists = linked ? discover.topArtists : []
+
+  const visible = new Set<HomeSection>(['recentlyAdded'])
+  if (data !== undefined && data.recentlyPlayed.length > 0) {
+    visible.add('recentlyPlayed')
+  }
+  if (madeForYou.length > 0) {
+    visible.add('madeForYou')
+  }
+  if (data !== undefined && data.onRepeat.length > 0) {
+    visible.add('onRepeat')
+  }
+  if (topArtists.length > 0) {
+    visible.add('topArtists')
+  }
+  const sectionNumber = (section: HomeSection) => homeSectionNumber(section, visible)
 
   const openAlbums = (sort: string) => router.navigate({ pathname: '/library', params: { view: 'albums', sort } })
 
@@ -54,7 +79,7 @@ export default function HomeScreen() {
         <>
           {data.recentlyPlayed.length > 0 && (
             <View style={isDesktop ? styles.section : styles.sectionCompact}>
-              <SectionHeader number="01" title="Recently played" linkLabel={isDesktop ? 'View history' : undefined} onLinkPress={() => openAlbums('RecentlyPlayed')} />
+              <SectionHeader number={sectionNumber('recentlyPlayed')} title="Recently played" linkLabel={isDesktop ? 'View history' : undefined} onLinkPress={() => openAlbums('RecentlyPlayed')} />
               <MediaCollection shelfOnPhone singleRow>
                 {data.recentlyPlayed.map((item) => (
                   <MediaTile
@@ -75,7 +100,7 @@ export default function HomeScreen() {
           )}
 
           <View style={isDesktop ? styles.section : styles.sectionCompact}>
-            <SectionHeader number={data.recentlyPlayed.length > 0 ? '02' : '01'} title="Recently added" linkLabel={isDesktop ? 'View all' : undefined} onLinkPress={() => openAlbums('RecentlyAdded')} />
+            <SectionHeader number={sectionNumber('recentlyAdded')} title="Recently added" linkLabel={isDesktop ? 'View all' : undefined} onLinkPress={() => openAlbums('RecentlyAdded')} />
             {data.recentlyAdded.length === 0
               ? <StateView kind="empty" message="Albums show up here once Navidrome has scanned your music." />
               : (
@@ -96,15 +121,29 @@ export default function HomeScreen() {
               )}
           </View>
 
+          {madeForYou.length > 0 && (
+            <View style={isDesktop ? styles.section : styles.sectionCompact}>
+              <SectionHeader number={sectionNumber('madeForYou')} title="Made for you" linkLabel={isDesktop ? 'Discover' : undefined} onLinkPress={() => router.navigate('/discover')} />
+              <MadeForYouShelf playlists={madeForYou} tileWidth={tileWidth} singleRow onOpen={(id) => router.push({ pathname: '/made-for-you/[id]', params: { id } })} />
+            </View>
+          )}
+
           {data.onRepeat.length > 0 && (
             <View style={isDesktop ? styles.section : styles.sectionCompact}>
-              <SectionHeader number={data.recentlyPlayed.length > 0 ? '03' : '02'} title="On repeat" />
+              <SectionHeader number={sectionNumber('onRepeat')} title="On repeat" />
               <OnRepeatList
                 songs={data.onRepeat}
                 currentSongId={currentSong?.id ?? null}
                 onPlay={(index) => play(data.onRepeat, index, { kind: 'queue', id: null, name: 'On repeat' })}
                 onMore={(song, anchor) => openSongActions({ song, anchor })}
               />
+            </View>
+          )}
+
+          {topArtists.length > 0 && (
+            <View style={isDesktop ? styles.section : styles.sectionCompact}>
+              <SectionHeader number={sectionNumber('topArtists')} title="Your top artists this month" linkLabel={isDesktop ? 'Discover' : undefined} onLinkPress={() => router.navigate('/discover')} />
+              <TopArtistsShelf artists={topArtists} tileWidth={tileWidth} singleRow onOpenArtist={(id) => router.push({ pathname: '/artist/[id]', params: { id } })} />
             </View>
           )}
         </>

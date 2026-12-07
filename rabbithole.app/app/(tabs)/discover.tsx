@@ -1,13 +1,12 @@
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
 import LinkListenBrainzCard from '@/components/discover/LinkListenBrainzCard'
-import MadeForYouTile from '@/components/discover/MadeForYouTile'
-import TopArtistTile from '@/components/discover/TopArtistTile'
-import MediaCollection, { SHELF_TILE_WIDTH } from '@/components/media/MediaCollection'
+import MadeForYouShelf from '@/components/discover/MadeForYouShelf'
+import TopArtistsShelf from '@/components/discover/TopArtistsShelf'
+import { SHELF_TILE_WIDTH } from '@/components/media/MediaCollection'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { discoverQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
-import { listensLabel, madeForYouCoverLabel, madeForYouCoverVariant, madeForYouSubtitle } from '@/helpers/ui/discoverHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -57,19 +56,7 @@ export default function DiscoverScreen() {
             {data.madeForYou.length === 0
               ? <StateView kind="empty" message="ListenBrainz makes these once it has a few weeks of your listening. They arrive on Mondays." />
               : (
-                <MediaCollection shelfOnPhone>
-                  {data.madeForYou.map((playlist) => (
-                    <MadeForYouTile
-                      key={playlist.id}
-                      title={playlist.name}
-                      subtitle={madeForYouSubtitle(playlist.kind, playlist.createdAt)}
-                      coverLabel={madeForYouCoverLabel(playlist.kind)}
-                      coverVariant={madeForYouCoverVariant(playlist.kind)}
-                      width={tileWidth}
-                      onPress={() => router.push({ pathname: '/made-for-you/[id]', params: { id: playlist.id } })}
-                    />
-                  ))}
-                </MediaCollection>
+                <MadeForYouShelf playlists={data.madeForYou} tileWidth={tileWidth} onOpen={(id) => router.push({ pathname: '/made-for-you/[id]', params: { id } })} />
               )}
           </View>
 
@@ -78,19 +65,7 @@ export default function DiscoverScreen() {
             {data.topArtists.length === 0
               ? <StateView kind="empty" message="ListenBrainz hasn't worked out your top artists yet. It updates them every day." />
               : (
-                <MediaCollection shelfOnPhone>
-                  {data.topArtists.map((artist) => (
-                    <TopArtistTile
-                      key={artist.name}
-                      name={artist.libraryArtist?.name ?? artist.name}
-                      meta={listensLabel(artist.listenCount)}
-                      coverArtId={artist.libraryArtist?.coverArtId ?? null}
-                      inLibrary={artist.libraryArtist !== null}
-                      width={tileWidth}
-                      onPress={() => artist.libraryArtist && router.push({ pathname: '/artist/[id]', params: { id: artist.libraryArtist.id } })}
-                    />
-                  ))}
-                </MediaCollection>
+                <TopArtistsShelf artists={data.topArtists} tileWidth={tileWidth} onOpenArtist={(id) => router.push({ pathname: '/artist/[id]', params: { id } })} />
               )}
           </View>
         </>
