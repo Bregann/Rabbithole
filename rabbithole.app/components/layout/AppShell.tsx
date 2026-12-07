@@ -49,6 +49,9 @@ export default function AppShell({ children }: AppShellProps) {
       case 'search':
         router.navigate('/search')
         break
+      case 'discover':
+        router.navigate('/discover')
+        break
       case 'library':
         router.navigate({ pathname: '/library', params: { view: 'albums' } })
         break

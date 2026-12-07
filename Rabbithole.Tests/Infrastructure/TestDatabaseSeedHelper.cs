@@ -6,13 +6,14 @@ namespace Rabbithole.Tests.Infrastructure
 {
     public class TestDatabaseSeedHelper
     {
-        public static async Task<User> SeedTestUser(AppDbContext context, string username = "testuser", bool isAdmin = false)
+        public static async Task<User> SeedTestUser(AppDbContext context, string username = "testuser", bool isAdmin = false, string? listenBrainzUsername = null)
         {
             var user = new User
             {
                 Username = username,
                 EncryptedPassword = "encrypted-test-password",
                 IsAdmin = isAdmin,
+                ListenBrainzUsername = listenBrainzUsername,
                 CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                 LastLoginAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             };

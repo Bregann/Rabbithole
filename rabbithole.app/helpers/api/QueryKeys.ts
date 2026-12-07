@@ -23,4 +23,11 @@ export enum QueryKeys {
 
   // ── Player ──
   PlayQueue = 'playQueue',
+
+  // ── Discover ──
+  Discover = 'discover',
+  MadeForYouPlaylist = 'madeForYouPlaylist',
+
+  // ── Settings ──
+  AccountSettings = 'accountSettings',
 }
