@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Rabbithole.Core;
 using Rabbithole.Core.Controllers;
+using Rabbithole.Core.Extensions;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
@@ -96,61 +97,31 @@ builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
+// External clients: each is a typed HttpClient, mapped to its interface below
 // Navidrome. Streams can run for minutes, but the timeout only covers getting the response headers
 builder.Services.AddHttpClient<NavidromeClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
-#if DEBUG
-// With no NavidromeUrl setting the app runs against a made-up library. Settings load after the container
-// is built, so the choice is made each time a client is resolved
-builder.Services.AddSingleton<MockNavidromeClient>();
-builder.Services.AddScoped<INavidromeClient>(sp =>
-    string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
-        ? sp.GetRequiredService<MockNavidromeClient>()
-        : sp.GetRequiredService<NavidromeClient>());
-#else
-builder.Services.AddScoped<INavidromeClient>(sp => sp.GetRequiredService<NavidromeClient>());
-#endif
-
 // AudioMuse, for radio that goes by how songs sound. Optional: without the AudioMuseUrl setting radio uses Navidrome's similar songs
 builder.Services.AddHttpClient<AudioMuseClient>(c => c.Timeout = TimeSpan.FromSeconds(15));
-#if DEBUG
-// The mock library comes with a mock AudioMuse that knows its songs
-builder.Services.AddSingleton<MockAudioMuseClient>();
-builder.Services.AddScoped<IAudioMuseClient>(sp =>
-    string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
-        ? sp.GetRequiredService<MockAudioMuseClient>()
-        : sp.GetRequiredService<AudioMuseClient>());
-#else
-builder.Services.AddScoped<IAudioMuseClient>(sp => sp.GetRequiredService<AudioMuseClient>());
-#endif
-
 // ListenBrainz, for Discover. Its public API needs no key
 builder.Services.AddHttpClient<ListenBrainzClient>(c =>
 {
     c.Timeout = TimeSpan.FromSeconds(15);
     c.DefaultRequestHeaders.UserAgent.ParseAdd("Rabbithole");
 });
-#if DEBUG
-// The mock library's made-up songs would never match a real ListenBrainz account, so the mock library gets a mock ListenBrainz
-builder.Services.AddSingleton<MockListenBrainzClient>();
-builder.Services.AddScoped<IListenBrainzClient>(sp =>
-    string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
-        ? sp.GetRequiredService<MockListenBrainzClient>()
-        : sp.GetRequiredService<ListenBrainzClient>());
-#else
-builder.Services.AddScoped<IListenBrainzClient>(sp => sp.GetRequiredService<ListenBrainzClient>());
-#endif
-
 // LRCLIB, for lyrics Navidrome doesn't have. Optional: without the LrclibUrl setting only Navidrome's lyrics are used
 builder.Services.AddHttpClient<LrclibClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+
 #if DEBUG
-// The mock library comes with a mock LRCLIB that knows some of its songs
-builder.Services.AddSingleton<MockLrclibClient>();
-builder.Services.AddScoped<ILrclibClient>(sp =>
-    string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
-        ? sp.GetRequiredService<MockLrclibClient>()
-        : sp.GetRequiredService<LrclibClient>());
+// With no NavidromeUrl setting the app runs against a made-up library, and the other services get mocks that know its songs
+builder.Services.AddExternalClientOrMock<INavidromeClient, NavidromeClient, MockNavidromeClient>();
+builder.Services.AddExternalClientOrMock<IAudioMuseClient, AudioMuseClient, MockAudioMuseClient>();
+builder.Services.AddExternalClientOrMock<IListenBrainzClient, ListenBrainzClient, MockListenBrainzClient>();
+builder.Services.AddExternalClientOrMock<ILrclibClient, LrclibClient, MockLrclibClient>();
 #else
-builder.Services.AddScoped<ILrclibClient>(sp => sp.GetRequiredService<LrclibClient>());
+builder.Services.AddExternalClient<INavidromeClient, NavidromeClient>();
+builder.Services.AddExternalClient<IAudioMuseClient, AudioMuseClient>();
+builder.Services.AddExternalClient<IListenBrainzClient, ListenBrainzClient>();
+builder.Services.AddExternalClient<ILrclibClient, LrclibClient>();
 #endif
 
 // Auth

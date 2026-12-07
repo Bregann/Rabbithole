@@ -24,9 +24,12 @@ import { makePlayerStyles } from '@/styles/playerStyles'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { LayoutChangeEvent, Pressable, Text, View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+// Room for the player column (520) and a lyrics column beside it; narrower than this, lyrics take the artwork's place
+const LYRICS_BESIDE_MIN_WIDTH = 1000
 
 export default function NowPlayingScreen() {
   const styles = useThemedStyles(makePlayerStyles)
@@ -40,6 +43,10 @@ export default function NowPlayingScreen() {
   const cast = useCast()
   const toggleFavourite = useToggleFavourite()
   const [queueOpen, setQueueOpen] = useState(false)
+  // The page's own width (the desktop's rail and queue panel take part of the window) and the player column's height,
+  // which the lyrics beside it match
+  const [pageWidth, setPageWidth] = useState(0)
+  const [playerHeight, setPlayerHeight] = useState(0)
   const song = player.currentSong
   // In the URL, so the desktop player bar's lyrics button can open the page on them
   const { view } = useLocalSearchParams<{ view?: string }>()
@@ -47,6 +54,7 @@ export default function NowPlayingScreen() {
   const lyrics = useQuery({ ...lyricsQuery(song?.id ?? ''), enabled: showLyrics && song !== null })
   // As big as fits, leaving room for the controls and the up next sheet (or, on desktop, the player bar)
   const artworkSize = Math.max(180, Math.min(width - 64, height - (isDesktop ? 420 : 470), 420))
+  const lyricsBeside = showLyrics && isDesktop && pageWidth >= LYRICS_BESIDE_MIN_WIDTH
 
   const close = () => (router.canGoBack() ? router.back() : router.navigate('/'))
 
@@ -64,7 +72,11 @@ export default function NowPlayingScreen() {
         It claims vertical drags even with nothing to scroll, which would swallow swipe down/up, so it only scrolls on
         desktop (on a phone the page fits the screen, and the queue has its own sheet)
       */}
-      <ScrollView scrollEnabled={isDesktop} contentContainerStyle={[styles.nowPlayingContent, { paddingBottom: insets.bottom }]}>
+      <ScrollView
+        scrollEnabled={isDesktop}
+        onLayout={(event: LayoutChangeEvent) => setPageWidth(event.nativeEvent.layout.width)}
+        contentContainerStyle={[styles.nowPlayingContent, lyricsBeside && styles.nowPlayingContentWide, { paddingBottom: insets.bottom }]}
+      >
         <View style={styles.nowPlayingHeader}>
           <IconButton icon="chevronDown" label="Close player" size={44} iconSize={24} onPress={close} />
           <View style={styles.nowPlayingSource}>
@@ -85,76 +97,96 @@ export default function NowPlayingScreen() {
         </View>
         {cast.device !== null && <PlayingOnLabel deviceName={cast.device.name} connecting={cast.status === 'connecting'} />}
 
-        {/* The artwork and title swipe sideways to skip; vertical swipes fall through to the whole screen */}
-        {song !== null && (
-          <PlayerSwipeArea style={styles.nowPlayingSwipe} onNext={player.next} onPrevious={player.previous}>
-            {showLyrics
-              ? (
-                <LyricsPanel
-                  key={song.id}
-                  lyrics={lyrics.data}
-                  isError={lyrics.isError}
-                  height={artworkSize}
-                  large={isDesktop}
-                  onRetry={() => lyrics.refetch()}
-                  onSeek={player.seek}
-                />
-              )
-              : <NowPlayingArtwork coverArtId={song.coverArtId} size={artworkSize} />}
-            <View style={styles.nowPlayingTitleRow}>
-              <View style={styles.nowPlayingTitleText}>
-                <Text style={styles.nowPlayingTitle} numberOfLines={2}>{song.title}</Text>
-                <Pressable
-                  accessibilityRole="link"
-                  disabled={song.artistId === null}
-                  onPress={() => song.artistId && router.push({ pathname: '/artist/[id]', params: { id: song.artistId } })}
-                >
-                  <Text style={styles.nowPlayingArtist} numberOfLines={1}>{song.artistName}</Text>
-                </Pressable>
-              </View>
-              <IconButton
-                icon={song.isFavourite ? 'heart' : 'heartOutline'}
-                label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
-                size={44}
-                iconSize={24}
-                colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
-                onPress={() => toggleFavourite(song)}
+        <View style={lyricsBeside ? styles.nowPlayingColumns : styles.nowPlayingSingleColumn}>
+          <View
+            style={lyricsBeside ? styles.nowPlayingPlayerColumn : styles.nowPlayingSingleColumn}
+            onLayout={(event: LayoutChangeEvent) => setPlayerHeight(event.nativeEvent.layout.height)}
+          >
+            {/* The artwork and title swipe sideways to skip; vertical swipes fall through to the whole screen */}
+            {song !== null && (
+              <PlayerSwipeArea style={styles.nowPlayingSwipe} onNext={player.next} onPrevious={player.previous}>
+                {showLyrics && !lyricsBeside
+                  ? (
+                    <LyricsPanel
+                      key={song.id}
+                      lyrics={lyrics.data}
+                      isError={lyrics.isError}
+                      height={artworkSize}
+                      large={isDesktop}
+                      onRetry={() => lyrics.refetch()}
+                      onSeek={player.seek}
+                    />
+                  )
+                  : <NowPlayingArtwork coverArtId={song.coverArtId} size={artworkSize} />}
+                <View style={styles.nowPlayingTitleRow}>
+                  <View style={styles.nowPlayingTitleText}>
+                    <Text style={styles.nowPlayingTitle} numberOfLines={2}>{song.title}</Text>
+                    <Pressable
+                      accessibilityRole="link"
+                      disabled={song.artistId === null}
+                      onPress={() => song.artistId && router.push({ pathname: '/artist/[id]', params: { id: song.artistId } })}
+                    >
+                      <Text style={styles.nowPlayingArtist} numberOfLines={1}>{song.artistName}</Text>
+                    </Pressable>
+                  </View>
+                  <IconButton
+                    icon={song.isFavourite ? 'heart' : 'heartOutline'}
+                    label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
+                    size={44}
+                    iconSize={24}
+                    colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
+                    onPress={() => toggleFavourite(song)}
+                  />
+                </View>
+              </PlayerSwipeArea>
+            )}
+
+            {song === null
+              ? <StateView kind="empty" title="Nothing playing" message="Pick an album, playlist or song to start." />
+              : (
+                <>
+                  <View style={styles.nowPlayingSeek}>
+                    <PlayerSeekBar variant="large" qualityLabel={qualityLabels[quality]} />
+                  </View>
+                  <TransportControls
+                    size="large"
+                    isPlaying={player.isPlaying}
+                    isBuffering={player.isBuffering}
+                    shuffle={player.shuffle}
+                    repeat={player.repeat}
+                    disabled={false}
+                    onTogglePlay={player.togglePlay}
+                    onNext={player.next}
+                    onPrevious={player.previous}
+                    onToggleShuffle={player.toggleShuffle}
+                    onCycleRepeat={player.cycleRepeat}
+                  />
+                  {/* The desktop's queue panel already shows what's next */}
+                  {!isDesktop && (
+                    <UpNextSheet
+                      upcoming={player.queue.slice(player.index + 1)}
+                      upcomingStart={player.index + 1}
+                      onOpenQueue={() => setQueueOpen(true)}
+                      onPlayAt={player.playAt}
+                    />
+                  )}
+                </>
+              )}
+          </View>
+          {lyricsBeside && song !== null && (
+            <View style={styles.nowPlayingLyricsColumn}>
+              <LyricsPanel
+                key={song.id}
+                lyrics={lyrics.data}
+                isError={lyrics.isError}
+                height={playerHeight > 0 ? playerHeight : artworkSize}
+                large
+                onRetry={() => lyrics.refetch()}
+                onSeek={player.seek}
               />
             </View>
-          </PlayerSwipeArea>
-        )}
-
-        {song === null
-          ? <StateView kind="empty" title="Nothing playing" message="Pick an album, playlist or song to start." />
-          : (
-            <>
-              <View style={styles.nowPlayingSeek}>
-                <PlayerSeekBar variant="large" qualityLabel={qualityLabels[quality]} />
-              </View>
-              <TransportControls
-                size="large"
-                isPlaying={player.isPlaying}
-                isBuffering={player.isBuffering}
-                shuffle={player.shuffle}
-                repeat={player.repeat}
-                disabled={false}
-                onTogglePlay={player.togglePlay}
-                onNext={player.next}
-                onPrevious={player.previous}
-                onToggleShuffle={player.toggleShuffle}
-                onCycleRepeat={player.cycleRepeat}
-              />
-              {/* The desktop's queue panel already shows what's next */}
-              {!isDesktop && (
-                <UpNextSheet
-                  upcoming={player.queue.slice(player.index + 1)}
-                  upcomingStart={player.index + 1}
-                  onOpenQueue={() => setQueueOpen(true)}
-                  onPlayAt={player.playAt}
-                />
-              )}
-            </>
           )}
+        </View>
       </ScrollView>
       {queueOpen && (
         <QueueSheet

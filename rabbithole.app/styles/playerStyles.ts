@@ -303,6 +303,28 @@ export const makePlayerStyles = (theme: Theme) => StyleSheet.create({
     paddingHorizontal: 16,
     gap: 20,
   },
+  /** Lyrics beside the player: room for both columns */
+  nowPlayingContentWide: {
+    maxWidth: 1120,
+  },
+  /** The player on its own: the page's gap between parts, and it fills the page so up next sits at the bottom */
+  nowPlayingSingleColumn: {
+    flexGrow: 1,
+    gap: 20,
+  },
+  nowPlayingColumns: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 48,
+  },
+  nowPlayingPlayerColumn: {
+    width: 488,
+    gap: 20,
+  },
+  nowPlayingLyricsColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
   nowPlayingHeader: {
     flexDirection: 'row',
     alignItems: 'center',
