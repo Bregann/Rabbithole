@@ -8,6 +8,7 @@ export default tseslint.config(
   {
     rules: {
       semi: ['error', 'never'],
+      curly: ['error', 'all'],
       quotes: ['error', 'single', { avoidEscape: true }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
