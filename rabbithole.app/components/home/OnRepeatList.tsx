@@ -10,11 +10,12 @@ interface OnRepeatListProps {
   songs: SongItem[]
   currentSongId: string | null
   onPlay: (_index: number) => void
+  onOpenArtist: (_song: SongItem) => void
   onMore: (_song: SongItem, _anchor: MenuAnchor | null) => void
 }
 
 /** Most-played songs in two columns on wide screens, with big faint numbers */
-export default function OnRepeatList({ songs, currentSongId, onPlay, onMore }: OnRepeatListProps) {
+export default function OnRepeatList({ songs, currentSongId, onPlay, onOpenArtist, onMore }: OnRepeatListProps) {
   const styles = useThemedStyles(makeHomeStyles)
   const { isDesktop } = useResponsive()
   const half = isDesktop ? Math.ceil(songs.length / 2) : songs.length
@@ -37,6 +38,7 @@ export default function OnRepeatList({ songs, currentSongId, onPlay, onMore }: O
                 trailingLabel={`${song.playCount} plays`}
                 isCurrent={song.id === currentSongId}
                 onPress={() => onPlay(index)}
+                onOpenArtist={() => onOpenArtist(song)}
                 onMore={(anchor) => onMore(song, anchor)}
               />
             )

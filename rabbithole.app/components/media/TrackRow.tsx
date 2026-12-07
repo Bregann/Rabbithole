@@ -1,5 +1,6 @@
 import Cover from '@/components/common/Cover'
 import IconButton from '@/components/common/IconButton'
+import TrackLink from '@/components/media/TrackLink'
 import { useTheme } from '@/context/themeContext'
 import { formatDuration } from '@/helpers/ui/formatHelper'
 import { useContextMenuProps } from '@/hooks/ui/useContextMenuProps'
@@ -23,15 +24,21 @@ interface TrackRowProps {
   isCurrent: boolean
   onPress: () => void
   onToggleFavourite?: () => void
+  /** Makes the artist name a link (desktop only: on a phone the whole row plays). Omit on the artist's own page */
+  onOpenArtist?: () => void
+  /** Makes the album name a link (desktop only). Omit on the album's own page */
+  onOpenAlbum?: () => void
   /** The "..." button (no anchor), right-click on desktop (anchored at the pointer) or long-press on Android */
   onMore?: (_anchor: MenuAnchor | null) => void
 }
 
-export default function TrackRow({ song, number, bigNumber, showCover, showAlbum, trailingLabel, isCurrent, onPress, onToggleFavourite, onMore }: TrackRowProps) {
+export default function TrackRow({ song, number, bigNumber, showCover, showAlbum, trailingLabel, isCurrent, onPress, onToggleFavourite, onOpenArtist, onOpenAlbum, onMore }: TrackRowProps) {
   const styles = useThemedStyles(makeCommonStyles)
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
   const contextMenu = useContextMenuProps(onMore)
+  const artistLink = isDesktop && song.artistId !== null ? onOpenArtist : undefined
+  const albumLink = isDesktop && song.albumId !== null ? onOpenAlbum : undefined
 
   return (
     // No button role: on the web that renders a <button>, and the favourite/more buttons can't nest inside one.
@@ -48,9 +55,13 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
       {showCover && <Cover coverArtId={song.coverArtId} size={40} radius={3} />}
       <View style={styles.trackText}>
         <Text style={[styles.trackTitle, isCurrent && styles.trackTitleCurrent]} numberOfLines={1}>{song.title}</Text>
-        <Text style={styles.trackArtist} numberOfLines={1}>{song.artistName}</Text>
+        <TrackLink label={song.artistName} textStyle={styles.trackArtist} onPress={artistLink} />
       </View>
-      {showAlbum && isDesktop && <Text style={styles.trackAlbum} numberOfLines={1}>{song.albumName}</Text>}
+      {showAlbum && isDesktop && (
+        <View style={styles.trackAlbum}>
+          <TrackLink label={song.albumName} textStyle={styles.trackArtist} onPress={albumLink} />
+        </View>
+      )}
       {onToggleFavourite !== undefined && (isDesktop || song.isFavourite) && (
         <IconButton
           icon={song.isFavourite ? 'heart' : 'heartOutline'}

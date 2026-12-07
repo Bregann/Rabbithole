@@ -13,6 +13,7 @@ import { albumRef, artistRef } from '@/helpers/ui/collectionRefHelper'
 import { useDebouncedValue } from '@/hooks/ui/useDebouncedValue'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePageStyles } from '@/styles/pageStyles'
@@ -30,6 +31,7 @@ export default function SearchScreen() {
   const { openSongActions } = useSongActions()
   const { openCollectionActions } = useCollectionActions()
   const toggleFavourite = useToggleFavourite()
+  const { openArtist, openAlbum } = useSongLinks()
   const [text, setText] = useState('')
   const query = useDebouncedValue(text.trim(), 300)
 
@@ -62,6 +64,8 @@ export default function SearchScreen() {
             showAlbum
             onPlay={(index) => play(results.songs, index, source)}
             onToggleFavourite={toggleFavourite}
+            onOpenArtist={openArtist}
+            onOpenAlbum={openAlbum}
             onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
           />
         </View>

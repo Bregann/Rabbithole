@@ -11,6 +11,7 @@ import { collectionMeta } from '@/helpers/ui/libraryHelper'
 import { isRadioSeedKind, radioSource, radioSubtitle } from '@/helpers/ui/radioHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { makePageStyles } from '@/styles/pageStyles'
@@ -30,6 +31,7 @@ export default function RadioScreen() {
   const { play, currentSong } = usePlayer()
   const { openSongActions } = useSongActions()
   const toggleFavourite = useToggleFavourite()
+  const { openArtist, openAlbum } = useSongLinks()
   const validKind = isRadioSeedKind(kind)
   const seed = { kind: validKind ? kind : 'song' as const, id }
   const { data, isLoading, error, refetch } = useQuery({ ...radioQuery(seed), enabled: validKind })
@@ -71,6 +73,8 @@ export default function RadioScreen() {
             showAlbum
             onPlay={(index) => play(data.songs, index, source)}
             onToggleFavourite={toggleFavourite}
+            onOpenArtist={openArtist}
+            onOpenAlbum={openAlbum}
             onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
           />
         </>
