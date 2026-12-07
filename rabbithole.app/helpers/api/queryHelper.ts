@@ -1,6 +1,8 @@
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
+import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
+import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
 import { GetHomeDto } from '@/interfaces/api/home/GetHomeDto'
 import { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
@@ -12,6 +14,7 @@ import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
+import { GetAccountSettingsDto } from '@/interfaces/api/settings/GetAccountSettingsDto'
 import { RadioSeed } from '@/interfaces/radio/RadioSeed'
 import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 
@@ -108,4 +111,25 @@ export const radioQuery = (seed: RadioSeed) => queryOptions({
   queryKey: [QueryKeys.Radio, seed.kind, seed.id],
   queryFn: () => getData<GetRadioDto>(radioEndpoints[seed.kind].url, { [radioEndpoints[seed.kind].param]: seed.id }),
   staleTime: 5 * 60 * 1000,
+})
+
+// ── Discover ──
+
+export const discoverQuery = () => queryOptions({
+  queryKey: [QueryKeys.Discover],
+  queryFn: () => getData<GetDiscoverDto>('/api/Discover/GetDiscover'),
+})
+
+/** Matching ~50 songs to the library takes a moment, and ListenBrainz only changes the playlists weekly or daily */
+export const madeForYouPlaylistQuery = (playlistId: string) => queryOptions({
+  queryKey: [QueryKeys.MadeForYouPlaylist, playlistId],
+  queryFn: () => getData<GetMadeForYouPlaylistDto>('/api/Discover/GetMadeForYouPlaylist', { playlistId }),
+  staleTime: 10 * 60 * 1000,
+})
+
+// ── Settings ──
+
+export const accountSettingsQuery = () => queryOptions({
+  queryKey: [QueryKeys.AccountSettings],
+  queryFn: () => getData<GetAccountSettingsDto>('/api/Settings/GetAccountSettings'),
 })

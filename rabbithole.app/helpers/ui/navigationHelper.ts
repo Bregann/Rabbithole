@@ -1,10 +1,11 @@
 import { IconName } from '@/components/common/Icon'
 
-export type NavDestination = 'home' | 'search' | 'library' | 'playlists' | 'settings'
+export type NavDestination = 'home' | 'search' | 'discover' | 'library' | 'playlists' | 'settings'
 
 export const navDestinations: { id: NavDestination, label: string, icon: IconName, onRail: boolean, onTabBar: boolean }[] = [
   { id: 'home', label: 'Home', icon: 'home', onRail: true, onTabBar: true },
   { id: 'search', label: 'Search', icon: 'search', onRail: true, onTabBar: true },
+  { id: 'discover', label: 'Discover', icon: 'discover', onRail: true, onTabBar: true },
   { id: 'library', label: 'Library', icon: 'library', onRail: true, onTabBar: true },
   { id: 'playlists', label: 'Playlists', icon: 'playlists', onRail: true, onTabBar: false },
 ]
@@ -17,6 +18,10 @@ export const activeDestination = (pathname: string, view: unknown): NavDestinati
 
   if (pathname.startsWith('/search')) {
     return 'search'
+  }
+
+  if (pathname.startsWith('/discover') || pathname.startsWith('/made-for-you')) {
+    return 'discover'
   }
 
   if (pathname.startsWith('/library')) {

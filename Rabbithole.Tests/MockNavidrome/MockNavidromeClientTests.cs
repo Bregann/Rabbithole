@@ -76,6 +76,17 @@ namespace Rabbithole.Tests.MockNavidrome
         }
 
         [Test]
+        public async Task Search_ShouldMatchEveryWordAcrossTitleArtistAndAlbum()
+        {
+            // Act
+            var result = await _client.Search(_credentials, "ada wren sea glass", 5, 5, 20);
+
+            // Assert
+            Assert.That(result.Song.Select(x => x.Title), Is.EqualTo(new[] { "Sea Glass" }));
+            Assert.That(result.Artist, Is.Empty);
+        }
+
+        [Test]
         public async Task GetAlbum_ShouldReturnTheAlbumsSongs()
         {
             // Act

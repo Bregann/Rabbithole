@@ -6,6 +6,7 @@ using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using System.Net;
@@ -90,6 +91,12 @@ namespace Rabbithole.Tests.Infrastructure
             var mock = new Mock<IAudioMuseClient>();
             mock.Setup(x => x.GetSimilarTracks(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((AudioMuseSimilarTrack[]?)null);
             return mock;
+        }
+
+        /// <summary>A loose ListenBrainz client: anything not set up returns empty arrays, null objects or false</summary>
+        public static Mock<IListenBrainzClient> CreateListenBrainzClient()
+        {
+            return new Mock<IListenBrainzClient> { DefaultValue = DefaultValue.Empty };
         }
 
         /// <summary>The signed-in user, with plain test credentials</summary>

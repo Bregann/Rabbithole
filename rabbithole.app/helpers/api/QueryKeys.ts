@@ -26,4 +26,11 @@ export enum QueryKeys {
 
   // ── Radio ──
   Radio = 'radio',
+
+  // ── Discover ──
+  Discover = 'discover',
+  MadeForYouPlaylist = 'madeForYouPlaylist',
+
+  // ── Settings ──
+  AccountSettings = 'accountSettings',
 }

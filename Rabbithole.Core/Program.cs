@@ -13,28 +13,34 @@ using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.AudioMuse;
 using Rabbithole.Domain.Helpers.Http;
+using Rabbithole.Domain.Helpers.ListenBrainz;
 using Rabbithole.Domain.Helpers.Navidrome;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Startup;
 using Rabbithole.Domain.Interfaces.Api.Auth;
+using Rabbithole.Domain.Interfaces.Api.Discover;
 using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
 using Rabbithole.Domain.Interfaces.Api.Radio;
+using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Services.Auth;
+using Rabbithole.Domain.Services.Discover;
 using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
 using Rabbithole.Domain.Services.Radio;
+using Rabbithole.Domain.Services.Settings;
 using Serilog;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -43,6 +49,7 @@ using System.Threading.RateLimiting;
 #if DEBUG
 using Hangfire.MemoryStorage;
 using Rabbithole.Domain.MockAudioMuse;
+using Rabbithole.Domain.MockListenBrainz;
 using Rabbithole.Domain.MockNavidrome;
 using Testcontainers.PostgreSql;
 #else
@@ -111,6 +118,23 @@ builder.Services.AddScoped<IAudioMuseClient>(sp =>
 builder.Services.AddScoped<IAudioMuseClient>(sp => sp.GetRequiredService<AudioMuseClient>());
 #endif
 
+// ListenBrainz, for Discover. Its public API needs no key
+builder.Services.AddHttpClient<ListenBrainzClient>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(15);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("Rabbithole");
+});
+#if DEBUG
+// The mock library's made-up songs would never match a real ListenBrainz account, so the mock library gets a mock ListenBrainz
+builder.Services.AddSingleton<MockListenBrainzClient>();
+builder.Services.AddScoped<IListenBrainzClient>(sp =>
+    string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
+        ? sp.GetRequiredService<MockListenBrainzClient>()
+        : sp.GetRequiredService<ListenBrainzClient>());
+#else
+builder.Services.AddScoped<IListenBrainzClient>(sp => sp.GetRequiredService<ListenBrainzClient>());
+#endif
+
 // Auth
 builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -137,6 +161,14 @@ builder.Services.AddScoped<IPlayerScrobbleService, PlayerScrobbleService>();
 builder.Services.AddScoped<IPlayQueueService, PlayQueueService>();
 builder.Services.AddScoped<IPlayerCastLinkService, PlayerCastLinkService>();
 builder.Services.AddScoped<IPlayerCastStreamService, PlayerCastStreamService>();
+
+// Discover
+builder.Services.AddScoped<IDiscoverService, DiscoverService>();
+builder.Services.AddScoped<IMadeForYouService, MadeForYouService>();
+builder.Services.AddScoped<ILibraryMatchService, LibraryMatchService>();
+
+// Settings
+builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
 
 // Encrypts the stored Navidrome passwords. Keys live in Postgres so they survive container rebuilds
 builder.Services.AddDataProtection()

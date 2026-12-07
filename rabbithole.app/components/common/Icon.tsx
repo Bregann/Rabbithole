@@ -2,7 +2,7 @@ import { ReactNode } from 'react'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
 
 export type IconName =
-  | 'home' | 'search' | 'library' | 'playlists' | 'settings'
+  | 'home' | 'search' | 'discover' | 'library' | 'playlists' | 'settings'
   | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
@@ -20,6 +20,7 @@ const filled: IconName[] = ['heart', 'previous', 'next', 'play', 'pause', 'more'
 const shapes: Record<IconName, ReactNode> = {
   home: <Path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
   search: <><Circle cx={11} cy={11} r={7} /><Path d="m20 20-3.5-3.5" /></>,
+  discover: <><Circle cx={12} cy={12} r={9} /><Path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z" /></>,
   library: <Path d="M4 4v16M9 4v16M14 4.5l6 15" />,
   playlists: <><Path d="M3 6h12M3 12h12M3 18h7" /><Circle cx={18} cy={17} r={3} /><Path d="M21 17V6l-3-1" /></>,
   settings: (
