@@ -5,6 +5,10 @@ namespace Rabbithole.Domain.Enums
         HangfireUsername,
         HangfirePassword,
 
+        // LRCLIB, where lyrics come from when Navidrome has none, e.g. https://lrclib.net. Leave it out to only use Navidrome's
+        // lyrics: looking a song up sends its title, artist and album to LRCLIB
+        LrclibUrl,
+
         // Navidrome server everyone signs in with and streams from, e.g. http://192.168.1.100:4533
         NavidromeUrl,
 

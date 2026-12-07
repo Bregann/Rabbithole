@@ -289,5 +289,98 @@ namespace Rabbithole.Tests.Helpers.Navidrome
             Assert.That(query["current"], Is.EqualTo("s-2"));
             Assert.That(query["position"], Is.EqualTo("42000"));
         }
+
+        [Test]
+        public async Task GetSong_ShouldParseTheSong()
+        {
+            // Arrange
+            var client = CreateClient("""
+                {"subsonic-response":{"status":"ok","version":"1.16.1","song":{"id":"s-1","title":"Harbour Lights","artist":"The Lowlands","album":"Paper Moons","duration":201}}}
+                """);
+
+            // Act
+            var song = await client.GetSong(_credentials, "s-1");
+
+            // Assert
+            Assert.That(song, Is.Not.Null);
+            Assert.That(song!.Title, Is.EqualTo("Harbour Lights"));
+            Assert.That(song.Duration, Is.EqualTo(201));
+            Assert.That(_requests.Single().RequestUri!.GetLeftPart(UriPartial.Path), Is.EqualTo("https://music.test/rest/getSong"));
+        }
+
+        [Test]
+        public async Task GetSong_WhenNotFound_ShouldReturnNull()
+        {
+            // Arrange
+            var client = CreateClient(NotFound);
+
+            // Act
+            var song = await client.GetSong(_credentials, "missing");
+
+            // Assert
+            Assert.That(song, Is.Null);
+        }
+
+        [Test]
+        public async Task GetLyrics_ShouldParseTheStructuredLyrics()
+        {
+            // Arrange
+            var client = CreateClient("""
+                {"subsonic-response":{"status":"ok","version":"1.16.1","openSubsonic":true,"lyricsList":{"structuredLyrics":[
+                {"displayArtist":"The Lowlands","displayTitle":"Harbour Lights","lang":"eng","offset":-100,"synced":true,
+                "line":[{"start":1200,"value":"First line"},{"start":5400,"value":"Second line"}]},
+                {"lang":"xxx","synced":false,"line":[{"value":"Plain line"}]}]}}}
+                """);
+
+            // Act
+            var lyrics = await client.GetLyrics(_credentials, "s-1");
+
+            // Assert
+            Assert.That(lyrics, Is.Not.Null);
+            Assert.That(lyrics!, Has.Length.EqualTo(2));
+            Assert.That(lyrics[0].Synced, Is.True);
+            Assert.That(lyrics[0].Offset, Is.EqualTo(-100));
+            Assert.That(lyrics[0].Line.Select(x => x.Start), Is.EqualTo(new long?[] { 1200, 5400 }));
+            Assert.That(lyrics[0].Line.Select(x => x.Value), Is.EqualTo(new[] { "First line", "Second line" }));
+            Assert.That(lyrics[1].Line.Single().Start, Is.Null);
+            var uri = _requests.Single().RequestUri!;
+            Assert.That(uri.GetLeftPart(UriPartial.Path), Is.EqualTo("https://music.test/rest/getLyricsBySongId"));
+            Assert.That(HttpUtility.ParseQueryString(uri.Query)["id"], Is.EqualTo("s-1"));
+        }
+
+        [Test]
+        public async Task GetLyrics_WhenTheSongHasNone_ShouldReturnEmpty()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","lyricsList":{}}}""");
+
+            // Act
+            var lyrics = await client.GetLyrics(_credentials, "s-1");
+
+            // Assert
+            Assert.That(lyrics, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetLyrics_WhenSongNotFound_ShouldReturnNull()
+        {
+            // Arrange
+            var client = CreateClient(NotFound);
+
+            // Act
+            var lyrics = await client.GetLyrics(_credentials, "missing");
+
+            // Assert
+            Assert.That(lyrics, Is.Null);
+        }
+
+        [Test]
+        public async Task GetLyrics_WhenNavidromeHasNoLyricsEndpoint_ShouldThrow()
+        {
+            // Arrange
+            var client = CreateClient("404 page not found", HttpStatusCode.NotFound);
+            // Act & Assert
+            await Assert.ThrowsAsync<ExternalServiceException>(() => client.GetLyrics(_credentials, "s-1"));
+        }
     }
 }

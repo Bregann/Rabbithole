@@ -1,9 +1,11 @@
 using Moq;
 using Moq.Protected;
+using Rabbithole.Domain.DTOs.Lrclib;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using System.Net;
@@ -80,6 +82,14 @@ namespace Rabbithole.Tests.Infrastructure
         public static Mock<INavidromeClient> CreateNavidromeClient()
         {
             return new Mock<INavidromeClient> { DefaultValue = DefaultValue.Empty };
+        }
+
+        /// <summary>An LRCLIB that knows no songs until a test sets one up</summary>
+        public static Mock<ILrclibClient> CreateLrclibClient()
+        {
+            var mock = new Mock<ILrclibClient>();
+            mock.Setup(x => x.GetLyrics(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((LrclibTrack?)null);
+            return mock;
         }
 
         /// <summary>The signed-in user, with plain test credentials</summary>

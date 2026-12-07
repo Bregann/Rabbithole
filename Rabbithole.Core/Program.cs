@@ -12,6 +12,7 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.Http;
+using Rabbithole.Domain.Helpers.Lrclib;
 using Rabbithole.Domain.Helpers.Navidrome;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Helpers.Settings;
@@ -19,16 +20,19 @@ using Rabbithole.Domain.Helpers.Startup;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
+using Rabbithole.Domain.Interfaces.Api.Lyrics;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
+using Rabbithole.Domain.Services.Lyrics;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
 using Serilog;
@@ -38,6 +42,7 @@ using System.Threading.RateLimiting;
 
 #if DEBUG
 using Hangfire.MemoryStorage;
+using Rabbithole.Domain.MockLrclib;
 using Rabbithole.Domain.MockNavidrome;
 using Testcontainers.PostgreSql;
 #else
@@ -93,6 +98,19 @@ builder.Services.AddScoped<INavidromeClient>(sp =>
 builder.Services.AddScoped<INavidromeClient>(sp => sp.GetRequiredService<NavidromeClient>());
 #endif
 
+// LRCLIB, for lyrics Navidrome doesn't have. Optional: without the LrclibUrl setting only Navidrome's lyrics are used
+builder.Services.AddHttpClient<LrclibClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+#if DEBUG
+// The mock library comes with a mock LRCLIB that knows some of its songs
+builder.Services.AddSingleton<MockLrclibClient>();
+builder.Services.AddScoped<ILrclibClient>(sp =>
+    string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
+        ? sp.GetRequiredService<MockLrclibClient>()
+        : sp.GetRequiredService<LrclibClient>());
+#else
+builder.Services.AddScoped<ILrclibClient>(sp => sp.GetRequiredService<LrclibClient>());
+#endif
+
 // Auth
 builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -108,6 +126,9 @@ builder.Services.AddScoped<ILibraryCoverArtService, LibraryCoverArtService>();
 // Playlists
 builder.Services.AddScoped<IPlaylistsService, PlaylistsService>();
 builder.Services.AddScoped<IPlaylistEditService, PlaylistEditService>();
+
+// Lyrics
+builder.Services.AddScoped<ILyricsService, LyricsService>();
 
 // Player
 builder.Services.AddScoped<IPlayerStreamService, PlayerStreamService>();

@@ -1,6 +1,7 @@
 import CastControl from '@/components/cast/CastControl'
 import PlayingOnLabel from '@/components/cast/PlayingOnLabel'
 import IconButton from '@/components/common/IconButton'
+import LyricsPanel from '@/components/lyrics/LyricsPanel'
 import StateView from '@/components/common/StateView'
 import NowPlayingArtwork from '@/components/player/NowPlayingArtwork'
 import PlayerSeekBar from '@/components/player/PlayerSeekBar'
@@ -13,13 +14,15 @@ import { useDeviceSettings } from '@/context/deviceSettingsContext'
 import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { useTheme } from '@/context/themeContext'
+import { lyricsQuery } from '@/helpers/api/queryHelper'
 import { playSourceLabel, qualityLabels } from '@/helpers/ui/playerHelper'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { useCast } from '@/hooks/player/useCast'
 import { makePlayerStyles } from '@/styles/playerStyles'
-import { useRouter } from 'expo-router'
+import { useQuery } from '@tanstack/react-query'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
@@ -38,6 +41,10 @@ export default function NowPlayingScreen() {
   const toggleFavourite = useToggleFavourite()
   const [queueOpen, setQueueOpen] = useState(false)
   const song = player.currentSong
+  // In the URL, so the desktop player bar's lyrics button can open the page on them
+  const { view } = useLocalSearchParams<{ view?: string }>()
+  const showLyrics = view === 'lyrics'
+  const lyrics = useQuery({ ...lyricsQuery(song?.id ?? ''), enabled: showLyrics && song !== null })
   // As big as fits, leaving room for the controls and the up next sheet (or, on desktop, the player bar)
   const artworkSize = Math.max(180, Math.min(width - 64, height - (isDesktop ? 420 : 470), 420))
 
@@ -64,6 +71,15 @@ export default function NowPlayingScreen() {
             <Text style={styles.nowPlayingSourceLabel}>{playSourceLabel(player.source)}</Text>
             {player.source !== null && <Text style={styles.nowPlayingSourceName} numberOfLines={1}>{player.source.name}</Text>}
           </View>
+          <IconButton
+            icon="lyrics"
+            label={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
+            size={44}
+            iconSize={22}
+            colour={showLyrics ? theme.colours.accent : theme.colours.text}
+            disabled={song === null}
+            onPress={() => router.setParams({ view: showLyrics ? undefined : 'lyrics' })}
+          />
           <CastControl size={44} iconSize={22} />
           <IconButton icon="more" label="More options" size={44} iconSize={22} disabled={song === null} onPress={() => song && openSongActions({ song })} />
         </View>
@@ -72,7 +88,19 @@ export default function NowPlayingScreen() {
         {/* The artwork and title swipe sideways to skip; vertical swipes fall through to the whole screen */}
         {song !== null && (
           <PlayerSwipeArea style={styles.nowPlayingSwipe} onNext={player.next} onPrevious={player.previous}>
-            <NowPlayingArtwork coverArtId={song.coverArtId} size={artworkSize} />
+            {showLyrics
+              ? (
+                <LyricsPanel
+                  key={song.id}
+                  lyrics={lyrics.data}
+                  isError={lyrics.isError}
+                  height={artworkSize}
+                  large={isDesktop}
+                  onRetry={() => lyrics.refetch()}
+                  onSeek={player.seek}
+                />
+              )
+              : <NowPlayingArtwork coverArtId={song.coverArtId} size={artworkSize} />}
             <View style={styles.nowPlayingTitleRow}>
               <View style={styles.nowPlayingTitleText}>
                 <Text style={styles.nowPlayingTitle} numberOfLines={2}>{song.title}</Text>

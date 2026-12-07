@@ -17,6 +17,13 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Navidrome
         Task<NavidromeArtist[]> GetArtists(NavidromeCredentials credentials);
         Task<NavidromeArtist?> GetArtist(NavidromeCredentials credentials, string artistId);
         Task<NavidromeSong[]> GetRandomSongs(NavidromeCredentials credentials, int size);
+        Task<NavidromeSong?> GetSong(NavidromeCredentials credentials, string songId);
+
+        /// <summary>
+        /// The song's lyrics (OpenSubsonic getLyricsBySongId): embedded or from a .lrc file beside it, possibly several (languages,
+        /// synced and not). Empty when it has none; null when Navidrome doesn't know the song
+        /// </summary>
+        Task<NavidromeStructuredLyrics[]?> GetLyrics(NavidromeCredentials credentials, string songId);
         Task<NavidromeSearchResult> GetStarred(NavidromeCredentials credentials);
         Task<NavidromeSearchResult> Search(NavidromeCredentials credentials, string query, int artistCount, int albumCount, int songCount);
 
