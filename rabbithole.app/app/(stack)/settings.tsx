@@ -20,6 +20,7 @@ import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { makePageStyles } from '@/styles/pageStyles'
 import { makeSettingsStyles } from '@/styles/settingsStyles'
 import Constants from 'expo-constants'
+import { useRouter } from 'expo-router'
 import { ScrollView, Switch, Text, View } from 'react-native'
 
 const qualities: StreamQuality[] = ['Original', 'High', 'Medium', 'Low']
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
   const settingsStyles = useThemedStyles(makeSettingsStyles)
   const { isDesktop } = useResponsive()
   const padding = usePagePadding()
+  const router = useRouter()
   const { user, logout } = useAuth()
   const { theme, themeName, accentName, followSystem, setThemeName, setAccentName, setFollowSystem } = useTheme()
   const { quality, preloadCount, setQuality, setPreloadCount } = useDeviceSettings()
@@ -99,6 +101,12 @@ export default function SettingsScreen() {
               notificationHelper.success('Downloaded songs cleared')
             }}
           />
+        </SettingRow>
+      </SettingsSection>
+
+      <SettingsSection title="About">
+        <SettingRow label="Privacy policy" hint="What Rabbithole stores and why" inline>
+          <Button label="Read" onPress={() => router.push('/privacy')} />
         </SettingRow>
       </SettingsSection>
 

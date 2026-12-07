@@ -48,4 +48,16 @@ export const makeAuthStyles = (theme: Theme) => StyleSheet.create({
     color: theme.colours.subtle,
     textAlign: 'center',
   },
+  privacyLink: {
+    alignSelf: 'center',
+    marginTop: -16,
+    padding: 4,
+  },
+  privacyLinkText: {
+    fontFamily: theme.fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    color: theme.colours.muted,
+    textDecorationLine: 'underline',
+  },
 })

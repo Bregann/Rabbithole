@@ -113,6 +113,7 @@ function RootNavigator() {
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="(auth)/login" />
             </Stack.Protected>
+            <Stack.Screen name="privacy" />
           </Stack>
         </AppShell>
       </CollectionActionsProvider>

@@ -4,11 +4,13 @@ import { useAuth } from '@/context/authContext'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeAuthStyles } from '@/styles/authStyles'
 import { useState } from 'react'
-import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native'
 
 export default function LoginScreen() {
   const styles = useThemedStyles(makeAuthStyles)
   const { login } = useAuth()
+  const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -36,6 +38,9 @@ export default function LoginScreen() {
           </View>
           <LoginForm error={error} submitting={submitting} onSubmit={submit} />
           <Text style={styles.footnote}>SAME USERNAME AND PASSWORD AS NAVIDROME</Text>
+          <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link" style={styles.privacyLink}>
+            <Text style={styles.privacyLinkText}>PRIVACY POLICY</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
