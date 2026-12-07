@@ -46,7 +46,7 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Http, ListenBrainz, Lrclib, Navidrome, ProjectMonitor, Settings, Startup
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Discord, Http, ListenBrainz, Lrclib, Navidrome, ProjectMonitor, Settings, Startup
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
@@ -84,6 +84,7 @@ Features (use these names for folders across Domain, Tests and the app; never na
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome).
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
+- **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 - **Later:** `Requests` (Lidarr), `Feedback` (blocklist), `Podcasts`.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
@@ -404,9 +405,16 @@ rabbithole.app/
 
 - Thin Electron shell (main process + preload), **not** electron-react-boilerplate: the UI is the web app.
 - `contextIsolation: true`, `nodeIntegration: false`, sandboxed preload. The preload exposes `window.rabbitholeDesktop` via
-  `contextBridge`: what a web page can't do itself for casting (SSDP and HTTP to speakers, mDNS and Cast protocol connections).
-  Media keys work through the web app's Media Session. Desktop cache later.
-- The main process answers only the configured server's own pages and only reaches private (home network) addresses.
+  `contextBridge`: what a web page can't do itself for casting (SSDP and HTTP to speakers, mDNS and Cast protocol connections)
+  and for Discord Rich Presence (`discord`). Media keys work through the web app's Media Session. Desktop cache later.
+- The main process answers only the configured server's own pages and only reaches private (home network) addresses
+  (and the Discord app's local IPC pipe).
+- **Discord Rich Presence** (off until turned on in Settings, shown only in the desktop app): `hooks/player/useDiscordPresence`
+  sends the song (title, artist, album, a short cover link from `/api/Discord/GetPresenceCover`, start and end times) on a
+  new song, a pause (clears it) or a seek. The main process (`src/main/discord`) speaks Discord's local IPC as the
+  application in the `DiscordClientId` setting, holds back updates to Discord's limit (5 per 20 seconds) and reconnects
+  when Discord starts. Cover links are short codes kept in memory (`IPresenceCoverStore`): Discord only takes short image
+  links, and fetches them itself, so they need the API's public address.
   Multicast (SSDP, mDNS) goes out of every home network interface: Windows otherwise picks one, often a virtual adapter.
 - The bridge's shapes are in `src/shared/bridgeTypes.ts` and, for the web app, `interfaces/desktop/DesktopBridge.ts`; change both together.
 - First run asks for the server URL (default `https://rabbithole.bregan.me`); File > Change server (Alt shows the menu).

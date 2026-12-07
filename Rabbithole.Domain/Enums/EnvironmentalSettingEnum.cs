@@ -9,6 +9,10 @@ namespace Rabbithole.Domain.Enums
         // AudioMuse's API_TOKEN, when its authentication is on
         AudioMuseApiToken,
 
+        // The Discord application the desktop app shows what's playing as (its Application ID, from the Discord developer
+        // portal). Optional: without it the desktop app's Discord setting stays off
+        DiscordClientId,
+
         HangfireUsername,
         HangfirePassword,
 

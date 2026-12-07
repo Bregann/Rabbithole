@@ -13,10 +13,11 @@ import { useAuth } from '@/context/authContext'
 import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsContext'
 import { useTheme } from '@/context/themeContext'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { accountSettingsQuery } from '@/helpers/api/queryHelper'
+import { accountSettingsQuery, discordSettingsQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
+import { canShowOnDiscord } from '@/hooks/player/useDiscordPresence'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -40,8 +41,11 @@ export default function SettingsScreen() {
   const router = useRouter()
   const { user, logout } = useAuth()
   const { theme, themeName, accentName, followSystem, setThemeName, setAccentName, setFollowSystem } = useTheme()
-  const { quality, preloadCount, setQuality, setPreloadCount } = useDeviceSettings()
+  const { quality, preloadCount, discordPresence, setQuality, setPreloadCount, setDiscordPresence } = useDeviceSettings()
   const { data: accountSettings } = useQuery(accountSettingsQuery())
+  // Only the desktop app can reach Discord, and only once the server has a Discord application set up
+  const { data: discordSettings } = useQuery({ ...discordSettingsQuery(), enabled: canShowOnDiscord })
+  const discordReady = discordSettings !== undefined && discordSettings.clientId !== null
   const [editingListenBrainz, setEditingListenBrainz] = useState(false)
   const listenBrainzUsername = accountSettings?.listenBrainzUsername ?? null
 
@@ -146,6 +150,27 @@ export default function SettingsScreen() {
           />
         </SettingRow>
       </SettingsSection>
+
+      {canShowOnDiscord && (
+        <SettingsSection title="Discord">
+          <SettingRow
+            label="Show what's playing"
+            hint={discordSettings !== undefined && !discordReady
+              ? 'Not set up on this Rabbithole server yet'
+              : 'Your Discord profile shows the song, its artist and cover while it plays. Discord needs to be open on this computer'}
+            inline
+          >
+            <Switch
+              value={discordPresence && discordReady}
+              disabled={!discordReady}
+              onValueChange={setDiscordPresence}
+              trackColor={{ false: theme.colours.borderStrong, true: theme.colours.accent }}
+              thumbColor={theme.colours.text}
+              accessibilityLabel="Show what's playing on Discord"
+            />
+          </SettingRow>
+        </SettingsSection>
+      )}
 
       <SettingsSection title="About">
         <SettingRow label="Privacy policy" hint="What Rabbithole stores and why" inline>
