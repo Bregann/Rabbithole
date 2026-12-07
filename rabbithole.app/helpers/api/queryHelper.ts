@@ -1,6 +1,7 @@
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
+import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist } from '@/downloads/downloadedPages'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
@@ -60,9 +61,14 @@ export const albumsQuery = (sort: AlbumSort) => infiniteQueryOptions({
   getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
 })
 
+// Downloaded albums, playlists and liked songs start from their saved copy (marked out of date, so the server's is fetched
+// straight after): they open at once, and without a connection
+
 export const albumQuery = (albumId: string) => queryOptions({
   queryKey: [QueryKeys.Album, albumId],
   queryFn: () => getData<GetAlbumDto>('/api/Library/GetAlbum', { albumId }),
+  initialData: () => downloadedAlbum(albumId),
+  initialDataUpdatedAt: 0,
 })
 
 export const artistsQuery = () => queryOptions({
@@ -78,6 +84,8 @@ export const artistQuery = (artistId: string) => queryOptions({
 export const likedSongsQuery = () => queryOptions({
   queryKey: [QueryKeys.LikedSongs],
   queryFn: () => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'),
+  initialData: downloadedLikedSongs,
+  initialDataUpdatedAt: 0,
 })
 
 /** Keeps the last results on screen while the next search loads */
@@ -97,6 +105,8 @@ export const playlistsQuery = () => queryOptions({
 export const playlistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.Playlist, playlistId],
   queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
+  initialData: () => downloadedPlaylist(playlistId),
+  initialDataUpdatedAt: 0,
 })
 
 // ── Lyrics ──

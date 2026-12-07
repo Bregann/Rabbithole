@@ -36,4 +36,8 @@ export enum QueryKeys {
 
   // ── Settings ──
   AccountSettings = 'accountSettings',
+
+  // ── Downloads ──
+  /** Room left on the device; not from the API */
+  DownloadFreeSpace = 'downloadFreeSpace',
 }

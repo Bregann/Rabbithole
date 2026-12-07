@@ -7,10 +7,14 @@ interface CacheStatusLabelProps {
   songId: string
 }
 
-/** CACHED / 64% / STREAM, as on the queue in the design */
+/** DOWNLOADED / CACHED / 64% / STREAM, as on the queue in the design */
 export default function CacheStatusLabel({ songId }: CacheStatusLabelProps) {
   const styles = useThemedStyles(makePlayerStyles)
   const status = useCacheStatus(songId)
+
+  if (status === 'downloaded') {
+    return <Text style={[styles.cacheStatus, styles.cacheStatusCached]}>DOWNLOADED</Text>
+  }
 
   if (status === 'cached') {
     return <Text style={[styles.cacheStatus, styles.cacheStatusCached]}>CACHED</Text>

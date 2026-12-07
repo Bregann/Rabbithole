@@ -343,13 +343,16 @@ rabbithole.app/
 ├── helpers/api/                     # apiClient (401 → refresh → retry once, Orbit's), apiError, queryHelper, QueryKeys, mediaUrls
 ├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
 ├── helpers/storage/                 # preferenceStorage
+├── helpers/downloads/               # downloadStorage: native/ (documentDirectory/downloads) and web/ (Cache Storage), one interface
 ├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
 ├── helpers/ui/                      # pure formatting/label functions (formatHelper, <feature>Helper), notificationHelper
 ├── hooks/ui/                        # useThemedStyles, useResponsive, usePagePadding, useContextMenuProps, ...
 ├── hooks/player/                    # song and playback actions used across screens: useToggleFavourite, useShufflePlay, useCacheStatus
+├── hooks/downloads/                 # useCollectionDownload, useDownloadStatus, useDownloads, useDownloadQuality, useDownloadSync
 ├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its ...Item interfaces)
 ├── player/                          # audioEngine.ts (expo-audio playlist, web + Android), playlistWindow, playlistEdits, playerReducer
-├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
+├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage); localAudio
+├── downloads/                       # downloadManager (pinned offline albums, playlists, liked songs), downloadedCollections, downloadedPages
 ├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
 ├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
@@ -394,6 +397,15 @@ rabbithole.app/
 - `context/themeContext.tsx`: current theme + accent, persisted per device.
 - `context/playerContext.tsx`: queue, current song, position, and `usePlayer()` actions (play, pause, seek, next, previous,
   add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; nothing else touches expo-audio.
+- `downloads/downloadManager.ts`: pinned downloads of albums, playlists and the liked songs, kept on the device until
+  removed. One module-level store (index, sequential queue, covers first; each song saved once however many downloads hold
+  it), stored through `helpers/downloads` (a file index on Android, Cache Storage on the web, never preferenceStorage:
+  SecureStore is too small). It belongs to the signed-in user: another user's downloads are cleared. `useDownloadSync`
+  keeps downloads in step with Navidrome whenever their pages are fetched. The player only asks `cache/localAudio`
+  (downloads first, then the cache ahead), so a downloaded song is never cached or streamed again.
+- **Offline:** the signed-in user is remembered, and a refresh that fails for lack of a connection never signs out.
+  Album, playlist and liked-songs queries start from the downloaded copy (`initialData`), and `Cover` shows downloaded art,
+  so downloads open and play with no connection; "Can't reach Rabbithole" shows once per outage.
 - `cast/castManager.ts`: devices and the cast session, over the providers this platform has (`cast/providers`). A connected
   provider hands the player an `AudioEngine` through `player/activeEngine.ts`; nothing else switches engines. Speakers fetch
   audio through signed cast links (`helpers/api/castLinks.ts`), never with the user's token.

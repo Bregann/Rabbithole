@@ -6,7 +6,7 @@ export type IconName =
   | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
-  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics'
+  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'download' | 'downloaded'
 
 interface IconProps {
   name: IconName
@@ -58,6 +58,8 @@ const shapes: Record<IconName, ReactNode> = {
   signOut: <Path d="M14 4h5v16h-5M9.5 8 5.5 12l4 4M5.5 12H16" />,
   arrowUp: <Path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />,
   arrowDown: <Path d="M12 5v14M18.5 12.5 12 19l-6.5-6.5" />,
+  download: <Path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />,
+  downloaded: <><Circle cx={12} cy={12} r={9} /><Path d="M12 7.5v8M8.5 12.5l3.5 3.5 3.5-3.5" /></>,
   cast: <Path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01" />,
   speaker: <><Rect x={5} y={2} width={14} height={20} rx={2} /><Circle cx={12} cy={14} r={4} /><Path d="M12 6h.01" /></>,
   tv: <><Rect x={2} y={4} width={20} height={13} rx={2} /><Path d="M8 21h8M12 17v4" /></>,
