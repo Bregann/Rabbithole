@@ -22,6 +22,9 @@ namespace Rabbithole.Domain.DTOs.Navidrome
         public DateTime? Starred { get; set; }
         public int? PlayCount { get; set; }
         public DateTime? Created { get; set; }
+
+        /// <summary>The MusicBrainz recording id from the file's tags (OpenSubsonic), when it has one</summary>
+        public string? MusicBrainzId { get; set; }
     }
 
     public class NavidromeAlbum

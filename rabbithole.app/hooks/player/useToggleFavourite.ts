@@ -8,7 +8,7 @@ export function useToggleFavourite() {
   const { setSongFavourite } = usePlayer()
   const mutation = useMutationPost<SetFavouriteRequest, void>({
     url: '/api/Library/SetFavourite',
-    invalidateQueries: [[QueryKeys.Album], [QueryKeys.Artist], [QueryKeys.LikedSongs], [QueryKeys.Playlist], [QueryKeys.Search], [QueryKeys.Home]],
+    invalidateQueries: [[QueryKeys.Album], [QueryKeys.Artist], [QueryKeys.LikedSongs], [QueryKeys.Playlist], [QueryKeys.Search], [QueryKeys.Home], [QueryKeys.MadeForYouPlaylist]],
   })
 
   return (song: { id: string, isFavourite: boolean }) => {
