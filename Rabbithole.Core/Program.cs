@@ -11,6 +11,7 @@ using Rabbithole.Core.Controllers;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
+using Rabbithole.Domain.Helpers.AudioMuse;
 using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Helpers.Navidrome;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
@@ -21,7 +22,9 @@ using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
+using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
@@ -31,6 +34,7 @@ using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
+using Rabbithole.Domain.Services.Radio;
 using Serilog;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -38,6 +42,7 @@ using System.Threading.RateLimiting;
 
 #if DEBUG
 using Hangfire.MemoryStorage;
+using Rabbithole.Domain.MockAudioMuse;
 using Rabbithole.Domain.MockNavidrome;
 using Testcontainers.PostgreSql;
 #else
@@ -93,6 +98,19 @@ builder.Services.AddScoped<INavidromeClient>(sp =>
 builder.Services.AddScoped<INavidromeClient>(sp => sp.GetRequiredService<NavidromeClient>());
 #endif
 
+// AudioMuse, for radio that goes by how songs sound. Optional: without the AudioMuseUrl setting radio uses Navidrome's similar songs
+builder.Services.AddHttpClient<AudioMuseClient>(c => c.Timeout = TimeSpan.FromSeconds(15));
+#if DEBUG
+// The mock library comes with a mock AudioMuse that knows its songs
+builder.Services.AddSingleton<MockAudioMuseClient>();
+builder.Services.AddScoped<IAudioMuseClient>(sp =>
+    string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
+        ? sp.GetRequiredService<MockAudioMuseClient>()
+        : sp.GetRequiredService<AudioMuseClient>());
+#else
+builder.Services.AddScoped<IAudioMuseClient>(sp => sp.GetRequiredService<AudioMuseClient>());
+#endif
+
 // Auth
 builder.Services.AddScoped<IAuthService, AuthService>();
 
@@ -108,6 +126,10 @@ builder.Services.AddScoped<ILibraryCoverArtService, LibraryCoverArtService>();
 // Playlists
 builder.Services.AddScoped<IPlaylistsService, PlaylistsService>();
 builder.Services.AddScoped<IPlaylistEditService, PlaylistEditService>();
+
+// Radio
+builder.Services.AddScoped<IRadioService, RadioService>();
+builder.Services.AddScoped<ISimilarSongsService, SimilarSongsService>();
 
 // Player
 builder.Services.AddScoped<IPlayerStreamService, PlayerStreamService>();

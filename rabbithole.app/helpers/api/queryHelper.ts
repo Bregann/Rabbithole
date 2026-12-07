@@ -11,6 +11,8 @@ import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
 import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
+import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
+import { RadioSeed } from '@/interfaces/radio/RadioSeed'
 import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 
 /**
@@ -91,4 +93,19 @@ export const playlistsQuery = () => queryOptions({
 export const playlistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.Playlist, playlistId],
   queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
+})
+
+// ── Radio ──
+
+const radioEndpoints: Record<RadioSeed['kind'], { url: string, param: string }> = {
+  song: { url: '/api/Radio/GetSongRadio', param: 'songId' },
+  album: { url: '/api/Radio/GetAlbumRadio', param: 'albumId' },
+  artist: { url: '/api/Radio/GetArtistRadio', param: 'artistId' },
+}
+
+/** Kept a few minutes, so starting the same radio again straight away plays the same songs */
+export const radioQuery = (seed: RadioSeed) => queryOptions({
+  queryKey: [QueryKeys.Radio, seed.kind, seed.id],
+  queryFn: () => getData<GetRadioDto>(radioEndpoints[seed.kind].url, { [radioEndpoints[seed.kind].param]: seed.id }),
+  staleTime: 5 * 60 * 1000,
 })

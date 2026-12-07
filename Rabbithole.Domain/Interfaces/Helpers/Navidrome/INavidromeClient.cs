@@ -17,6 +17,13 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Navidrome
         Task<NavidromeArtist[]> GetArtists(NavidromeCredentials credentials);
         Task<NavidromeArtist?> GetArtist(NavidromeCredentials credentials, string artistId);
         Task<NavidromeSong[]> GetRandomSongs(NavidromeCredentials credentials, int size);
+        Task<NavidromeSong?> GetSong(NavidromeCredentials credentials, string songId);
+
+        /// <summary>
+        /// Songs by similar artists, from Navidrome's metadata agents (Last.fm). Takes a song, album or artist id.
+        /// Empty when Navidrome knows none, or doesn't know the id
+        /// </summary>
+        Task<NavidromeSong[]> GetSimilarSongs(NavidromeCredentials credentials, string id, int count);
         Task<NavidromeSearchResult> GetStarred(NavidromeCredentials credentials);
         Task<NavidromeSearchResult> Search(NavidromeCredentials credentials, string query, int artistCount, int albumCount, int songCount);
 

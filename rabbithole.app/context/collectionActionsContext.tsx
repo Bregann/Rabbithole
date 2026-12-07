@@ -3,6 +3,7 @@ import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { CollectionSongs, fetchCollectionSongs } from '@/helpers/api/collectionSongs'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { useStartRadio } from '@/hooks/player/useStartRadio'
 import { CollectionRef } from '@/interfaces/CollectionRef'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
@@ -27,6 +28,7 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
   const queryClient = useQueryClient()
   const { play, addNext, addToEnd } = usePlayer()
   const { openAddToPlaylist } = useSongActions()
+  const startRadio = useStartRadio()
   const [target, setTarget] = useState<CollectionRef | null>(null)
 
   const value = useMemo<CollectionActionsContextType>(() => ({ openCollectionActions: setTarget }), [])
@@ -65,6 +67,12 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
             notificationHelper.success('Added to queue')
           })}
           onAddToPlaylist={() => withSongs(target, ({ songs }) => openAddToPlaylist(songs))}
+          onStartRadio={() => {
+            close()
+            if (target.kind !== 'playlist') {
+              startRadio({ kind: target.kind, id: target.id })
+            }
+          }}
           onGoToArtist={() => {
             close()
             if (target.artistId) {

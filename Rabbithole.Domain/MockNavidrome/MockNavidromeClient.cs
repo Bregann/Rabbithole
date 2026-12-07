@@ -93,6 +93,38 @@ namespace Rabbithole.Domain.MockNavidrome
             }
         }
 
+        public Task<NavidromeSong?> GetSong(NavidromeCredentials credentials, string songId)
+        {
+            lock (_lock)
+            {
+                var song = _data.Songs.FirstOrDefault(x => x.Id == songId);
+                return Task.FromResult(song == null ? null : Copy(song));
+            }
+        }
+
+        /// <summary>Like Navidrome's (similar artists from Last.fm): songs by every other artist, in a fixed shuffle per id</summary>
+        public Task<NavidromeSong[]> GetSimilarSongs(NavidromeCredentials credentials, string id, int count)
+        {
+            lock (_lock)
+            {
+                var artistId = _data.Songs.FirstOrDefault(x => x.Id == id)?.ArtistId
+                    ?? _data.Albums.FirstOrDefault(x => x.Id == id)?.ArtistId
+                    ?? _data.Artists.FirstOrDefault(x => x.Id == id)?.Id;
+
+                if (artistId == null)
+                {
+                    return Task.FromResult<NavidromeSong[]>([]);
+                }
+
+                return Task.FromResult(_data.Songs
+                    .Where(x => x.ArtistId != artistId)
+                    .OrderBy(x => StableHash.Of(id + x.Id))
+                    .Take(count)
+                    .Select(Copy)
+                    .ToArray());
+            }
+        }
+
         public Task<NavidromeSearchResult> GetStarred(NavidromeCredentials credentials)
         {
             lock (_lock)

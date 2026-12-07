@@ -2,6 +2,13 @@ namespace Rabbithole.Domain.Enums
 {
     public enum EnvironmentalSettingEnum
     {
+        // AudioMuse-AI, which finds songs that sound alike for radio, e.g. http://192.168.1.100:8000. Optional: without it
+        // radio uses Navidrome's similar songs
+        AudioMuseUrl,
+
+        // AudioMuse's API_TOKEN, when its authentication is on
+        AudioMuseApiToken,
+
         HangfireUsername,
         HangfirePassword,
 
