@@ -20,6 +20,12 @@ let wasPlaying = false
 let wasBuffering = false
 /** The track last reported through onTrackChange (or set by the app), so each change is reported once */
 let reportedKey: string | null = null
+/**
+ * True while setTracks edits the playlist. The web player reports each edit straight away, while `tracks` still
+ * holds the old list, so a removal before the current track would be read as a move to another song, and the
+ * player would follow it there
+ */
+let applyingEdits = false
 
 const keyOf = (track: AudioEngineTrack) => track.key
 // Any change to a waiting track's URL (newly cached, or a refreshed token) replaces it
@@ -57,6 +63,10 @@ const showOnLockScreen = (player: AudioPlaylist) => {
  * check too.
  */
 const reportCurrentTrack = (player: AudioPlaylist) => {
+  if (applyingEdits) {
+    return
+  }
+
   const track = tracks[player.currentIndex]
 
   if (track === undefined || track.key === reportedKey) {
@@ -69,6 +79,11 @@ const reportCurrentTrack = (player: AudioPlaylist) => {
 }
 
 const onStatus = (status: StatusWithError) => {
+  // Mid-edit statuses describe a half-built playlist; the next one after the edits says where things stand
+  if (applyingEdits) {
+    return
+  }
+
   events?.onProgress(status.currentTime, status.duration > 0 ? status.duration : tracks[status.currentIndex]?.durationSeconds ?? 0)
 
   if (status.playing !== wasPlaying || status.isBuffering !== wasBuffering) {
@@ -124,21 +139,26 @@ export const audioEngine: AudioEngine = {
   setTracks: (next, currentIndex) => {
     const player = getPlaylist()
     const plan = planPlaylistEdits({ current: tracks, currentIndex: player.currentIndex, next, nextIndex: currentIndex, keyOf, identityOf })
+    applyingEdits = true
 
-    if (plan.kind === 'rebuild') {
-      rebuild(player, next, currentIndex)
-    } else {
-      for (const edit of plan.edits) {
-        if (edit.type === 'skipTo') {
-          player.skipTo(edit.index)
-        } else if (edit.type === 'remove') {
-          player.remove(edit.index)
-        } else {
-          player.insert(sourceOf(edit.track), edit.index)
+    try {
+      if (plan.kind === 'rebuild') {
+        rebuild(player, next, currentIndex)
+      } else {
+        for (const edit of plan.edits) {
+          if (edit.type === 'skipTo') {
+            player.skipTo(edit.index)
+          } else if (edit.type === 'remove') {
+            player.remove(edit.index)
+          } else {
+            player.insert(sourceOf(edit.track), edit.index)
+          }
         }
-      }
 
-      tracks = next
+        tracks = next
+      }
+    } finally {
+      applyingEdits = false
     }
 
     // The app chose this track, so it doesn't need reporting back
