@@ -9,6 +9,8 @@ import MediaTile from '@/components/media/MediaTile'
 import StateView from '@/components/common/StateView'
 import TextInputModal from '@/components/modals/TextInputModal'
 import TrackList from '@/components/media/TrackList'
+import DecadeRow from '@/components/library/DecadeRow'
+import GenreTile from '@/components/library/GenreTile'
 import LibraryChips from '@/components/library/LibraryChips'
 import LibraryToolbar from '@/components/library/LibraryToolbar'
 import { usePlayer } from '@/context/playerContext'
@@ -20,9 +22,10 @@ import { pluralise } from '@/helpers/ui/formatHelper'
 import { LibraryView, albumMeta, albumSortLabels, artistMeta, isLibraryView, nextAlbumSort, playlistMeta } from '@/helpers/ui/libraryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { albumsQuery, artistsQuery, likedSongsQuery, playlistsQuery } from '@/helpers/api/queryHelper'
+import { albumsQuery, artistsQuery, genresQuery, likedSongsQuery, playlistsQuery, yearsQuery } from '@/helpers/api/queryHelper'
 import { albumRef, artistRef, downloadedRef, playlistRef } from '@/helpers/ui/collectionRefHelper'
 import { formatBytes } from '@/helpers/ui/downloadHelper'
+import { decadeParam } from '@/helpers/ui/yearsHelper'
 import { useCollectionDownload } from '@/hooks/downloads/useCollectionDownload'
 import { useDownloads } from '@/hooks/downloads/useDownloads'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
@@ -67,6 +70,8 @@ export default function LibraryScreen() {
   const albums = useInfiniteQuery({ ...albumsQuery(sort), enabled: view === 'albums' })
   const artists = useQuery({ ...artistsQuery(), enabled: view === 'artists' })
   const liked = useQuery({ ...likedSongsQuery(), enabled: view === 'songs' })
+  const genres = useQuery({ ...genresQuery(), enabled: view === 'genres' })
+  const years = useQuery({ ...yearsQuery(), enabled: view === 'years' })
   const likedDownloadState = useCollectionDownload('liked', LIKED_DOWNLOAD_ID, 'Your liked songs', () => (liked.data ? likedDownload(liked.data, Date.now()) : null))
 
   const createPlaylist = useMutationPost<CreatePlaylistRequest, CreatePlaylistDto>({
@@ -207,6 +212,50 @@ export default function LibraryScreen() {
                   ))}
                 </View>
               )}
+          </>
+        )
+
+      case 'genres':
+        if (genres.isLoading) {
+          return <StateView kind="loading" />
+        }
+        if (genres.isError) {
+          return <StateView kind="error" message={genres.error.message} onRetry={genres.refetch} />
+        }
+        return (
+          <>
+            <LibraryToolbar countLabel={pluralise(genres.data?.genres.length ?? 0, 'GENRE')} />
+            {genres.data?.genres.length === 0 && <StateView kind="empty" title="No genres yet" message="Songs tagged with a genre show up here." />}
+            <MediaCollection>
+              {genres.data?.genres.map((genre) => (
+                <GenreTile key={genre.name} genre={genre} onPress={() => router.push({ pathname: '/genre/[name]', params: { name: genre.name } })} />
+              ))}
+            </MediaCollection>
+          </>
+        )
+
+      case 'years':
+        if (years.isLoading) {
+          return <StateView kind="loading" />
+        }
+        if (years.isError) {
+          return <StateView kind="error" message={years.error.message} onRetry={years.refetch} />
+        }
+        return (
+          <>
+            <LibraryToolbar countLabel={pluralise(years.data?.decades.length ?? 0, 'DECADE')} />
+            {years.data?.decades.length === 0 && <StateView kind="empty" title="No release years yet" message="Albums tagged with the year they came out show up here." />}
+            <View>
+              {years.data?.decades.map((decade) => (
+                <DecadeRow
+                  key={decade.decade}
+                  decade={decade}
+                  compact={!isDesktop}
+                  onOpenDecade={() => router.push({ pathname: '/years/[range]', params: { range: decadeParam(decade.decade) } })}
+                  onOpenYear={(year) => router.push({ pathname: '/years/[range]', params: { range: String(year) } })}
+                />
+              ))}
+            </View>
           </>
         )
 

@@ -43,6 +43,59 @@ namespace Rabbithole.Domain.MockNavidrome
             }
         }
 
+        public Task<NavidromeAlbum[]> GetAlbumsByGenre(NavidromeCredentials credentials, string genre, int size, int offset)
+        {
+            lock (_lock)
+            {
+                return Task.FromResult(_data.Albums
+                    .Where(x => x.Genres.Any(g => g.Name == genre))
+                    .OrderBy(x => x.Name)
+                    .Skip(offset)
+                    .Take(size)
+                    .Select(CopyAlbum)
+                    .ToArray());
+            }
+        }
+
+        public Task<NavidromeAlbum[]> GetAlbumsByYear(NavidromeCredentials credentials, int fromYear, int toYear, int size, int offset)
+        {
+            lock (_lock)
+            {
+                // Like Navidrome: newest first when the range is given backwards
+                var inRange = _data.Albums.Where(x => x.Year >= Math.Min(fromYear, toYear) && x.Year <= Math.Max(fromYear, toYear));
+                var ordered = fromYear <= toYear ? inRange.OrderBy(x => x.Year).ThenBy(x => x.Name) : inRange.OrderByDescending(x => x.Year).ThenBy(x => x.Name);
+                return Task.FromResult(ordered.Skip(offset).Take(size).Select(CopyAlbum).ToArray());
+            }
+        }
+
+        public Task<NavidromeGenre[]> GetGenres(NavidromeCredentials credentials)
+        {
+            lock (_lock)
+            {
+                var genres = _data.Albums
+                    .SelectMany(album => album.Genres.Select(genre => (Genre: genre.Name, Album: album)))
+                    .GroupBy(x => x.Genre)
+                    .Select(group => new NavidromeGenre
+                    {
+                        Value = group.Key,
+                        AlbumCount = group.Count(),
+                        SongCount = group.Sum(x => x.Album.SongCount)
+                    })
+                    .OrderBy(x => x.Value)
+                    .ToArray();
+
+                return Task.FromResult(genres);
+            }
+        }
+
+        public Task<NavidromeSong[]> GetSongsByGenre(NavidromeCredentials credentials, string genre, int count, int offset)
+        {
+            lock (_lock)
+            {
+                return Task.FromResult(SongsInGenre(genre).Skip(offset).Take(count).Select(Copy).ToArray());
+            }
+        }
+
         public Task<NavidromeAlbum?> GetAlbum(NavidromeCredentials credentials, string albumId)
         {
             lock (_lock)
@@ -90,6 +143,21 @@ namespace Rabbithole.Domain.MockNavidrome
             lock (_lock)
             {
                 return Task.FromResult(_data.Songs.OrderBy(_ => Random.Shared.Next()).Take(size).Select(Copy).ToArray());
+            }
+        }
+
+        public Task<NavidromeSong[]> GetRandomSongs(NavidromeCredentials credentials, int size, string? genre, int? fromYear, int? toYear)
+        {
+            lock (_lock)
+            {
+                var songs = genre == null ? _data.Songs : SongsInGenre(genre);
+
+                return Task.FromResult(songs
+                    .Where(x => (fromYear == null || x.Year >= fromYear) && (toYear == null || x.Year <= toYear))
+                    .OrderBy(_ => Random.Shared.Next())
+                    .Take(size)
+                    .Select(Copy)
+                    .ToArray());
             }
         }
 
@@ -417,6 +485,13 @@ namespace Rabbithole.Domain.MockNavidrome
             var start = long.TryParse(parts[0], out var s) ? s : 0;
             var end = parts.Length > 1 && long.TryParse(parts[1], out var e) ? Math.Min(e, length - 1) : length - 1;
             return (Math.Min(start, length - 1), end);
+        }
+
+        /// <summary>A song takes every genre of its album, as tagging a whole album usually does</summary>
+        private IEnumerable<NavidromeSong> SongsInGenre(string genre)
+        {
+            var albumIds = _data.Albums.Where(x => x.Genres.Any(g => g.Name == genre)).Select(x => x.Id).ToHashSet();
+            return _data.Songs.Where(x => x.AlbumId != null && albumIds.Contains(x.AlbumId));
         }
 
         private NavidromeSong[] SongsById(string[] songIds)

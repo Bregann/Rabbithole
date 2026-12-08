@@ -38,6 +38,10 @@ namespace Rabbithole.Domain.DTOs.Navidrome
         public int Duration { get; set; }
         public int? Year { get; set; }
         public string? Genre { get; set; }
+
+        /// <summary>Every genre the album is tagged with (OpenSubsonic); Genre holds only the first</summary>
+        public NavidromeItemGenre[] Genres { get; set; } = [];
+
         public int? PlayCount { get; set; }
         public DateTime? Created { get; set; }
         public DateTime? Starred { get; set; }

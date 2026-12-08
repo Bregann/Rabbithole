@@ -15,7 +15,12 @@ import { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import { GetAlbumsDto } from '@/interfaces/api/library/GetAlbumsDto'
 import { GetArtistDto } from '@/interfaces/api/library/GetArtistDto'
 import { GetArtistsDto } from '@/interfaces/api/library/GetArtistsDto'
+import { GetGenreDto } from '@/interfaces/api/library/GetGenreDto'
+import { GetGenreSongsDto } from '@/interfaces/api/library/GetGenreSongsDto'
+import { GetGenresDto } from '@/interfaces/api/library/GetGenresDto'
 import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
+import { GetYearSongsDto } from '@/interfaces/api/library/GetYearSongsDto'
+import { GetYearsDto } from '@/interfaces/api/library/GetYearsDto'
 import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
 import { GetLyricsDto } from '@/interfaces/api/lyrics/GetLyricsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
@@ -103,6 +108,53 @@ export const likedSongsQuery = () => queryOptions({
   queryFn: () => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'),
   initialData: downloadedLikedSongs,
   initialDataUpdatedAt: 0,
+})
+
+export const genresQuery = () => queryOptions({
+  queryKey: [QueryKeys.Genres],
+  queryFn: () => getData<GetGenresDto>('/api/Library/GetGenres'),
+})
+
+export const genreQuery = (genre: string) => queryOptions({
+  queryKey: [QueryKeys.Genre, genre],
+  queryFn: () => getData<GetGenreDto>('/api/Library/GetGenre', { genre }),
+})
+
+export const genreAlbumsQuery = (genre: string) => infiniteQueryOptions({
+  queryKey: [QueryKeys.GenreAlbums, genre],
+  queryFn: ({ pageParam }) => getData<GetAlbumsDto>('/api/Library/GetGenreAlbums', { genre, offset: pageParam, size: ALBUM_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
+})
+
+export const SONG_PAGE_SIZE = 100
+
+export const genreSongsQuery = (genre: string) => infiniteQueryOptions({
+  queryKey: [QueryKeys.GenreSongs, genre],
+  queryFn: ({ pageParam }) => getData<GetGenreSongsDto>('/api/Library/GetGenreSongs', { genre, offset: pageParam, size: SONG_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * SONG_PAGE_SIZE : undefined),
+})
+
+/** The server reads every album to count them by year, so the overview is kept a while */
+export const yearsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Years],
+  queryFn: () => getData<GetYearsDto>('/api/Library/GetYears'),
+  staleTime: 10 * 60 * 1000,
+})
+
+export const yearAlbumsQuery = (fromYear: number, toYear: number) => infiniteQueryOptions({
+  queryKey: [QueryKeys.YearAlbums, fromYear, toYear],
+  queryFn: ({ pageParam }) => getData<GetAlbumsDto>('/api/Library/GetYearAlbums', { fromYear, toYear, offset: pageParam, size: ALBUM_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
+})
+
+/** A big range comes back as a random selection, so it's kept a while rather than reshuffled on every visit */
+export const yearSongsQuery = (fromYear: number, toYear: number) => queryOptions({
+  queryKey: [QueryKeys.YearSongs, fromYear, toYear],
+  queryFn: () => getData<GetYearSongsDto>('/api/Library/GetYearSongs', { fromYear, toYear }),
+  staleTime: 10 * 60 * 1000,
 })
 
 /** Keeps the last results on screen while the next search loads */

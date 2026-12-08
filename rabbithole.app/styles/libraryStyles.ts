@@ -84,4 +84,81 @@ export const makeLibraryStyles = (theme: Theme) => StyleSheet.create({
     alignItems: 'center',
     paddingTop: 12,
   },
+
+  // Genres and years
+  genreTile: {
+    minHeight: 96,
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colours.border,
+    backgroundColor: theme.colours.surface,
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  genreName: {
+    fontFamily: theme.fonts.headingMedium,
+    fontSize: 18,
+    lineHeight: 22,
+    color: theme.colours.text,
+  },
+  genreMeta: {
+    fontFamily: theme.fonts.mono,
+    fontSize: 11,
+    color: theme.colours.muted,
+  },
+  decadeRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colours.border,
+  },
+  decadeText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 6,
+  },
+  decadeTitle: {
+    fontFamily: theme.fonts.heading,
+    fontSize: 28,
+    lineHeight: 32,
+    letterSpacing: -0.8,
+    color: theme.colours.text,
+  },
+  decadeMeta: {
+    fontFamily: theme.fonts.mono,
+    fontSize: 11,
+    color: theme.colours.muted,
+  },
+  yearChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingTop: 6,
+  },
+  collage: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    borderRadius: 6,
+    overflow: 'hidden',
+    backgroundColor: theme.colours.raised,
+  },
+  collageCell: {
+    width: '50%',
+  },
+  collectionLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  collectionLinksCompact: {
+    justifyContent: 'center',
+  },
+  sampleNote: {
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    color: theme.colours.muted,
+  },
 })

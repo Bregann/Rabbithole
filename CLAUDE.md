@@ -85,7 +85,7 @@ Rabbithole.sln
 ```
 
 Features (use these names for folders across Domain, Tests and the app; never name a feature `System`, it shadows the .NET namespace):
-- **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
+- **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, genres, release years and decades, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome), the artist graph
   (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, artist pages like Lidarr's that add an artist unmonitored when opened and never remove or unmonitor anything, interactive release
@@ -225,7 +225,7 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 
 | Interface | Talks to | When |
 |---|---|---|
-| `INavidromeClient` | Navidrome Subsonic API: ping, browse, search, playlists, stream, cover art, scrobble, star, play queue, lyrics | v1 |
+| `INavidromeClient` | Navidrome Subsonic API: ping, browse (incl. genres and years), search, playlists, stream, cover art, scrobble, star, play queue, lyrics | v1 |
 | `ILrclibClient` | LRCLIB public API, no key: lyrics for songs Navidrome has none for. Off unless the `LrclibUrl` setting is there | lyrics |
 | `IDeezerClient` | Public API, no key: artist search, related artists, top tracks, previews. Off until the `DeezerUrl` setting exists | graph |
 | `IListenBrainzClient` | Public API, no key: user check, made-for-you playlists (JSPF), top artist stats | discovery |
