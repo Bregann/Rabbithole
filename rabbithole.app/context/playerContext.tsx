@@ -15,9 +15,11 @@ import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
+import { useCarHandOff } from '@/hooks/player/useCarHandOff'
 import { activeEngine } from '@/player/activeEngine'
 import { playerReducer } from '@/player/playerReducer'
 import { initialPlayerState } from '@/player/playerState'
+import { savedQueueSlice } from '@/player/savedQueue'
 import { buildPlaylistWindow, PlaylistWindowEntry } from '@/player/playlistWindow'
 import { advanceTracker, emptyTracker, startTracker } from '@/player/scrobbleTracker'
 import { newShuffleSeed } from '@/player/shuffleHelper'
@@ -25,7 +27,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 
 const RESTART_THRESHOLD_SECONDS = 3
-const MAX_SAVED_QUEUE = 1000
 
 export interface PlayerProgress {
   position: number
@@ -96,16 +97,6 @@ const DETACHED_EVENTS: AudioEngineEvents = {
   onTrackChange: () => {},
   onEnded: () => {},
   onError: () => {},
-}
-
-/** The server keeps at most 1000 songs and needs the current one among them */
-const queueToSave = (queue: SongItem[], index: number): SongItem[] => {
-  if (queue.length <= MAX_SAVED_QUEUE) {
-    return queue
-  }
-
-  const start = Math.min(Math.max(0, index - 100), queue.length - MAX_SAVED_QUEUE)
-  return queue.slice(start, start + MAX_SAVED_QUEUE)
 }
 
 export function PlayerProvider({ children }: PlayerProviderProps) {
@@ -342,7 +333,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     }
 
     const timer = setTimeout(() => {
-      const songs = queueToSave(queue, index)
+      const { songs } = savedQueueSlice(queue, index)
       const request: SavePlayQueueRequest = {
         songIds: songs.map((song) => song.id),
         currentSongId: queue[index]?.id ?? null,
@@ -388,6 +379,10 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   useEffect(() => {
     engine.setVolume(volume)
   }, [engine, volume])
+
+  // Android Auto: the car gets the queue when it connects, and the app takes it back afterwards
+  const getPosition = useCallback(() => progressRef.current.position, [])
+  useCarHandOff({ username, quality, stateRef, getPosition, engineRef, dispatch })
 
   const value = useMemo<PlayerContextType>(() => ({
     ...actions,
