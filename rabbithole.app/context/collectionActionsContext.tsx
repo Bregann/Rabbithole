@@ -3,6 +3,7 @@ import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { CollectionSongs, fetchCollectionSongs } from '@/helpers/api/collectionSongs'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { useNotForMe } from '@/hooks/feedback/useNotForMe'
 import { useStartRadio } from '@/hooks/player/useStartRadio'
 import { CollectionRef } from '@/interfaces/CollectionRef'
 import { useQueryClient } from '@tanstack/react-query'
@@ -29,6 +30,7 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
   const { play, addNext, addToEnd } = usePlayer()
   const { openAddToPlaylist } = useSongActions()
   const startRadio = useStartRadio()
+  const { notForMeArtist } = useNotForMe()
   const [target, setTarget] = useState<CollectionRef | null>(null)
 
   const value = useMemo<CollectionActionsContextType>(() => ({ openCollectionActions: setTarget }), [])
@@ -83,6 +85,12 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
             close()
             if (target.artistId) {
               router.push({ pathname: '/artist/[id]', params: { id: target.artistId } })
+            }
+          }}
+          onNotForMe={() => {
+            close()
+            if (target.kind === 'artist') {
+              notForMeArtist(target.id)
             }
           }}
           onClose={close}

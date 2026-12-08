@@ -22,6 +22,7 @@ using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Startup;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discover;
+using Rabbithole.Domain.Interfaces.Api.Feedback;
 using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Lyrics;
@@ -39,6 +40,7 @@ using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discover;
+using Rabbithole.Domain.Services.Feedback;
 using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
 using Rabbithole.Domain.Services.Lyrics;
@@ -158,6 +160,10 @@ builder.Services.AddScoped<IPlayerCastStreamService, PlayerCastStreamService>();
 builder.Services.AddScoped<IDiscoverService, DiscoverService>();
 builder.Services.AddScoped<IMadeForYouService, MadeForYouService>();
 builder.Services.AddScoped<ILibraryMatchService, LibraryMatchService>();
+
+// Feedback ("Not for me")
+builder.Services.AddScoped<IFeedbackService, FeedbackService>();
+builder.Services.AddScoped<IBlocklistService, BlocklistService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();

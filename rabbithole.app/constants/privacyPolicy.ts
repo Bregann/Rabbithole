@@ -1,7 +1,7 @@
 import { PolicySection } from '@/interfaces/privacy/PolicySection'
 
 // Google Play links to this page (rabbithole.bregan.me/privacy). Change the date when the wording changes.
-export const privacyPolicyUpdated = '7 December 2026'
+export const privacyPolicyUpdated = '8 December 2026'
 
 export const privacyPolicySections: PolicySection[] = [
   {
@@ -16,6 +16,7 @@ export const privacyPolicySections: PolicySection[] = [
       'Your Navidrome username and password. You sign in with your Navidrome account, and the Rabbithole server keeps your password encrypted so it can talk to Navidrome for you. It is never stored in plain text.',
       'Sign-in tokens, so you stay signed in. On Android they are kept in the device\'s secure storage; on the web they are cookies the page itself can\'t read.',
       'When you signed up and last signed in, whether you are a Navidrome admin, and which playlists you played and when (for "recently played" on the home page).',
+      'The songs and artists you mark "Not for me", so radio and shuffle can leave them out. Take them off the list in Settings.',
       'Your library, playlists, favourites, play counts and play queue stay in Navidrome, not in Rabbithole.',
     ],
   },

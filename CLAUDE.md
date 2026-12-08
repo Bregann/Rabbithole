@@ -83,8 +83,10 @@ Features (use these names for folders across Domain, Tests and the app; never na
 - **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome).
-- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
-- **Later:** `Requests` (Lidarr), `Feedback` (blocklist), `Podcasts`.
+- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
+  `Feedback` ("Not for me": songs and artists that radio, library shuffle and Made for you leave out; `IBlocklistService` gives
+  other features the list, matched by id and by `NormaliseArtistName()` / `NormaliseTitle()`).
+- **Later:** `Requests` (Lidarr), `Podcasts`.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
 

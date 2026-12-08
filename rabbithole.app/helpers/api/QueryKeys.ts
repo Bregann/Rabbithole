@@ -36,4 +36,7 @@ export enum QueryKeys {
 
   // ── Settings ──
   AccountSettings = 'accountSettings',
+
+  // ── Feedback ──
+  NotForMe = 'notForMe',
 }

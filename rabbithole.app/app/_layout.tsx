@@ -107,6 +107,7 @@ function RootNavigator() {
               <Stack.Screen name="(stack)/radio/[kind]/[id]" />
               <Stack.Screen name="(stack)/made-for-you/[id]" />
               <Stack.Screen name="(stack)/settings" />
+              <Stack.Screen name="(stack)/not-for-me" />
               <Stack.Screen
                 name="(stack)/now-playing"
                 options={{ animation: isDesktop ? 'none' : 'slide_from_bottom', presentation: isDesktop ? 'card' : 'fullScreenModal' }}

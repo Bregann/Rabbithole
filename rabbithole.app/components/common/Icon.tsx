@@ -6,7 +6,7 @@ export type IconName =
   | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
-  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics'
+  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'block'
 
 interface IconProps {
   name: IconName
@@ -63,6 +63,7 @@ const shapes: Record<IconName, ReactNode> = {
   tv: <><Rect x={2} y={4} width={20} height={13} rx={2} /><Path d="M8 21h8M12 17v4" /></>,
   phone: <><Rect x={6} y={2} width={12} height={20} rx={2} /><Path d="M11 18h2" /></>,
   lyrics: <Path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5" />,
+  block: <><Circle cx={12} cy={12} r={9} /><Path d="M5.6 5.6l12.8 12.8" /></>,
 }
 
 export default function Icon({ name, size = 22, colour }: IconProps) {

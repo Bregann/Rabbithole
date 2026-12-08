@@ -13,8 +13,9 @@ import { useAuth } from '@/context/authContext'
 import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsContext'
 import { useTheme } from '@/context/themeContext'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { accountSettingsQuery } from '@/helpers/api/queryHelper'
+import { accountSettingsQuery, notForMeQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
+import { notForMeCountLabel } from '@/helpers/ui/feedbackHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
@@ -42,6 +43,7 @@ export default function SettingsScreen() {
   const { theme, themeName, accentName, followSystem, setThemeName, setAccentName, setFollowSystem } = useTheme()
   const { quality, preloadCount, setQuality, setPreloadCount } = useDeviceSettings()
   const { data: accountSettings } = useQuery(accountSettingsQuery())
+  const { data: notForMe } = useQuery(notForMeQuery())
   const [editingListenBrainz, setEditingListenBrainz] = useState(false)
   const listenBrainzUsername = accountSettings?.listenBrainzUsername ?? null
 
@@ -92,6 +94,16 @@ export default function SettingsScreen() {
             onClose={() => setEditingListenBrainz(false)}
           />
         )}
+      </SettingsSection>
+
+      <SettingsSection title="Not for me">
+        <SettingRow
+          label={notForMe === undefined ? 'Not for me' : notForMeCountLabel(notForMe.items.length)}
+          hint="Songs and artists radio, shuffle and Discover leave out"
+          inline
+        >
+          <Button label="Manage" onPress={() => router.push('/not-for-me')} />
+        </SettingRow>
       </SettingsSection>
 
       <SettingsSection title="Appearance">
