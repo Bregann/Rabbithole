@@ -46,12 +46,15 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Http, ListenBrainz, Lrclib, Navidrome, ProjectMonitor, Settings, Startup
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, ProjectMonitor, Requests, Settings, Slskd, Startup
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
 │   ├── MockListenBrainz/            # DEBUG-only stand-in ListenBrainz, used alongside the mock Navidrome
 │   ├── MockAudioMuse/               # DEBUG-only stand-in AudioMuse, used alongside the mock Navidrome
+│   ├── MockLidarr/                  # DEBUG-only stand-in Lidarr (catalogue, releases, downloads), when LidarrUrl is empty
+│   ├── MockSlskd/                   # DEBUG-only stand-in slskd that drops its Soulseek connection now and then
+│   ├── MockDeezer/                  # DEBUG-only stand-in Deezer (related artists, top tracks, previews)
 │   ├── MockLrclib/                  # DEBUG-only stand-in LRCLIB, used alongside the mock Navidrome
 │   ├── Results/Result.cs            # Result / Result<T> (copied from ShutterStream)
 │   └── Services/<Feature>/
@@ -62,6 +65,7 @@ Rabbithole.sln
 │   ├── MockNavidrome/               # MockNavidromeClientTests
 │   ├── MockListenBrainz/            # MockListenBrainzClientTests
 │   ├── MockAudioMuse/               # MockAudioMuseClientTests
+│   ├── MockLidarr/, MockSlskd/, MockDeezer/
 │   ├── MockLrclib/                  # MockLrclibClientTests
 │   └── Extensions/                  # Plain unit tests
 ├── rabbithole.app/                  # Expo app: web + Android
@@ -82,9 +86,11 @@ Rabbithole.sln
 Features (use these names for folders across Domain, Tests and the app; never name a feature `System`, it shadows the .NET namespace):
 - **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
-  `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome).
+  `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome), the artist graph
+  (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with a weekly cap, interactive release
+  search and Soulseek status from slskd).
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
-- **Later:** `Requests` (Lidarr), `Feedback` (blocklist), `Podcasts`.
+- **Later:** `Feedback` (blocklist), `Podcasts`.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
 
@@ -145,6 +151,12 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   `MockAudioMuseClient` (`Domain/MockAudioMuse`); its newest album counts as not analysed yet, so radio's Navidrome fallback can be tried.
   `ILrclibClient` is `MockLrclibClient` (`Domain/MockLrclib`) as well. The made-up lyrics (`MockNavidrome/MockLyrics`) cover every
   case: synced and plain lyrics in Navidrome, synced lyrics only LRCLIB has, instrumentals, and songs with none.
+  Lidarr, slskd and Deezer are picked the same way, each by its own setting (`ExternalClientExtensions.AddExternalClientOrMock`):
+  `MockLidarrClient` (`Domain/MockLidarr`) knows the mock library's artists plus some the library lacks, answers interactive
+  searches with a mix of Soulseek, torrent and Usenet releases (good, short, transcoded, rejected) and "downloads" a grabbed one in
+  40 seconds (`Velvet Static` always fails); `MockSlskdClient` is connected for a minute then disconnected for 30 seconds, round
+  and round, and Reconnect starts the minute again; `MockDeezerClient` relates the same artists and plays generated previews.
+  DEBUG seeds those settings from `LIDARR_URL`, `LIDARR_API_KEY`, `SLSKD_URL`, `SLSKD_API_KEY` and `DEEZER_URL` (empty = mock).
 
 ### Controllers (`Rabbithole.Core/Controllers`)
 - Thin. One service call per action. **No business logic, no try/catch, no DbContext.**
@@ -208,9 +220,10 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 |---|---|---|
 | `INavidromeClient` | Navidrome Subsonic API: ping, browse, search, playlists, stream, cover art, scrobble, star, play queue, lyrics | v1 |
 | `ILrclibClient` | LRCLIB public API, no key: lyrics for songs Navidrome has none for. Off unless the `LrclibUrl` setting is there | lyrics |
-| `IDeezerClient` | Artist search, related artists, top tracks, previews (no key) | later |
+| `IDeezerClient` | Public API, no key: artist search, related artists, top tracks, previews. Off until the `DeezerUrl` setting exists | graph |
 | `IListenBrainzClient` | Public API, no key: user check, made-for-you playlists (JSPF), top artist stats | discovery |
-| `ILidarrClient` | Artist/album lookup + add | later |
+| `ILidarrClient` | v1 API with `X-Api-Key`: lookup, add, monitor, search, interactive search (`release`) and grab, queue, history. Off until `LidarrUrl` + `LidarrApiKey` exist | requests |
+| `ISlskdClient` | slskd `/api/v0/server` with `X-API-Key`: Soulseek connection state, reconnect (the key needs the readwrite role). Off until `SlskdUrl` + `SlskdApiKey` exist | requests |
 | `IAudioMuseClient` | Sonic similarity (`/api/similar_tracks`). Optional: off until the `AudioMuseUrl` setting exists | radio |
 
 - Clients only translate HTTP ↔ `DTOs/<Upstream>` types. No business rules in clients.

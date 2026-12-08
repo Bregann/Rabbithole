@@ -6,6 +6,7 @@ import AccentSwatch from '@/components/settings/AccentSwatch'
 import SettingRow from '@/components/settings/SettingRow'
 import SettingsSection from '@/components/settings/SettingsSection'
 import ThemeSwatch from '@/components/settings/ThemeSwatch'
+import StatusPill from '@/components/requests/StatusPill'
 import TextInputModal from '@/components/modals/TextInputModal'
 import { cacheManager } from '@/cache/cacheManager'
 import { AccentName, ThemeName, accentLabels, themePalettes } from '@/constants/theme'
@@ -13,10 +14,12 @@ import { useAuth } from '@/context/authContext'
 import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsContext'
 import { useTheme } from '@/context/themeContext'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { accountSettingsQuery } from '@/helpers/api/queryHelper'
+import { accountSettingsQuery, discoverFeaturesQuery, requestsQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
+import { allowanceLabel, canReconnectSoulseek, soulseekHint, soulseekStateLabel, soulseekStateTone } from '@/helpers/ui/requestHelper'
+import { useSoulseekStatus } from '@/hooks/requests/useSoulseekStatus'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -44,6 +47,9 @@ export default function SettingsScreen() {
   const { data: accountSettings } = useQuery(accountSettingsQuery())
   const [editingListenBrainz, setEditingListenBrainz] = useState(false)
   const listenBrainzUsername = accountSettings?.listenBrainzUsername ?? null
+  const { data: features } = useQuery(discoverFeaturesQuery())
+  const { data: requests } = useQuery({ ...requestsQuery(), enabled: features?.requestsEnabled === true, refetchInterval: false })
+  const soulseek = useSoulseekStatus(features?.soulseekStatusEnabled === true)
 
   const updateListenBrainz = useMutationPost<UpdateListenBrainzUsernameRequest, void>({
     url: '/api/Settings/UpdateListenBrainzUsername',
@@ -93,6 +99,30 @@ export default function SettingsScreen() {
           />
         )}
       </SettingsSection>
+
+      {(features?.requestsEnabled === true || features?.soulseekStatusEnabled === true) && (
+        <SettingsSection title="Requests">
+          {features.requestsEnabled && (
+            <SettingRow
+              label="Lidarr"
+              hint={requests !== undefined ? `Request albums and artists you don't have. ${allowanceLabel(requests.weeklyLimit, requests.usedThisWeek, requests.nextFreeAt).toLowerCase()}` : "Request albums and artists you don't have"}
+              inline
+            >
+              <Button label="Open requests" icon="download" onPress={() => router.push('/requests')} />
+            </SettingRow>
+          )}
+          {soulseek.status !== undefined && (
+            <SettingRow label="Soulseek" hint={soulseekHint(soulseek.status.state)} inline>
+              <View style={settingsStyles.options}>
+                <StatusPill label={soulseekStateLabel(soulseek.status.state).toUpperCase()} tone={soulseekStateTone(soulseek.status.state)} />
+                {canReconnectSoulseek(soulseek.status.state) && (
+                  <Button label="Reconnect" icon="refresh" loading={soulseek.reconnecting} onPress={soulseek.reconnect} />
+                )}
+              </View>
+            </SettingRow>
+          )}
+        </SettingsSection>
+      )}
 
       <SettingsSection title="Appearance">
         <SettingRow label="Theme">

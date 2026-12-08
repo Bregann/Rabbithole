@@ -1,11 +1,13 @@
+import Button from '@/components/common/Button'
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
+import ExploreCard from '@/components/discover/ExploreCard'
 import LinkListenBrainzCard from '@/components/discover/LinkListenBrainzCard'
 import MadeForYouShelf from '@/components/discover/MadeForYouShelf'
 import TopArtistsShelf from '@/components/discover/TopArtistsShelf'
 import { SHELF_TILE_WIDTH } from '@/components/media/MediaCollection'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { discoverQuery } from '@/helpers/api/queryHelper'
+import { discoverFeaturesQuery, discoverQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
@@ -25,6 +27,11 @@ export default function DiscoverScreen() {
   const padding = usePagePadding()
   const tileWidth = isDesktop ? undefined : SHELF_TILE_WIDTH
   const { data, isLoading, isError, error, refetch } = useQuery(discoverQuery())
+  const { data: features } = useQuery(discoverFeaturesQuery())
+  const graphEnabled = features?.graphEnabled === true
+  const requestsEnabled = features?.requestsEnabled === true
+  const openGraph = (artistName: string) => router.push({ pathname: '/graph', params: { artist: artistName } })
+  const openRequests = () => router.push('/requests')
 
   const link = useMutationPost<UpdateListenBrainzUsernameRequest, void>({
     url: '/api/Settings/UpdateListenBrainzUsername',
@@ -40,6 +47,11 @@ export default function DiscoverScreen() {
       <View style={discoverStyles.header}>
         <Text style={[styles.title, !isDesktop && styles.titleCompact]} accessibilityRole="header">Discover</Text>
         {linked && <Text style={discoverStyles.source}>{`FROM LISTENBRAINZ · ${data.listenBrainzUsername?.toUpperCase()}`}</Text>}
+        {requestsEnabled && (
+          <View style={discoverStyles.headerActions}>
+            <Button label="Requests" icon="download" onPress={openRequests} />
+          </View>
+        )}
       </View>
 
       {isLoading && <StateView kind="loading" />}
@@ -65,10 +77,28 @@ export default function DiscoverScreen() {
             {data.topArtists.length === 0
               ? <StateView kind="empty" message="ListenBrainz hasn't worked out your top artists yet. It updates them every day." />
               : (
-                <TopArtistsShelf artists={data.topArtists} tileWidth={tileWidth} onOpenArtist={(id) => router.push({ pathname: '/artist/[id]', params: { id } })} />
+                <TopArtistsShelf
+                  artists={data.topArtists}
+                  tileWidth={tileWidth}
+                  onOpenArtist={(id) => router.push({ pathname: '/artist/[id]', params: { id } })}
+                  onExploreArtist={graphEnabled ? openGraph : undefined}
+                />
               )}
           </View>
         </>
+      )}
+
+      {data !== undefined && (graphEnabled || requestsEnabled) && (
+        <View style={section}>
+          <SectionHeader number={linked ? '03' : '01'} title="Beyond your library" />
+          <ExploreCard
+            startingArtists={data.topArtists.slice(0, 3).map((artist) => artist.libraryArtist?.name ?? artist.name)}
+            graphEnabled={graphEnabled && data.topArtists.length > 0}
+            requestsEnabled={requestsEnabled}
+            onOpenGraph={openGraph}
+            onOpenRequests={openRequests}
+          />
+        </View>
       )}
     </ScrollView>
   )

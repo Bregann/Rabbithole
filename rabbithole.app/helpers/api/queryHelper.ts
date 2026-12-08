@@ -1,7 +1,10 @@
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
+import { GetArtistGraphDto } from '@/interfaces/api/discover/GetArtistGraphDto'
+import { GetArtistTopTracksDto } from '@/interfaces/api/discover/GetArtistTopTracksDto'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
+import { GetDiscoverFeaturesDto } from '@/interfaces/api/discover/GetDiscoverFeaturesDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
 import { GetHomeDto } from '@/interfaces/api/home/GetHomeDto'
@@ -15,6 +18,10 @@ import { GetLyricsDto } from '@/interfaces/api/lyrics/GetLyricsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
+import { GetReleasesDto } from '@/interfaces/api/requests/GetReleasesDto'
+import { GetRequestsDto } from '@/interfaces/api/requests/GetRequestsDto'
+import { GetSoulseekStatusDto } from '@/interfaces/api/requests/GetSoulseekStatusDto'
+import { SearchRequestablesDto } from '@/interfaces/api/requests/SearchRequestablesDto'
 import { GetAccountSettingsDto } from '@/interfaces/api/settings/GetAccountSettingsDto'
 import { RadioSeed } from '@/interfaces/radio/RadioSeed'
 import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
@@ -26,9 +33,12 @@ import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepP
  * QueryClient itself. Mutations have the same arrangement in helpers/mutations.
  */
 
-/** GET for a query: resolves with the body, or throws an ApiError so the query shows its error state */
-export const getData = async <T>(url: string, params?: Record<string, string | number>): Promise<T> => {
-  const response = await authApiClient.get<T>(url, { params })
+/**
+ * GET for a query: resolves with the body, or throws an ApiError so the query shows its error state. A timeout
+ * replaces the usual one for the rare endpoint that waits on something slow.
+ */
+export const getData = async <T>(url: string, params?: Record<string, string | number>, timeout?: number): Promise<T> => {
+  const response = await authApiClient.get<T>(url, { params, timeout })
   throwIfFailed(response)
   return response.data
 }
@@ -135,6 +145,62 @@ export const madeForYouPlaylistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.MadeForYouPlaylist, playlistId],
   queryFn: () => getData<GetMadeForYouPlaylistDto>('/api/Discover/GetMadeForYouPlaylist', { playlistId }),
   staleTime: 10 * 60 * 1000,
+})
+
+/** What the server has beyond Navidrome: the graph (Deezer), requests (Lidarr) and Soulseek status (slskd) */
+export const discoverFeaturesQuery = () => queryOptions({
+  queryKey: [QueryKeys.DiscoverFeatures],
+  queryFn: () => getData<GetDiscoverFeaturesDto>('/api/Discover/GetFeatures'),
+  staleTime: 10 * 60 * 1000,
+})
+
+/** From an artist's name or Deezer id; the API keeps each graph for hours, so this does too for a while */
+export const artistGraphQuery = (start: { artistName?: string, deezerArtistId?: number }) => queryOptions({
+  queryKey: [QueryKeys.ArtistGraph, start.deezerArtistId ?? null, start.artistName ?? null],
+  queryFn: () => getData<GetArtistGraphDto>('/api/Graph/GetArtistGraph', {
+    ...(start.deezerArtistId !== undefined ? { deezerArtistId: start.deezerArtistId } : {}),
+    ...(start.artistName !== undefined ? { artistName: start.artistName } : {}),
+  }),
+  staleTime: 30 * 60 * 1000,
+})
+
+export const topTracksQuery = (deezerArtistId: number) => queryOptions({
+  queryKey: [QueryKeys.TopTracks, deezerArtistId],
+  queryFn: () => getData<GetArtistTopTracksDto>('/api/Graph/GetTopTracks', { deezerArtistId }),
+  staleTime: 30 * 60 * 1000,
+})
+
+// ── Requests ──
+
+/** Statuses move while Lidarr downloads, so the list refreshes itself while it's on screen */
+export const requestsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Requests],
+  queryFn: () => getData<GetRequestsDto>('/api/Requests/GetRequests'),
+  refetchInterval: 5000,
+})
+
+export const requestSearchQuery = (query: string) => queryOptions({
+  queryKey: [QueryKeys.RequestSearch, query],
+  queryFn: () => getData<SearchRequestablesDto>('/api/Requests/Search', { query }),
+  placeholderData: keepPreviousData,
+})
+
+// Lidarr waits for every indexer before it answers, which can take well over a minute
+const RELEASE_SEARCH_TIMEOUT_MS = 150_000
+
+/** Lidarr keeps a search's results for 30 minutes, after which grabbing one fails; refreshed well before that */
+export const releasesQuery = (requestId: number) => queryOptions({
+  queryKey: [QueryKeys.Releases, requestId],
+  queryFn: () => getData<GetReleasesDto>('/api/Requests/GetReleases', { requestId }, RELEASE_SEARCH_TIMEOUT_MS),
+  staleTime: 10 * 60 * 1000,
+  retry: false,
+})
+
+/** slskd drops its connection now and then, so the status is checked every few seconds while it's on screen */
+export const soulseekStatusQuery = () => queryOptions({
+  queryKey: [QueryKeys.SoulseekStatus],
+  queryFn: () => getData<GetSoulseekStatusDto>('/api/Soulseek/GetStatus'),
+  refetchInterval: 4000,
 })
 
 // ── Settings ──

@@ -13,12 +13,16 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.AudioMuse;
+using Rabbithole.Domain.Helpers.Deezer;
 using Rabbithole.Domain.Helpers.Http;
+using Rabbithole.Domain.Helpers.Lidarr;
 using Rabbithole.Domain.Helpers.ListenBrainz;
 using Rabbithole.Domain.Helpers.Lrclib;
 using Rabbithole.Domain.Helpers.Navidrome;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
+using Rabbithole.Domain.Helpers.Requests;
 using Rabbithole.Domain.Helpers.Settings;
+using Rabbithole.Domain.Helpers.Slskd;
 using Rabbithole.Domain.Helpers.Startup;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discover;
@@ -28,15 +32,20 @@ using Rabbithole.Domain.Interfaces.Api.Lyrics;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
 using Rabbithole.Domain.Interfaces.Api.Radio;
+using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
+using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
+using Rabbithole.Domain.Interfaces.Helpers.Requests;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
+using Rabbithole.Domain.Interfaces.Helpers.Slskd;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discover;
 using Rabbithole.Domain.Services.Home;
@@ -45,6 +54,7 @@ using Rabbithole.Domain.Services.Lyrics;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
 using Rabbithole.Domain.Services.Radio;
+using Rabbithole.Domain.Services.Requests;
 using Rabbithole.Domain.Services.Settings;
 using Serilog;
 using System.Text;
@@ -54,9 +64,12 @@ using System.Threading.RateLimiting;
 #if DEBUG
 using Hangfire.MemoryStorage;
 using Rabbithole.Domain.MockAudioMuse;
+using Rabbithole.Domain.MockDeezer;
+using Rabbithole.Domain.MockLidarr;
 using Rabbithole.Domain.MockListenBrainz;
 using Rabbithole.Domain.MockLrclib;
 using Rabbithole.Domain.MockNavidrome;
+using Rabbithole.Domain.MockSlskd;
 using Testcontainers.PostgreSql;
 #else
 using Hangfire.PostgreSql;
@@ -96,6 +109,12 @@ builder.Services.AddSingleton<ILocalNetworkAddressHelper, LocalNetworkAddressHel
 builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
+builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
+builder.Services.AddScoped<ILidarrAddDefaultsHelper, LidarrAddDefaultsHelper>();
+
+// Deezer lookups for the graph are kept in memory for a few hours (Deezer allows about 50 requests every 5 seconds)
+builder.Services.AddMemoryCache();
 
 // External clients: each is a typed HttpClient, mapped to its interface below
 // Navidrome. Streams can run for minutes, but the timeout only covers getting the response headers
@@ -110,6 +129,17 @@ builder.Services.AddHttpClient<ListenBrainzClient>(c =>
 });
 // LRCLIB, for lyrics Navidrome doesn't have. Optional: without the LrclibUrl setting only Navidrome's lyrics are used
 builder.Services.AddHttpClient<LrclibClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+// Lidarr, for requests. Optional: without the LidarrUrl setting requests are hidden. The interactive search waits for
+// every indexer (Soulseek searches take a while), so it gets a long timeout
+builder.Services.AddHttpClient<LidarrClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
+// slskd, for the Soulseek connection status. Optional: without the SlskdUrl setting the status isn't shown
+builder.Services.AddHttpClient<SlskdClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+// Deezer, for the artist graph and previews. Optional: without the DeezerUrl setting the graph is hidden
+builder.Services.AddHttpClient<DeezerClient>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(15);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("Rabbithole");
+});
 
 #if DEBUG
 // With no NavidromeUrl setting the app runs against a made-up library, and the other services get mocks that know its songs
@@ -117,11 +147,18 @@ builder.Services.AddExternalClientOrMock<INavidromeClient, NavidromeClient, Mock
 builder.Services.AddExternalClientOrMock<IAudioMuseClient, AudioMuseClient, MockAudioMuseClient>();
 builder.Services.AddExternalClientOrMock<IListenBrainzClient, ListenBrainzClient, MockListenBrainzClient>();
 builder.Services.AddExternalClientOrMock<ILrclibClient, LrclibClient, MockLrclibClient>();
+// Lidarr, slskd and Deezer are optional whatever Navidrome is, so each gets its mock when its own setting is empty
+builder.Services.AddExternalClientOrMock<ILidarrClient, LidarrClient, MockLidarrClient>(EnvironmentalSettingEnum.LidarrUrl);
+builder.Services.AddExternalClientOrMock<ISlskdClient, SlskdClient, MockSlskdClient>(EnvironmentalSettingEnum.SlskdUrl);
+builder.Services.AddExternalClientOrMock<IDeezerClient, DeezerClient, MockDeezerClient>(EnvironmentalSettingEnum.DeezerUrl);
 #else
 builder.Services.AddExternalClient<INavidromeClient, NavidromeClient>();
 builder.Services.AddExternalClient<IAudioMuseClient, AudioMuseClient>();
 builder.Services.AddExternalClient<IListenBrainzClient, ListenBrainzClient>();
 builder.Services.AddExternalClient<ILrclibClient, LrclibClient>();
+builder.Services.AddExternalClient<ILidarrClient, LidarrClient>();
+builder.Services.AddExternalClient<ISlskdClient, SlskdClient>();
+builder.Services.AddExternalClient<IDeezerClient, DeezerClient>();
 #endif
 
 // Auth
@@ -158,6 +195,17 @@ builder.Services.AddScoped<IPlayerCastStreamService, PlayerCastStreamService>();
 builder.Services.AddScoped<IDiscoverService, DiscoverService>();
 builder.Services.AddScoped<IMadeForYouService, MadeForYouService>();
 builder.Services.AddScoped<ILibraryMatchService, LibraryMatchService>();
+builder.Services.AddScoped<IDiscoverFeaturesService, DiscoverFeaturesService>();
+builder.Services.AddScoped<IArtistGraphService, ArtistGraphService>();
+builder.Services.AddScoped<IArtistPreviewService, ArtistPreviewService>();
+
+// Requests
+builder.Services.AddScoped<IRequestSearchService, RequestSearchService>();
+builder.Services.AddScoped<IRequestCreateService, RequestCreateService>();
+builder.Services.AddScoped<IRequestListService, RequestListService>();
+builder.Services.AddScoped<IRequestStatusService, RequestStatusService>();
+builder.Services.AddScoped<IReleaseSearchService, ReleaseSearchService>();
+builder.Services.AddScoped<ISoulseekStatusService, SoulseekStatusService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
@@ -189,8 +237,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
 
         // Android and desktop send "Authorization: Bearer"; the web sends its HttpOnly cookie.
-        // Android's native player can't send headers with a playlist's audio or the lock-screen artwork, so those two
-        // endpoints (and only those) also take the token from the query string
+        // Android's native player can't send headers with a playlist's audio, the lock-screen artwork or a preview, so
+        // those endpoints (and only those) also take the token from the query string
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
@@ -201,7 +249,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 }
 
                 if (string.IsNullOrEmpty(context.Token)
-                    && (context.Request.Path.StartsWithSegments("/api/Player/Stream") || context.Request.Path.StartsWithSegments("/api/Library/GetCoverArt"))
+                    && (context.Request.Path.StartsWithSegments("/api/Player/Stream")
+                        || context.Request.Path.StartsWithSegments("/api/Library/GetCoverArt")
+                        || context.Request.Path.StartsWithSegments("/api/Graph/GetPreview"))
                     && context.Request.Query.TryGetValue("access_token", out var queryToken))
                 {
                     context.Token = queryToken;
@@ -338,6 +388,21 @@ app.UseCors(policy => policy
 if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl)))
 {
     Log.Warning("[Navidrome] Using the mock library. Set NAVIDROME_URL to use a real Navidrome");
+}
+
+if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.LidarrUrl)))
+{
+    Log.Warning("[Lidarr] Using the mock Lidarr. Set LIDARR_URL and LIDARR_API_KEY to use a real one");
+}
+
+if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.SlskdUrl)))
+{
+    Log.Warning("[Slskd] Using the mock slskd, which drops its connection every minute. Set SLSKD_URL and SLSKD_API_KEY to use a real one");
+}
+
+if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.DeezerUrl)))
+{
+    Log.Warning("[Deezer] Using the mock Deezer. Set DEEZER_URL (https://api.deezer.com) to use the real one");
 }
 #endif
 

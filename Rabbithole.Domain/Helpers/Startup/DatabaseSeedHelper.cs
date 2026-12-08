@@ -50,6 +50,22 @@ namespace Rabbithole.Domain.Helpers.Startup
                 Value = Environment.GetEnvironmentVariable("AUDIOMUSE_API_TOKEN") ?? ""
             });
 
+            // Set LIDARR_URL and LIDARR_API_KEY to request from a real Lidarr; without them the mock Lidarr is used.
+            // The profiles and root folder are left empty so Lidarr's first ones are used
+            await AddSetting(context, EnvironmentalSettingEnum.LidarrUrl, Environment.GetEnvironmentVariable("LIDARR_URL") ?? "");
+            await AddSetting(context, EnvironmentalSettingEnum.LidarrApiKey, Environment.GetEnvironmentVariable("LIDARR_API_KEY") ?? "");
+            await AddSetting(context, EnvironmentalSettingEnum.LidarrQualityProfileId, "");
+            await AddSetting(context, EnvironmentalSettingEnum.LidarrMetadataProfileId, "");
+            await AddSetting(context, EnvironmentalSettingEnum.LidarrRootFolderPath, "");
+            await AddSetting(context, EnvironmentalSettingEnum.LidarrWeeklyRequestLimit, "5");
+
+            // Set SLSKD_URL and SLSKD_API_KEY to show a real slskd's Soulseek connection; without them the mock flaps
+            await AddSetting(context, EnvironmentalSettingEnum.SlskdUrl, Environment.GetEnvironmentVariable("SLSKD_URL") ?? "");
+            await AddSetting(context, EnvironmentalSettingEnum.SlskdApiKey, Environment.GetEnvironmentVariable("SLSKD_API_KEY") ?? "");
+
+            // Set DEEZER_URL to https://api.deezer.com to use the real Deezer for the graph; without it the mock is used
+            await AddSetting(context, EnvironmentalSettingEnum.DeezerUrl, Environment.GetEnvironmentVariable("DEEZER_URL") ?? "");
+
             // The Expo web dev server
             await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
             {
@@ -58,6 +74,11 @@ namespace Rabbithole.Domain.Helpers.Startup
             });
 
             await context.SaveChangesAsync();
+        }
+
+        private static async Task AddSetting(AppDbContext context, EnvironmentalSettingEnum key, string value)
+        {
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting { Key = key.ToString(), Value = value });
         }
     }
 }

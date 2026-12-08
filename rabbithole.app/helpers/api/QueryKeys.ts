@@ -33,6 +33,15 @@ export enum QueryKeys {
   // ── Discover ──
   Discover = 'discover',
   MadeForYouPlaylist = 'madeForYouPlaylist',
+  DiscoverFeatures = 'discoverFeatures',
+  ArtistGraph = 'artistGraph',
+  TopTracks = 'topTracks',
+
+  // ── Requests ──
+  Requests = 'requests',
+  RequestSearch = 'requestSearch',
+  Releases = 'releases',
+  SoulseekStatus = 'soulseekStatus',
 
   // ── Settings ──
   AccountSettings = 'accountSettings',

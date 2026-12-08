@@ -1,4 +1,5 @@
 import Cover from '@/components/common/Cover'
+import IconButton from '@/components/common/IconButton'
 import { formatDuration } from '@/helpers/ui/formatHelper'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -12,10 +13,12 @@ interface MissingSongRowProps {
   albumName: string | null
   durationSeconds: number | null
   coverUrl: string | null
+  /** Set when the server has Lidarr: opens a request for the song's album */
+  onRequest?: () => void
 }
 
 /** A song ListenBrainz picked that the library doesn't have, so it can't be played */
-export default function MissingSongRow({ title, artistName, albumName, durationSeconds, coverUrl }: MissingSongRowProps) {
+export default function MissingSongRow({ title, artistName, albumName, durationSeconds, coverUrl, onRequest }: MissingSongRowProps) {
   const commonStyles = useThemedStyles(makeCommonStyles)
   const styles = useThemedStyles(makeDiscoverStyles)
   const { isDesktop } = useResponsive()
@@ -32,7 +35,9 @@ export default function MissingSongRow({ title, artistName, albumName, durationS
       {isDesktop && <Text style={commonStyles.trackAlbum} numberOfLines={1}>{albumName ?? ''}</Text>}
       {isDesktop && <View style={styles.missingButtonColumn} />}
       <Text style={commonStyles.trackDuration}>{durationSeconds !== null ? formatDuration(durationSeconds) : ''}</Text>
-      <View style={styles.missingButtonColumn} />
+      {onRequest !== undefined
+        ? <IconButton icon="download" label={`Request ${albumName ?? title}`} onPress={onRequest} size={32} iconSize={18} />
+        : <View style={styles.missingButtonColumn} />}
     </View>
   )
 }

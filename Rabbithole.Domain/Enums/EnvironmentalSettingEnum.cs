@@ -9,8 +9,31 @@ namespace Rabbithole.Domain.Enums
         // AudioMuse's API_TOKEN, when its authentication is on
         AudioMuseApiToken,
 
+        // Deezer's public API, for the artist graph, related artists and 30-second previews, e.g. https://api.deezer.com.
+        // Optional: leave it out to hide the graph, as looking an artist up sends their name to Deezer
+        DeezerUrl,
+
         HangfireUsername,
         HangfirePassword,
+
+        // Lidarr, which fetches the artists and albums people request, e.g. http://192.168.1.100:8686. Optional: without it
+        // requests are hidden
+        LidarrUrl,
+
+        // Lidarr's API key (Settings > General)
+        LidarrApiKey,
+
+        // Lidarr's quality profile id for requested artists. Optional: the root folder's default, else Lidarr's first profile
+        LidarrQualityProfileId,
+
+        // Lidarr's metadata profile id for requested artists. Optional: the root folder's default, else Lidarr's first profile
+        LidarrMetadataProfileId,
+
+        // Where Lidarr puts requested artists, e.g. /music. Optional: Lidarr's first root folder
+        LidarrRootFolderPath,
+
+        // How many requests each person can make in any seven days. Optional: 5 when left out, 0 for no limit
+        LidarrWeeklyRequestLimit,
 
         // LRCLIB, where lyrics come from when Navidrome has none, e.g. https://lrclib.net. Leave it out to only use Navidrome's
         // lyrics: looking a song up sends its title, artist and album to LRCLIB
@@ -18,6 +41,13 @@ namespace Rabbithole.Domain.Enums
 
         // Navidrome server everyone signs in with and streams from, e.g. http://192.168.1.100:4533
         NavidromeUrl,
+
+        // slskd, the Soulseek client Lidarr downloads through (e.g. with Tubifarry), e.g. http://192.168.1.100:5030.
+        // Optional: without it Rabbithole can't show whether Soulseek is connected
+        SlskdUrl,
+
+        // An slskd API key (its web.authentication.api_keys). Reconnecting needs a read-write key
+        SlskdApiKey,
 
         // Key for reporting to Project Monitor (copy it from its Manage projects page)
         ProjectMonitorApiKey,

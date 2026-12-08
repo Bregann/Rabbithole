@@ -1,0 +1,194 @@
+using Microsoft.EntityFrameworkCore;
+using Rabbithole.Domain.Database.Context;
+using Rabbithole.Domain.Database.Models;
+using Rabbithole.Domain.DTOs.Lidarr;
+using Rabbithole.Domain.DTOs.Requests.Requests;
+using Rabbithole.Domain.DTOs.Requests.Responses;
+using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Extensions;
+using Rabbithole.Domain.Interfaces.Api.Requests;
+using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
+using Rabbithole.Domain.Interfaces.Helpers.Requests;
+using Rabbithole.Domain.Results;
+using Serilog;
+
+namespace Rabbithole.Domain.Services.Requests
+{
+    /// <summary>
+    /// Adds requests to Lidarr the way the brief settled on: a new artist is added monitoring nothing, so only the requested
+    /// album is monitored and searched for. Every request counts towards the requester's weekly limit.
+    /// </summary>
+    public class RequestCreateService(
+        AppDbContext context,
+        ILidarrClient lidarrClient,
+        ILidarrAddDefaultsHelper lidarrAddDefaultsHelper,
+        IRequestQuotaHelper requestQuotaHelper,
+        ICurrentUserHelper currentUserHelper,
+        TimeProvider timeProvider) : IRequestCreateService
+    {
+        private const string NotSetUp = "Requests aren't set up on this server";
+
+        public async Task<Result<RequestAlbumDto>> RequestAlbum(RequestAlbumRequest request)
+        {
+            if (!lidarrClient.IsConfigured)
+            {
+                return Result.Fail<RequestAlbumDto>(NotSetUp);
+            }
+
+            if (await context.MusicRequests.AnyAsync(x => x.Kind == RequestKind.Album && x.ForeignAlbumId == request.ForeignAlbumId))
+            {
+                return Result.ConflictFail<RequestAlbumDto>("This album has already been requested");
+            }
+
+            var limitReached = await LimitReached();
+
+            if (limitReached != null)
+            {
+                return Result.Fail<RequestAlbumDto>(limitReached);
+            }
+
+            var album = await lidarrClient.GetAlbumByForeignId(request.ForeignAlbumId);
+
+            if (album != null)
+            {
+                if (album.IsComplete())
+                {
+                    return Result.ConflictFail<RequestAlbumDto>("Lidarr already has this album");
+                }
+
+                // Lidarr knows it (another album by an artist it has) but isn't after it yet
+                await lidarrClient.SetAlbumsMonitored([album.Id], true);
+
+                if (request.SearchAutomatically)
+                {
+                    await lidarrClient.SearchAlbums([album.Id]);
+                }
+            }
+            else
+            {
+                var lookup = (await lidarrClient.LookupAlbums($"lidarr:{request.ForeignAlbumId}"))
+                    .FirstOrDefault(x => string.Equals(x.ForeignAlbumId, request.ForeignAlbumId, StringComparison.OrdinalIgnoreCase));
+
+                if (lookup?.Artist == null)
+                {
+                    return Result.NotFoundFail<RequestAlbumDto>("MusicBrainz doesn't know this album");
+                }
+
+                album = await lidarrClient.AddAlbum(await PrepareAlbum(lookup, request.SearchAutomatically));
+            }
+
+            var saved = await Save(new MusicRequest
+            {
+                UserId = currentUserHelper.UserId,
+                Kind = RequestKind.Album,
+                ArtistName = album.Artist?.ArtistName ?? "",
+                AlbumTitle = album.Title,
+                ForeignArtistId = album.Artist?.ForeignArtistId ?? "",
+                ForeignAlbumId = album.ForeignAlbumId,
+                LidarrArtistId = album.ArtistId,
+                LidarrAlbumId = album.Id,
+                CoverUrl = album.GetCoverUrl(),
+                RequestedAt = timeProvider.GetUtcNow().UtcDateTime
+            });
+
+            Log.Information($"[Requests] User {saved.UserId} requested {saved.ArtistName} - {saved.AlbumTitle} ({(request.SearchAutomatically ? "automatic search" : "choosing a release")})");
+            return Result.Ok(new RequestAlbumDto { RequestId = saved.Id });
+        }
+
+        public async Task<Result<RequestArtistDto>> RequestArtist(RequestArtistRequest request)
+        {
+            if (!lidarrClient.IsConfigured)
+            {
+                return Result.Fail<RequestArtistDto>(NotSetUp);
+            }
+
+            if (await context.MusicRequests.AnyAsync(x => x.Kind == RequestKind.Artist && x.ForeignArtistId == request.ForeignArtistId))
+            {
+                return Result.ConflictFail<RequestArtistDto>("This artist has already been requested");
+            }
+
+            var limitReached = await LimitReached();
+
+            if (limitReached != null)
+            {
+                return Result.Fail<RequestArtistDto>(limitReached);
+            }
+
+            var existing = await lidarrClient.GetArtistByForeignId(request.ForeignArtistId);
+
+            if (existing != null)
+            {
+                return Result.ConflictFail<RequestArtistDto>($"Lidarr already has {existing.ArtistName}. Request one of their albums instead");
+            }
+
+            var lookup = (await lidarrClient.LookupArtists($"lidarr:{request.ForeignArtistId}"))
+                .FirstOrDefault(x => string.Equals(x.ForeignArtistId, request.ForeignArtistId, StringComparison.OrdinalIgnoreCase));
+
+            if (lookup == null)
+            {
+                return Result.NotFoundFail<RequestArtistDto>("MusicBrainz doesn't know this artist");
+            }
+
+            // Only their latest album, so one request can't pull in a whole discography
+            var artist = await lidarrClient.AddArtist(await PrepareArtist(lookup, "latest", searchForMissingAlbums: true));
+
+            var saved = await Save(new MusicRequest
+            {
+                UserId = currentUserHelper.UserId,
+                Kind = RequestKind.Artist,
+                ArtistName = artist.ArtistName,
+                ForeignArtistId = artist.ForeignArtistId,
+                LidarrArtistId = artist.Id,
+                CoverUrl = lookup.GetPictureUrl(),
+                RequestedAt = timeProvider.GetUtcNow().UtcDateTime
+            });
+
+            Log.Information($"[Requests] User {saved.UserId} requested the artist {saved.ArtistName}");
+            return Result.Ok(new RequestArtistDto { RequestId = saved.Id });
+        }
+
+        /// <summary>The error to show when this week's requests are used up, or null</summary>
+        private async Task<string?> LimitReached()
+        {
+            var allowance = await requestQuotaHelper.GetAllowance(currentUserHelper.UserId);
+
+            if (allowance.HasRequestsLeft)
+            {
+                return null;
+            }
+
+            var nextFree = allowance.NextFreeAt is { } date ? $" Another frees up on {date:ddd d MMM} at {date:HH:mm} UTC" : "";
+            return $"You've used your {allowance.WeeklyLimit} requests for this week.{nextFree}";
+        }
+
+        /// <summary>The lookup's album, monitored, with its artist ready to be added monitoring nothing else</summary>
+        private async Task<LidarrAlbum> PrepareAlbum(LidarrAlbum lookup, bool searchAutomatically)
+        {
+            lookup.Monitored = true;
+            lookup.AddOptions = new LidarrAlbumAddOptions { SearchForNewAlbum = searchAutomatically };
+            lookup.Artist = await PrepareArtist(lookup.Artist!, "none", searchForMissingAlbums: false);
+            return lookup;
+        }
+
+        private async Task<LidarrArtist> PrepareArtist(LidarrArtist lookup, string monitor, bool searchForMissingAlbums)
+        {
+            var defaults = await lidarrAddDefaultsHelper.GetDefaults();
+
+            lookup.QualityProfileId = defaults.QualityProfileId;
+            lookup.MetadataProfileId = defaults.MetadataProfileId;
+            lookup.RootFolderPath = defaults.RootFolderPath;
+            lookup.Monitored = true;
+            lookup.MonitorNewItems = "none";
+            lookup.AddOptions = new LidarrArtistAddOptions { Monitor = monitor, Monitored = true, SearchForMissingAlbums = searchForMissingAlbums };
+            return lookup;
+        }
+
+        private async Task<MusicRequest> Save(MusicRequest request)
+        {
+            context.MusicRequests.Add(request);
+            await context.SaveChangesAsync();
+            return request;
+        }
+    }
+}

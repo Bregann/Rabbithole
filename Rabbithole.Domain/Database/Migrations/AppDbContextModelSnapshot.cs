@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207191548_AddListenBrainzUsername";
+    public override string LastMigrationId => "20261207221412_AddMusicRequests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -68,6 +68,62 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("EnvironmentalSettings");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.MusicRequest", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AlbumTitle")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("ArtistName")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("CoverUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("ForeignAlbumId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("ForeignArtistId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("LidarrAlbumId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("LidarrArtistId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("RequestedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ForeignAlbumId");
+
+                b.HasIndex("ForeignArtistId");
+
+                b.HasIndex("UserId", "RequestedAt");
+
+                b.ToTable("MusicRequests");
             });
 
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.PlaylistPlay", b =>
@@ -156,6 +212,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("UserRefreshTokens");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.MusicRequest", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.PlaylistPlay", b =>
