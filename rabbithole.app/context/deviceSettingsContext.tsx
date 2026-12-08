@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 const QUALITY_KEY = 'rabbithole_stream_quality'
 const PRELOAD_KEY = 'rabbithole_preload_count'
 const VOLUME_KEY = 'rabbithole_volume'
+const DISCORD_KEY = 'rabbithole_discord_presence'
 
 export const preloadOptions = [0, 3, 5, 10]
 const qualities: StreamQuality[] = ['Original', 'High', 'Medium', 'Low']
@@ -14,9 +15,12 @@ interface DeviceSettingsContextType {
   /** How many upcoming songs to download ahead of time */
   preloadCount: number
   volume: number
+  /** Show what's playing on Discord (desktop app only); off until turned on */
+  discordPresence: boolean
   setQuality: (_quality: StreamQuality) => void
   setPreloadCount: (_count: number) => void
   setVolume: (_volume: number) => void
+  setDiscordPresence: (_enabled: boolean) => void
 }
 
 interface DeviceSettingsProviderProps {
@@ -30,13 +34,15 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
   const [quality, setQualityState] = useState<StreamQuality>('High')
   const [preloadCount, setPreloadCountState] = useState(3)
   const [volume, setVolumeState] = useState(1)
+  const [discordPresence, setDiscordPresenceState] = useState(false)
 
   useEffect(() => {
     Promise.all([
       preferenceStorage.getItem(QUALITY_KEY),
       preferenceStorage.getItem(PRELOAD_KEY),
       preferenceStorage.getItem(VOLUME_KEY),
-    ]).then(([storedQuality, storedPreload, storedVolume]) => {
+      preferenceStorage.getItem(DISCORD_KEY),
+    ]).then(([storedQuality, storedPreload, storedVolume, storedDiscord]) => {
       if (storedQuality !== null && qualities.includes(storedQuality as StreamQuality)) {
         setQualityState(storedQuality as StreamQuality)
       }
@@ -49,6 +55,8 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
       if (storedVolume !== null && parsedVolume >= 0 && parsedVolume <= 1) {
         setVolumeState(parsedVolume)
       }
+
+      setDiscordPresenceState(storedDiscord === 'true')
     })
   }, [])
 
@@ -56,6 +64,7 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
     quality,
     preloadCount,
     volume,
+    discordPresence,
     setQuality: (newQuality) => {
       setQualityState(newQuality)
       preferenceStorage.setItem(QUALITY_KEY, newQuality)
@@ -68,7 +77,11 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
       setVolumeState(newVolume)
       preferenceStorage.setItem(VOLUME_KEY, String(newVolume))
     },
-  }), [quality, preloadCount, volume])
+    setDiscordPresence: (enabled) => {
+      setDiscordPresenceState(enabled)
+      preferenceStorage.setItem(DISCORD_KEY, String(enabled))
+    },
+  }), [quality, preloadCount, volume, discordPresence])
 
   return <DeviceSettingsContext.Provider value={value}>{children}</DeviceSettingsContext.Provider>
 }
