@@ -3,8 +3,11 @@ import PhoneTabBar from '@/components/layout/PhoneTabBar'
 import MiniPlayer from '@/components/player/MiniPlayer'
 import PlayerBar from '@/components/player/PlayerBar'
 import QueuePanel from '@/components/player/QueuePanel'
+import RemoteMiniPlayer from '@/components/remote/RemoteMiniPlayer'
+import RemotePlayerBar from '@/components/remote/RemotePlayerBar'
 import { useAuth } from '@/context/authContext'
 import { usePlayer } from '@/context/playerContext'
+import { useRemote } from '@/context/remoteContext'
 import { NavDestination, activeDestination } from '@/helpers/ui/navigationHelper'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -33,6 +36,8 @@ export default function AppShell({ children }: AppShellProps) {
   const { view } = useGlobalSearchParams()
   const router = useRouter()
   const player = usePlayer()
+  const remote = useRemote()
+  const controlled = remote.controlled
   const toggleFavourite = useToggleFavourite()
   const [queueOpen, setQueueOpen] = useState(true)
 
@@ -81,8 +86,16 @@ export default function AppShell({ children }: AppShellProps) {
           />
         )}
       </View>
-      {desktopChrome && <PlayerBar queueOpen={queueOpen} onToggleQueue={() => setQueueOpen((open) => !open)} />}
-      {phoneChrome && player.currentSong !== null && (
+      {desktopChrome && controlled === null && <PlayerBar queueOpen={queueOpen} onToggleQueue={() => setQueueOpen((open) => !open)} />}
+      {desktopChrome && controlled !== null && <RemotePlayerBar device={controlled} onCommand={remote.command} />}
+      {phoneChrome && controlled !== null && (
+        <RemoteMiniPlayer
+          device={controlled}
+          bottom={TAB_BAR_HEIGHT + insets.bottom + 8}
+          onTogglePlay={() => remote.command(controlled.isPlaying ? 'Pause' : 'Play')}
+        />
+      )}
+      {phoneChrome && controlled === null && player.currentSong !== null && (
         <MiniPlayer
           song={player.currentSong}
           isPlaying={player.isPlaying}

@@ -1,5 +1,6 @@
 import CastControl from '@/components/cast/CastControl'
 import PlayingOnLabel from '@/components/cast/PlayingOnLabel'
+import RemoteControl from '@/components/remote/RemoteControl'
 import IconButton from '@/components/common/IconButton'
 import LyricsPanel from '@/components/lyrics/LyricsPanel'
 import StateView from '@/components/common/StateView'
@@ -92,6 +93,7 @@ export default function NowPlayingScreen() {
             disabled={song === null}
             onPress={() => router.setParams({ view: showLyrics ? undefined : 'lyrics' })}
           />
+          <RemoteControl size={44} iconSize={22} />
           <CastControl size={44} iconSize={22} />
           <IconButton icon="more" label="More options" size={44} iconSize={22} disabled={song === null} onPress={() => song && openSongActions({ song })} />
         </View>

@@ -5,7 +5,7 @@ import { shuffleWithSeed } from '@/player/shuffleHelper'
 
 export type PlayerAction =
   | { type: 'play', songs: SongItem[], startIndex: number, source: PlaySource, shuffle: boolean, seed: number }
-  | { type: 'restore', songs: SongItem[], currentSongId: string | null, positionSeconds: number }
+  | { type: 'restore', songs: SongItem[], currentSongId: string | null, positionSeconds: number, autoplay?: boolean }
   | { type: 'playAt', index: number }
   | { type: 'next', auto: boolean }
   | { type: 'trackChanged', index: number }
@@ -84,7 +84,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
         unshuffled: null,
         shuffle: false,
         source: { kind: 'queue', id: null, name: 'Your queue' },
-        loadRequest: load(state, action.positionSeconds, false),
+        loadRequest: load(state, action.positionSeconds, action.autoplay ?? false),
       }
     }
 

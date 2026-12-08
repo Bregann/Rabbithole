@@ -6,7 +6,7 @@ export type IconName =
   | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
-  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics'
+  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'devices' | 'laptop' | 'browser'
 
 interface IconProps {
   name: IconName
@@ -63,6 +63,9 @@ const shapes: Record<IconName, ReactNode> = {
   tv: <><Rect x={2} y={4} width={20} height={13} rx={2} /><Path d="M8 21h8M12 17v4" /></>,
   phone: <><Rect x={6} y={2} width={12} height={20} rx={2} /><Path d="M11 18h2" /></>,
   lyrics: <Path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5" />,
+  devices: <><Rect x={2} y={4} width={13} height={10} rx={1.5} /><Path d="M5 18h7" /><Rect x={17} y={8} width={5} height={12} rx={1} /></>,
+  laptop: <><Rect x={4} y={4} width={16} height={11} rx={1.5} /><Path d="M2 19h20" /></>,
+  browser: <><Rect x={2} y={4} width={20} height={16} rx={2} /><Path d="M2 9h20M6 6.5h.01M9 6.5h.01" /></>,
 }
 
 export default function Icon({ name, size = 22, colour }: IconProps) {
