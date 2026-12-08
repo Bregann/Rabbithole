@@ -90,9 +90,11 @@ Features (use these names for folders across Domain, Tests and the app; never na
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome), the artist graph
   (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, artist pages like Lidarr's that add an artist unmonitored when opened and never remove or unmonitor anything, interactive release
   search and Soulseek status from slskd).
-- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
+- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
+  `Feedback` ("Not for me": songs and artists that radio, library shuffle and Made for you leave out; `IBlocklistService` gives
+  other features the list, matched by id and by `NormaliseArtistName()` / `NormaliseTitle()`).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
-- **Later:** `Feedback` (blocklist), `Podcasts`.
+- **Later:** `Podcasts`.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
 

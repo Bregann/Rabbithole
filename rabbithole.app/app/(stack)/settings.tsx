@@ -16,8 +16,9 @@ import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsConte
 import { useTheme } from '@/context/themeContext'
 import { downloadManager } from '@/downloads/downloadManager'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { accountSettingsQuery, discordSettingsQuery, discoverFeaturesQuery, requestsQuery } from '@/helpers/api/queryHelper'
+import { accountSettingsQuery, discordSettingsQuery, discoverFeaturesQuery, notForMeQuery, requestsQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
+import { notForMeCountLabel } from '@/helpers/ui/feedbackHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { formatBytes } from '@/helpers/ui/downloadHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
@@ -54,6 +55,7 @@ export default function SettingsScreen() {
   // Only the desktop app can reach Discord, and only once the server has a Discord application set up
   const { data: discordSettings } = useQuery({ ...discordSettingsQuery(), enabled: canShowOnDiscord })
   const discordReady = discordSettings !== undefined && discordSettings.clientId !== null
+  const { data: notForMe } = useQuery(notForMeQuery())
   const [editingListenBrainz, setEditingListenBrainz] = useState(false)
   const [removingDownloads, setRemovingDownloads] = useState(false)
   const downloads = useDownloads()
@@ -144,6 +146,15 @@ export default function SettingsScreen() {
           )}
         </SettingsSection>
       )}
+      <SettingsSection title="Not for me">
+        <SettingRow
+          label={notForMe === undefined ? 'Not for me' : notForMeCountLabel(notForMe.items.length)}
+          hint="Songs and artists radio, shuffle and Discover leave out"
+          inline
+        >
+          <Button label="Manage" onPress={() => router.push('/not-for-me')} />
+        </SettingRow>
+      </SettingsSection>
 
       <SettingsSection title="Appearance">
         <SettingRow label="Theme">

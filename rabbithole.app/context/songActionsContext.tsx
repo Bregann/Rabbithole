@@ -2,6 +2,7 @@ import SongActionsModal from '@/components/menus/SongActionsModal'
 import AddToPlaylistModal from '@/components/playlists/AddToPlaylistModal'
 import { usePlayer } from '@/context/playerContext'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
+import { useNotForMe } from '@/hooks/feedback/useNotForMe'
 import { useStartRadio } from '@/hooks/player/useStartRadio'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
@@ -43,6 +44,7 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
   const router = useRouter()
   const { addNext, addToEnd, removeAt } = usePlayer()
   const startRadio = useStartRadio()
+  const { notForMeSong } = useNotForMe()
   const [target, setTarget] = useState<SongActionsTarget | null>(null)
   const [adding, setAdding] = useState<SongItem[] | null>(null)
 
@@ -130,6 +132,10 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
               removeAt(target.queueIndex)
             }
             close()
+          }}
+          onNotForMe={() => {
+            close()
+            notForMeSong(target.song)
           }}
           onClose={close}
         />

@@ -9,6 +9,7 @@ import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist } from '@/dow
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetDiscoverFeaturesDto } from '@/interfaces/api/discover/GetDiscoverFeaturesDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
+import { GetBlockedDto } from '@/interfaces/api/feedback/GetBlockedDto'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
 import { GetHomeDto } from '@/interfaces/api/home/GetHomeDto'
 import { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
@@ -268,6 +269,11 @@ export const soulseekStatusQuery = () => queryOptions({
 export const accountSettingsQuery = () => queryOptions({
   queryKey: [QueryKeys.AccountSettings],
   queryFn: () => getData<GetAccountSettingsDto>('/api/Settings/GetAccountSettings'),
+})
+
+export const notForMeQuery = () => queryOptions({
+  queryKey: [QueryKeys.NotForMe],
+  queryFn: () => getData<GetBlockedDto>('/api/Feedback/GetBlocked'),
 })
 
 // ── Discord ──

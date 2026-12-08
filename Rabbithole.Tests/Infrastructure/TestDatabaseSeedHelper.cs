@@ -1,6 +1,7 @@
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Extensions;
 
 namespace Rabbithole.Tests.Infrastructure
 {
@@ -105,6 +106,31 @@ namespace Rabbithole.Tests.Infrastructure
             context.YouTubeDownloads.Add(download);
             await context.SaveChangesAsync();
             return download;
+        }
+
+        public static async Task<BlockedItem> SeedBlockedItem(
+            AppDbContext context,
+            int userId,
+            BlockedItemKind kind,
+            string navidromeId,
+            string name,
+            string? artistName = null,
+            DateTime? createdAt = null)
+        {
+            var item = new BlockedItem
+            {
+                UserId = userId,
+                Kind = kind,
+                NavidromeId = navidromeId,
+                Name = name,
+                ArtistName = artistName,
+                MatchKey = kind == BlockedItemKind.Song ? BlocklistExtensions.ToSongMatchKey(artistName, name) : name.NormaliseArtistName(),
+                CreatedAt = createdAt ?? new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            context.BlockedItems.Add(item);
+            await context.SaveChangesAsync();
+            return item;
         }
 
         public static async Task SeedEnvironmentalSetting(AppDbContext context, EnvironmentalSettingEnum key, string value)

@@ -1,10 +1,12 @@
 using Moq;
 using Rabbithole.Domain.DTOs.AudioMuse;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
+using Rabbithole.Domain.Services.Feedback;
 using Rabbithole.Domain.Services.Radio;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
@@ -33,7 +35,7 @@ namespace Rabbithole.Tests.Services.Radio
 
             var currentUserHelper = MockFactory.CreateCurrentUserHelper().Object;
             var similarSongsService = new SimilarSongsService(_audioMuseClient.Object, _navidromeClient.Object, currentUserHelper);
-            _radioService = new RadioService(_navidromeClient.Object, similarSongsService, currentUserHelper);
+            _radioService = new RadioService(_navidromeClient.Object, similarSongsService, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
         }
 
         private static NavidromeSong Song(string id, int playCount = 0, int track = 1) =>
@@ -68,6 +70,37 @@ namespace Rabbithole.Tests.Services.Radio
             Assert.That(result.Value.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1", "s-4", "s-2", "s-3" }));
             Assert.That(result.Value.Songs[1].Title, Is.EqualTo("Song s-4"));
             _audioMuseClient.Verify(x => x.GetSimilarTracks("s-1", 50), Times.Once);
+        }
+
+        [Test]
+        public async Task GetSongRadio_ShouldLeaveOutSongsMarkedNotForMe()
+        {
+            // Arrange
+            SetUpAudioMuse("s-1", "s-2", "s-3", "s-4");
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, 1, BlockedItemKind.Song, "s-3", "Song s-3", "Artist");
+
+            // Act
+            var result = await _radioService.GetSongRadio("s-1");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1", "s-2", "s-4" }));
+        }
+
+        [Test]
+        public async Task GetSongRadio_WhenEverySimilarSongIsNotForMe_ShouldReturnNotFound()
+        {
+            // Arrange
+            SetUpAudioMuse("s-1", "s-2");
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, 1, BlockedItemKind.Song, "s-2", "Song s-2", "Artist");
+
+            // Act
+            var result = await _radioService.GetSongRadio("s-1");
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
+            Assert.That(result.Error, Is.EqualTo(NothingSimilar));
         }
 
         [Test]

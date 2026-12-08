@@ -3,16 +3,19 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.DTOs.Discover.Responses;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Discover;
+using Rabbithole.Domain.Interfaces.Api.Feedback;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Discover
 {
+    /// <summary>A ListenBrainz playlist with each track matched to the library, minus anything the user marked "Not for me"</summary>
     public class MadeForYouService(
         AppDbContext context,
         IListenBrainzClient listenBrainzClient,
         ILibraryMatchService libraryMatchService,
+        IBlocklistService blocklistService,
         ICurrentUserHelper currentUserHelper) : IMadeForYouService
     {
         public async Task<Result<GetMadeForYouPlaylistDto>> GetMadeForYouPlaylist(string playlistId)
@@ -40,6 +43,7 @@ namespace Rabbithole.Domain.Services.Discover
             }
 
             var matches = await libraryMatchService.MatchSongs([.. playlist.Track.Select(x => x.ToSongMatchQuery())]);
+            var blocklist = await blocklistService.GetBlocklist();
             var summary = playlist.ToMadeForYouPlaylistItem();
 
             return Result.Ok(new GetMadeForYouPlaylistDto
@@ -49,15 +53,18 @@ namespace Rabbithole.Domain.Services.Discover
                 Kind = summary.Kind,
                 Description = summary.Description,
                 CreatedAt = summary.CreatedAt,
-                Songs = [.. playlist.Track.Select((track, index) => new MadeForYouSongItem
-                {
-                    Title = track.Title,
-                    ArtistName = track.Creator,
-                    AlbumName = track.Album,
-                    DurationSeconds = track.Duration is { } duration ? (int)Math.Round(duration / 1000) : null,
-                    CoverUrl = track.GetCoverUrl(),
-                    LibrarySong = matches[index]?.ToSongItem()
-                })]
+                Songs = [.. playlist.Track
+                    .Select((track, index) => (Track: track, Match: matches[index]))
+                    .Where(x => x.Match != null ? !blocklist.IsBlocked(x.Match) : !blocklist.IsSongBlocked(x.Track.Creator, x.Track.Title))
+                    .Select(x => new MadeForYouSongItem
+                    {
+                        Title = x.Track.Title,
+                        ArtistName = x.Track.Creator,
+                        AlbumName = x.Track.Album,
+                        DurationSeconds = x.Track.Duration is { } duration ? (int)Math.Round(duration / 1000) : null,
+                        CoverUrl = x.Track.GetCoverUrl(),
+                        LibrarySong = x.Match?.ToSongItem()
+                    })]
             });
         }
     }

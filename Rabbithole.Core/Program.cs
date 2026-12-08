@@ -30,6 +30,7 @@ using Rabbithole.Domain.Helpers.YouTube;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discord;
 using Rabbithole.Domain.Interfaces.Api.Discover;
+using Rabbithole.Domain.Interfaces.Api.Feedback;
 using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Lyrics;
@@ -56,6 +57,7 @@ using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discord;
 using Rabbithole.Domain.Services.Discover;
+using Rabbithole.Domain.Services.Feedback;
 using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
 using Rabbithole.Domain.Services.Lyrics;
@@ -231,6 +233,10 @@ builder.Services.AddScoped<IReleaseSearchService, ReleaseSearchService>();
 builder.Services.AddScoped<ISoulseekStatusService, SoulseekStatusService>();
 builder.Services.AddScoped<IYouTubeRequestService, YouTubeRequestService>();
 builder.Services.AddScoped<IYouTubeDownloadService, YouTubeDownloadService>();
+
+// Feedback ("Not for me")
+builder.Services.AddScoped<IFeedbackService, FeedbackService>();
+builder.Services.AddScoped<IBlocklistService, BlocklistService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
