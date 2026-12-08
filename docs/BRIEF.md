@@ -154,6 +154,10 @@ rabbithole.app/
 | Desktop | Streams | Same as web for v1 (a disk cache via the preload script can come later) |
 | Web | Streams | Prefetched into Cache Storage (best effort: the browser controls eviction) |
 
+- **Pinned downloads (built after v1):** download an album, a playlist or the liked songs from its page, its menu or Library →
+  Downloaded. Downloads stay until removed (no size cap or eviction), use their own quality setting, follow changes to the
+  playlist or album whenever its page is fetched, and open and play with no connection. Settings shows the space used and
+  free, with Remove all. Android saves them under the app's documents directory; the web keeps them in Cache Storage.
 - **Android specifics:** foreground service type `mediaPlayback` (Android 14+); prompt to exclude the app from battery optimisation
   on aggressive OEMs.
 - **Scrobbling:** Subsonic `scrobble` with `submission=false` when a song starts (now playing) and `submission=true` once it passes

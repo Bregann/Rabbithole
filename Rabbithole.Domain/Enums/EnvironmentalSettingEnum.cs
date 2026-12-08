@@ -12,6 +12,9 @@ namespace Rabbithole.Domain.Enums
         // Deezer's public API, for the artist graph, related artists and 30-second previews, e.g. https://api.deezer.com.
         // Optional: leave it out to hide the graph, as looking an artist up sends their name to Deezer
         DeezerUrl,
+        // The Discord application the desktop app shows what's playing as (its Application ID, from the Discord developer
+        // portal). Optional: without it the desktop app's Discord setting stays off
+        DiscordClientId,
 
         HangfireUsername,
         HangfirePassword,

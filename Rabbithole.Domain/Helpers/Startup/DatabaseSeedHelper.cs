@@ -69,6 +69,9 @@ namespace Rabbithole.Domain.Helpers.Startup
             // Set DEEZER_URL to https://api.deezer.com to use the real Deezer for the graph; without it the mock is used
             await AddSetting(context, EnvironmentalSettingEnum.DeezerUrl, Environment.GetEnvironmentVariable("DEEZER_URL") ?? "");
 
+            // Set DISCORD_CLIENT_ID to a Discord application's id to try the desktop app's Discord setting
+            await AddSetting(context, EnvironmentalSettingEnum.DiscordClientId, Environment.GetEnvironmentVariable("DISCORD_CLIENT_ID") ?? "");
+
             // The Expo web dev server
             await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
             {

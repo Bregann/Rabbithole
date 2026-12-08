@@ -14,6 +14,7 @@ using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.AudioMuse;
 using Rabbithole.Domain.Helpers.Deezer;
+using Rabbithole.Domain.Helpers.Discord;
 using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Helpers.Lidarr;
 using Rabbithole.Domain.Helpers.ListenBrainz;
@@ -27,6 +28,7 @@ using Rabbithole.Domain.Helpers.Slskd;
 using Rabbithole.Domain.Helpers.Startup;
 using Rabbithole.Domain.Helpers.YouTube;
 using Rabbithole.Domain.Interfaces.Api.Auth;
+using Rabbithole.Domain.Interfaces.Api.Discord;
 using Rabbithole.Domain.Interfaces.Api.Discover;
 using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
@@ -39,6 +41,7 @@ using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Deezer;
+using Rabbithole.Domain.Interfaces.Helpers.Discord;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
@@ -51,6 +54,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Rabbithole.Domain.Services.Auth;
+using Rabbithole.Domain.Services.Discord;
 using Rabbithole.Domain.Services.Discover;
 using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
@@ -112,6 +116,7 @@ builder.Services.AddScoped<IUserCredentialsHelper, UserCredentialsHelper>();
 builder.Services.AddScoped<ICurrentUserHelper, CurrentUserHelper>();
 builder.Services.AddSingleton<ILocalNetworkAddressHelper, LocalNetworkAddressHelper>();
 builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
+builder.Services.AddSingleton<IPresenceCoverStore, PresenceCoverStore>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
@@ -222,6 +227,10 @@ builder.Services.AddScoped<IYouTubeDownloadService, YouTubeDownloadService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
+
+// Discord, for the desktop app showing what's playing
+builder.Services.AddScoped<IDiscordPresenceService, DiscordPresenceService>();
+builder.Services.AddScoped<IDiscordCoverService, DiscordCoverService>();
 
 // Encrypts the stored Navidrome passwords. Keys live in Postgres so they survive container rebuilds
 builder.Services.AddDataProtection()

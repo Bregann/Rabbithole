@@ -8,18 +8,24 @@ import SettingsSection from '@/components/settings/SettingsSection'
 import ThemeSwatch from '@/components/settings/ThemeSwatch'
 import StatusPill from '@/components/requests/StatusPill'
 import TextInputModal from '@/components/modals/TextInputModal'
+import ConfirmModal from '@/components/modals/ConfirmModal'
 import { cacheManager } from '@/cache/cacheManager'
 import { AccentName, ThemeName, accentLabels, themePalettes } from '@/constants/theme'
 import { useAuth } from '@/context/authContext'
 import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsContext'
 import { useTheme } from '@/context/themeContext'
+import { downloadManager } from '@/downloads/downloadManager'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { accountSettingsQuery, discoverFeaturesQuery, requestsQuery } from '@/helpers/api/queryHelper'
+import { accountSettingsQuery, discordSettingsQuery, discoverFeaturesQuery, requestsQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { formatBytes } from '@/helpers/ui/downloadHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
 import { allowanceLabel, canReconnectSoulseek, soulseekHint, soulseekStateLabel, soulseekStateTone } from '@/helpers/ui/requestHelper'
 import { useSoulseekStatus } from '@/hooks/requests/useSoulseekStatus'
+import { canShowOnDiscord } from '@/hooks/player/useDiscordPresence'
+import { useDownloadQuality } from '@/hooks/downloads/useDownloadQuality'
+import { useDownloads } from '@/hooks/downloads/useDownloads'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -43,9 +49,16 @@ export default function SettingsScreen() {
   const router = useRouter()
   const { user, logout } = useAuth()
   const { theme, themeName, accentName, followSystem, setThemeName, setAccentName, setFollowSystem } = useTheme()
-  const { quality, preloadCount, setQuality, setPreloadCount } = useDeviceSettings()
+  const { quality, preloadCount, discordPresence, setQuality, setPreloadCount, setDiscordPresence } = useDeviceSettings()
   const { data: accountSettings } = useQuery(accountSettingsQuery())
+  // Only the desktop app can reach Discord, and only once the server has a Discord application set up
+  const { data: discordSettings } = useQuery({ ...discordSettingsQuery(), enabled: canShowOnDiscord })
+  const discordReady = discordSettings !== undefined && discordSettings.clientId !== null
   const [editingListenBrainz, setEditingListenBrainz] = useState(false)
+  const [removingDownloads, setRemovingDownloads] = useState(false)
+  const downloads = useDownloads()
+  const downloadQuality = useDownloadQuality()
+  const { data: freeBytes } = useQuery({ queryKey: [QueryKeys.DownloadFreeSpace, downloads.totalBytes], queryFn: () => downloadManager.freeBytes(), enabled: downloadManager.isSupported() })
   const listenBrainzUsername = accountSettings?.listenBrainzUsername ?? null
   const { data: features } = useQuery(discoverFeaturesQuery())
   const { data: requests } = useQuery({ ...requestsQuery(), enabled: features?.requestsEnabled === true, refetchInterval: false })
@@ -163,24 +176,75 @@ export default function SettingsScreen() {
             ))}
           </View>
         </SettingRow>
-        <SettingRow label="Download ahead" hint="Songs coming up in the queue are saved on this device, so a bad connection doesn't stop the music">
+        <SettingRow label="Cache ahead" hint="Songs coming up in the queue are saved on this device for a while, so a bad connection doesn't stop the music">
           <View style={settingsStyles.options}>
             {preloadOptions.map((count) => (
               <Chip key={count} label={count === 0 ? 'Off' : `${count} songs`} active={preloadCount === count} onPress={() => setPreloadCount(count)} />
             ))}
           </View>
         </SettingRow>
-        <SettingRow label="Downloaded songs" hint="Frees the space; songs download again when they're up next" inline>
+        <SettingRow label="Cached songs" hint="Frees the space; songs are cached again when they're up next. Downloads stay" inline>
           <Button
             label="Clear"
             icon="trash"
             onPress={async () => {
               await cacheManager.clear()
-              notificationHelper.success('Downloaded songs cleared')
+              notificationHelper.success('Cached songs cleared')
             }}
           />
         </SettingRow>
       </SettingsSection>
+
+      {canShowOnDiscord && (
+        <SettingsSection title="Discord">
+          <SettingRow
+            label="Show what's playing"
+            hint={discordSettings !== undefined && !discordReady
+              ? 'Not set up on this Rabbithole server yet'
+              : 'Your Discord profile shows the song, its artist and cover while it plays. Discord needs to be open on this computer'}
+            inline
+          >
+            <Switch
+              value={discordPresence && discordReady}
+              disabled={!discordReady}
+              onValueChange={setDiscordPresence}
+              trackColor={{ false: theme.colours.borderStrong, true: theme.colours.accent }}
+              thumbColor={theme.colours.text}
+              accessibilityLabel="Show what's playing on Discord"
+            />
+          </SettingRow>
+        </SettingsSection>
+      )}
+
+      {downloadManager.isSupported() && (
+        <SettingsSection title="Downloads">
+          <SettingRow label="Download quality" hint="For new downloads; songs already downloaded keep theirs">
+            <View style={settingsStyles.options}>
+              {qualities.map((option) => (
+                <Chip key={option} label={qualityLabels[option]} active={downloadQuality === option} onPress={() => void downloadManager.setQuality(option)} />
+              ))}
+            </View>
+          </SettingRow>
+          <SettingRow
+            label={`${formatBytes(downloads.totalBytes)} used`}
+            hint={freeBytes !== undefined && freeBytes !== null ? `${formatBytes(freeBytes)} free on this device` : 'Albums, playlists and liked songs you\'ve downloaded'}
+            inline
+          >
+            <Button label="Remove all" icon="trash" disabled={downloads.collections.length === 0} onPress={() => setRemovingDownloads(true)} />
+          </SettingRow>
+          <ConfirmModal
+            visible={removingDownloads}
+            title="Remove all downloads?"
+            message="Everything downloaded on this device is deleted. It all stays in your library, it just won't play without a connection."
+            confirmLabel="Remove all"
+            onConfirm={() => {
+              setRemovingDownloads(false)
+              void downloadManager.removeAll()
+            }}
+            onClose={() => setRemovingDownloads(false)}
+          />
+        </SettingsSection>
+      )}
 
       <SettingsSection title="About">
         <SettingRow label="Privacy policy" hint="What Rabbithole stores and why" inline>

@@ -3,6 +3,9 @@ import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
 import { GetArtistGraphDto } from '@/interfaces/api/discover/GetArtistGraphDto'
 import { GetArtistTopTracksDto } from '@/interfaces/api/discover/GetArtistTopTracksDto'
+import { GetDiscordSettingsDto } from '@/interfaces/api/discord/GetDiscordSettingsDto'
+import { GetPresenceCoverDto } from '@/interfaces/api/discord/GetPresenceCoverDto'
+import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist } from '@/downloads/downloadedPages'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetDiscoverFeaturesDto } from '@/interfaces/api/discover/GetDiscoverFeaturesDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
@@ -74,9 +77,14 @@ export const albumsQuery = (sort: AlbumSort) => infiniteQueryOptions({
   getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
 })
 
+// Downloaded albums, playlists and liked songs start from their saved copy (marked out of date, so the server's is fetched
+// straight after): they open at once, and without a connection
+
 export const albumQuery = (albumId: string) => queryOptions({
   queryKey: [QueryKeys.Album, albumId],
   queryFn: () => getData<GetAlbumDto>('/api/Library/GetAlbum', { albumId }),
+  initialData: () => downloadedAlbum(albumId),
+  initialDataUpdatedAt: 0,
 })
 
 export const artistsQuery = () => queryOptions({
@@ -92,6 +100,8 @@ export const artistQuery = (artistId: string) => queryOptions({
 export const likedSongsQuery = () => queryOptions({
   queryKey: [QueryKeys.LikedSongs],
   queryFn: () => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'),
+  initialData: downloadedLikedSongs,
+  initialDataUpdatedAt: 0,
 })
 
 /** Keeps the last results on screen while the next search loads */
@@ -111,6 +121,8 @@ export const playlistsQuery = () => queryOptions({
 export const playlistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.Playlist, playlistId],
   queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
+  initialData: () => downloadedPlaylist(playlistId),
+  initialDataUpdatedAt: 0,
 })
 
 // ── Lyrics ──
@@ -237,4 +249,20 @@ export const soulseekStatusQuery = () => queryOptions({
 export const accountSettingsQuery = () => queryOptions({
   queryKey: [QueryKeys.AccountSettings],
   queryFn: () => getData<GetAccountSettingsDto>('/api/Settings/GetAccountSettings'),
+})
+
+// ── Discord ──
+
+/** Whether the server has a Discord application set up; it changes only when the server's settings do */
+export const discordSettingsQuery = () => queryOptions({
+  queryKey: [QueryKeys.DiscordSettings],
+  queryFn: () => getData<GetDiscordSettingsDto>('/api/Discord/GetDiscordSettings'),
+  staleTime: Infinity,
+})
+
+/** The link lasts a day from when it was last asked for, so asking again twice a day keeps it working */
+export const presenceCoverQuery = (coverArtId: string) => queryOptions({
+  queryKey: [QueryKeys.PresenceCover, coverArtId],
+  queryFn: () => getData<GetPresenceCoverDto>('/api/Discord/GetPresenceCover', { coverArtId }),
+  staleTime: 12 * 60 * 60 * 1000,
 })

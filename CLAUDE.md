@@ -46,7 +46,7 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, YouTube
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Discord, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, YouTube
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
@@ -91,6 +91,7 @@ Features (use these names for folders across Domain, Tests and the app; never na
   (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with a weekly cap, interactive release
   search and Soulseek status from slskd).
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
+- **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 - **Later:** `Feedback` (blocklist), `Podcasts`.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
@@ -361,13 +362,16 @@ rabbithole.app/
 ├── helpers/api/                     # apiClient (401 → refresh → retry once, Orbit's), apiError, queryHelper, QueryKeys, mediaUrls
 ├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
 ├── helpers/storage/                 # preferenceStorage
+├── helpers/downloads/               # downloadStorage: native/ (documentDirectory/downloads) and web/ (Cache Storage), one interface
 ├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
 ├── helpers/ui/                      # pure formatting/label functions (formatHelper, <feature>Helper), notificationHelper
 ├── hooks/ui/                        # useThemedStyles, useResponsive, usePagePadding, useContextMenuProps, ...
 ├── hooks/player/                    # song and playback actions used across screens: useToggleFavourite, useShufflePlay, useCacheStatus
+├── hooks/downloads/                 # useCollectionDownload, useDownloadStatus, useDownloads, useDownloadQuality, useDownloadSync
 ├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its ...Item interfaces)
 ├── player/                          # audioEngine.ts (expo-audio playlist, web + Android), playlistWindow, playlistEdits, playerReducer
-├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage)
+├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage); localAudio
+├── downloads/                       # downloadManager (pinned offline albums, playlists, liked songs), downloadedCollections, downloadedPages
 ├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
 ├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
@@ -412,6 +416,15 @@ rabbithole.app/
 - `context/themeContext.tsx`: current theme + accent, persisted per device.
 - `context/playerContext.tsx`: queue, current song, position, and `usePlayer()` actions (play, pause, seek, next, previous,
   add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; nothing else touches expo-audio.
+- `downloads/downloadManager.ts`: pinned downloads of albums, playlists and the liked songs, kept on the device until
+  removed. One module-level store (index, sequential queue, covers first; each song saved once however many downloads hold
+  it), stored through `helpers/downloads` (a file index on Android, Cache Storage on the web, never preferenceStorage:
+  SecureStore is too small). It belongs to the signed-in user: another user's downloads are cleared. `useDownloadSync`
+  keeps downloads in step with Navidrome whenever their pages are fetched. The player only asks `cache/localAudio`
+  (downloads first, then the cache ahead), so a downloaded song is never cached or streamed again.
+- **Offline:** the signed-in user is remembered, and a refresh that fails for lack of a connection never signs out.
+  Album, playlist and liked-songs queries start from the downloaded copy (`initialData`), and `Cover` shows downloaded art,
+  so downloads open and play with no connection; "Can't reach Rabbithole" shows once per outage.
 - `cast/castManager.ts`: devices and the cast session, over the providers this platform has (`cast/providers`). A connected
   provider hands the player an `AudioEngine` through `player/activeEngine.ts`; nothing else switches engines. Speakers fetch
   audio through signed cast links (`helpers/api/castLinks.ts`), never with the user's token.
@@ -422,9 +435,16 @@ rabbithole.app/
 
 - Thin Electron shell (main process + preload), **not** electron-react-boilerplate: the UI is the web app.
 - `contextIsolation: true`, `nodeIntegration: false`, sandboxed preload. The preload exposes `window.rabbitholeDesktop` via
-  `contextBridge`: what a web page can't do itself for casting (SSDP and HTTP to speakers, mDNS and Cast protocol connections).
-  Media keys work through the web app's Media Session. Desktop cache later.
-- The main process answers only the configured server's own pages and only reaches private (home network) addresses.
+  `contextBridge`: what a web page can't do itself for casting (SSDP and HTTP to speakers, mDNS and Cast protocol connections)
+  and for Discord Rich Presence (`discord`). Media keys work through the web app's Media Session. Desktop cache later.
+- The main process answers only the configured server's own pages and only reaches private (home network) addresses
+  (and the Discord app's local IPC pipe).
+- **Discord Rich Presence** (off until turned on in Settings, shown only in the desktop app): `hooks/player/useDiscordPresence`
+  sends the song (title, artist, album, a short cover link from `/api/Discord/GetPresenceCover`, start and end times) on a
+  new song, a pause (clears it) or a seek. The main process (`src/main/discord`) speaks Discord's local IPC as the
+  application in the `DiscordClientId` setting, holds back updates to Discord's limit (5 per 20 seconds) and reconnects
+  when Discord starts. Cover links are short codes kept in memory (`IPresenceCoverStore`): Discord only takes short image
+  links, and fetches them itself, so they need the API's public address.
   Multicast (SSDP, mDNS) goes out of every home network interface: Windows otherwise picks one, often a virtual adapter.
 - The bridge's shapes are in `src/shared/bridgeTypes.ts` and, for the web app, `interfaces/desktop/DesktopBridge.ts`; change both together.
 - First run asks for the server URL (default `https://rabbithole.bregan.me`); File > Change server (Alt shows the menu).
