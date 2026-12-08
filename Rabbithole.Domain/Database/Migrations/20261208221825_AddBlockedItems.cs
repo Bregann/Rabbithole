@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Rabbithole.Domain.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261208123858_AddBlockedItems : Migration
+public partial class _20261208221825_AddBlockedItems : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

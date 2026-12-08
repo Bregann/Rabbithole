@@ -1,6 +1,7 @@
-import { authApiClient, noAuthApiClient, resetAuthState } from '@/helpers/api/apiClient'
+import { authApiClient, isUnreachableError, noAuthApiClient, resetAuthState } from '@/helpers/api/apiClient'
 import { sessionEvents } from '@/helpers/auth/sessionEvents'
 import { sessionTransport } from '@/helpers/auth'
+import { preferenceStorage } from '@/helpers/storage'
 import { GetCurrentUserDto } from '@/interfaces/api/auth/GetCurrentUserDto'
 import { LoginUserRequest } from '@/interfaces/api/auth/LoginUserRequest'
 import { LoginUserResponse } from '@/interfaces/api/auth/LoginUserResponse'
@@ -21,12 +22,29 @@ interface AuthProviderProps {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+// Who was last signed in, so the app still opens (and plays downloads) when it can't reach the server
+const SIGNED_IN_USER_KEY = 'rabbithole_signed_in_user'
+
+const rememberUser = (user: GetCurrentUserDto | null) => preferenceStorage.setItem(SIGNED_IN_USER_KEY, user === null ? '' : JSON.stringify(user))
+
+const rememberedUser = async (): Promise<GetCurrentUserDto | null> => {
+  try {
+    const saved = await preferenceStorage.getItem(SIGNED_IN_USER_KEY)
+    return saved ? JSON.parse(saved) as GetCurrentUserDto : null
+  } catch {
+    return null
+  }
+}
+
+/** The signed-in user; with no answer from the server, whoever was signed in last (a rejected session is null) */
 const fetchCurrentUser = async (): Promise<GetCurrentUserDto | null> => {
   try {
     const response = await authApiClient.get<GetCurrentUserDto>('/api/Auth/GetCurrentUser')
-    return response.status === 200 ? response.data : null
-  } catch {
-    return null
+    const user = response.status === 200 ? response.data : null
+    await rememberUser(user)
+    return user
+  } catch (error) {
+    return isUnreachableError(error) ? rememberedUser() : null
   }
 }
 
@@ -45,6 +63,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // The API client signals here when a refresh fails, so every screen drops back to sign in
   useEffect(() => sessionEvents.onExpired(() => {
+    void rememberUser(null)
     setUser(null)
     queryClient.clear()
   }), [queryClient])
@@ -89,6 +108,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       await sessionTransport.clear()
+      await rememberUser(null)
       setUser(null)
       queryClient.clear()
     },

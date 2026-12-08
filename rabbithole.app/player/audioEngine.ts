@@ -20,6 +20,11 @@ let wasPlaying = false
 let wasBuffering = false
 /** The track last reported through onTrackChange (or set by the app), so each change is reported once */
 let reportedKey: string | null = null
+/**
+ * Set while setTracks edits the playlist. Each edit reports its status at once, when the index fits neither the old
+ * track list nor the new one, so a track change read then would send the player to the wrong song (and round again).
+ */
+let applyingTracks = false
 
 const keyOf = (track: AudioEngineTrack) => track.key
 // Any change to a waiting track's URL (newly cached, or a refreshed token) replaces it
@@ -57,6 +62,10 @@ const showOnLockScreen = (player: AudioPlaylist) => {
  * check too.
  */
 const reportCurrentTrack = (player: AudioPlaylist) => {
+  if (applyingTracks) {
+    return
+  }
+
   const track = tracks[player.currentIndex]
 
   if (track === undefined || track.key === reportedKey) {
@@ -124,21 +133,26 @@ export const audioEngine: AudioEngine = {
   setTracks: (next, currentIndex) => {
     const player = getPlaylist()
     const plan = planPlaylistEdits({ current: tracks, currentIndex: player.currentIndex, next, nextIndex: currentIndex, keyOf, identityOf })
+    applyingTracks = true
 
-    if (plan.kind === 'rebuild') {
-      rebuild(player, next, currentIndex)
-    } else {
-      for (const edit of plan.edits) {
-        if (edit.type === 'skipTo') {
-          player.skipTo(edit.index)
-        } else if (edit.type === 'remove') {
-          player.remove(edit.index)
-        } else {
-          player.insert(sourceOf(edit.track), edit.index)
+    try {
+      if (plan.kind === 'rebuild') {
+        rebuild(player, next, currentIndex)
+      } else {
+        for (const edit of plan.edits) {
+          if (edit.type === 'skipTo') {
+            player.skipTo(edit.index)
+          } else if (edit.type === 'remove') {
+            player.remove(edit.index)
+          } else {
+            player.insert(sourceOf(edit.track), edit.index)
+          }
         }
-      }
 
-      tracks = next
+        tracks = next
+      }
+    } finally {
+      applyingTracks = false
     }
 
     // The app chose this track, so it doesn't need reporting back

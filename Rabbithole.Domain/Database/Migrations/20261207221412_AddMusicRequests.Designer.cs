@@ -12,8 +12,8 @@ using Rabbithole.Domain.Database.Context;
 namespace Rabbithole.Domain.Database.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261208123858_AddBlockedItems")]
-partial class _20261208123858_AddBlockedItems
+[Migration("20261207221412_AddMusicRequests")]
+partial class _20261207221412_AddMusicRequests
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -47,50 +47,6 @@ partial class _20261208123858_AddBlockedItems
                 b.ToTable("DataProtectionKeys");
             });
 
-        modelBuilder.Entity("Rabbithole.Domain.Database.Models.BlockedItem", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("ArtistName")
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)");
-
-                b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<int>("Kind")
-                    .HasColumnType("integer");
-
-                b.Property<string>("MatchKey")
-                    .IsRequired()
-                    .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(500)
-                    .HasColumnType("character varying(500)");
-
-                b.Property<string>("NavidromeId")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
-
-                b.Property<int>("UserId")
-                    .HasColumnType("integer");
-
-                b.HasKey("Id");
-
-                b.HasIndex("UserId", "Kind", "NavidromeId")
-                    .IsUnique();
-
-                b.ToTable("BlockedItems");
-            });
-
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.EnvironmentalSetting", b =>
             {
                 var id = b.Property<int>("Id")
@@ -110,6 +66,62 @@ partial class _20261208123858_AddBlockedItems
                 b.HasKey("Id");
 
                 b.ToTable("EnvironmentalSettings");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.MusicRequest", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AlbumTitle")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("ArtistName")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("CoverUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("ForeignAlbumId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("ForeignArtistId")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("LidarrAlbumId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("LidarrArtistId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("RequestedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ForeignAlbumId");
+
+                b.HasIndex("ForeignArtistId");
+
+                b.HasIndex("UserId", "RequestedAt");
+
+                b.ToTable("MusicRequests");
             });
 
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.PlaylistPlay", b =>
@@ -200,7 +212,7 @@ partial class _20261208123858_AddBlockedItems
                 b.ToTable("UserRefreshTokens");
             });
 
-        modelBuilder.Entity("Rabbithole.Domain.Database.Models.BlockedItem", b =>
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.MusicRequest", b =>
             {
                 b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
                     .WithMany()

@@ -3,16 +3,18 @@ import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
 import MadeForYouCover from '@/components/discover/MadeForYouCover'
 import MissingSongRow from '@/components/discover/MissingSongRow'
+import RequestModal from '@/components/requests/RequestModal'
 import BackButton from '@/components/library/BackButton'
 import TrackList from '@/components/media/TrackList'
 import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { ApiError } from '@/helpers/api/apiError'
-import { madeForYouPlaylistQuery } from '@/helpers/api/queryHelper'
+import { discoverFeaturesQuery, madeForYouPlaylistQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { libraryCoverageLabel, madeForYouCoverLabel, madeForYouCoverVariant, madeForYouSubtitle, savedPlaylistName } from '@/helpers/ui/discoverHelper'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
+import { useRequestModal } from '@/hooks/requests/useRequestModal'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -38,6 +40,8 @@ export default function MadeForYouScreen() {
   const { openSongActions } = useSongActions()
   const toggleFavourite = useToggleFavourite()
   const { data, isLoading, error, refetch } = useQuery(madeForYouPlaylistQuery(id))
+  const { data: features } = useQuery(discoverFeaturesQuery())
+  const requestModal = useRequestModal()
 
   const save = useMutationPost<CreatePlaylistRequest, CreatePlaylistDto>({
     url: '/api/Playlists/CreatePlaylist',
@@ -116,6 +120,7 @@ export default function MadeForYouScreen() {
                     albumName={song.albumName}
                     durationSeconds={song.durationSeconds}
                     coverUrl={song.coverUrl}
+                    onRequest={features?.requestsEnabled === true ? () => requestModal.openSongRequest({ artistName: song.artistName, title: song.title, albumName: song.albumName }) : undefined}
                   />
                 ))}
               </View>
@@ -123,6 +128,7 @@ export default function MadeForYouScreen() {
           )}
         </>
       )}
+      <RequestModal {...requestModal.modalProps} />
     </ScrollView>
   )
 }

@@ -1,4 +1,5 @@
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
+import { CacheStatus } from '@/interfaces/player/CacheStatus'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 
 export const qualityLabels: Record<StreamQuality, string> = {
@@ -35,3 +36,6 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'NOW PLAYING'
   }
 }
+
+/** Saved on the device, downloaded or cached: it plays without the network */
+export const isOnDevice = (status: CacheStatus): boolean => status === 'downloaded' || status === 'cached'

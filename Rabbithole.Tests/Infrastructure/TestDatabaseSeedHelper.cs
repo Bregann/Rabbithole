@@ -45,6 +45,69 @@ namespace Rabbithole.Tests.Infrastructure
             await context.SaveChangesAsync();
         }
 
+        public static async Task<MusicRequest> SeedAlbumRequest(AppDbContext context, int userId, string foreignAlbumId, int lidarrAlbumId, DateTime requestedAt,
+            string artistName = "Cinder Coast", string albumTitle = "Afterglow Avenue", int lidarrArtistId = 7)
+        {
+            var request = new MusicRequest
+            {
+                UserId = userId,
+                Kind = RequestKind.Album,
+                ArtistName = artistName,
+                AlbumTitle = albumTitle,
+                ForeignArtistId = $"artist-{artistName}",
+                ForeignAlbumId = foreignAlbumId,
+                LidarrArtistId = lidarrArtistId,
+                LidarrAlbumId = lidarrAlbumId,
+                RequestedAt = requestedAt
+            };
+
+            context.MusicRequests.Add(request);
+            await context.SaveChangesAsync();
+            return request;
+        }
+
+        public static async Task<MusicRequest> SeedArtistRequest(AppDbContext context, int userId, string foreignArtistId, int lidarrArtistId, DateTime requestedAt, string artistName = "Mara Lune")
+        {
+            var request = new MusicRequest
+            {
+                UserId = userId,
+                Kind = RequestKind.Artist,
+                ArtistName = artistName,
+                ForeignArtistId = foreignArtistId,
+                LidarrArtistId = lidarrArtistId,
+                RequestedAt = requestedAt
+            };
+
+            context.MusicRequests.Add(request);
+            await context.SaveChangesAsync();
+            return request;
+        }
+
+        public static async Task<YouTubeDownload> SeedYouTubeDownload(
+            AppDbContext context,
+            int userId,
+            string url = "https://www.youtube.com/watch?v=testVideo01",
+            YouTubeDownloadStatus status = YouTubeDownloadStatus.Queued,
+            int itemCount = 1,
+            DateTime? requestedAt = null,
+            string title = "Harbour Lights")
+        {
+            var download = new YouTubeDownload
+            {
+                UserId = userId,
+                Url = url,
+                Title = title,
+                Channel = "The Lowlands",
+                ItemCount = itemCount,
+                Status = status,
+                RequestedAt = requestedAt ?? new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            context.YouTubeDownloads.Add(download);
+            await context.SaveChangesAsync();
+            return download;
+        }
+
         public static async Task<BlockedItem> SeedBlockedItem(
             AppDbContext context,
             int userId,
