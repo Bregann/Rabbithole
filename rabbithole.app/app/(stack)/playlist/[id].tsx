@@ -1,5 +1,6 @@
 import Button from '@/components/common/Button'
 import ConfirmModal from '@/components/modals/ConfirmModal'
+import DownloadButton from '@/components/downloads/DownloadButton'
 import IconButton from '@/components/common/IconButton'
 import StateView from '@/components/common/StateView'
 import TextInputModal from '@/components/modals/TextInputModal'
@@ -7,6 +8,7 @@ import TrackList from '@/components/media/TrackList'
 import BackButton from '@/components/library/BackButton'
 import CollectionHeader from '@/components/library/CollectionHeader'
 import { usePlayer } from '@/context/playerContext'
+import { playlistDownload } from '@/downloads/downloadedCollections'
 import { useSongActions } from '@/context/songActionsContext'
 import { collectionMeta } from '@/helpers/ui/libraryHelper'
 import { useMutationDelete } from '@/helpers/mutations/useMutationDelete'
@@ -14,6 +16,7 @@ import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { ApiError } from '@/helpers/api/apiError'
 import { playlistQuery } from '@/helpers/api/queryHelper'
+import { useCollectionDownload } from '@/hooks/downloads/useCollectionDownload'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useSongLinks } from '@/hooks/ui/useSongLinks'
@@ -40,6 +43,7 @@ export default function PlaylistScreen() {
   const [renaming, setRenaming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const { data, isLoading, error, refetch } = useQuery(playlistQuery(id))
+  const download = useCollectionDownload('playlist', id, data?.name ?? 'This playlist', () => (data ? playlistDownload(data, Date.now()) : null))
 
   const rename = useMutationPost<RenamePlaylistRequest, void>({
     url: '/api/Playlists/RenamePlaylist',
@@ -64,7 +68,7 @@ export default function PlaylistScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, !isDesktop && styles.pageCompact, padding]}>
       <BackButton />
       {isLoading && <StateView kind="loading" />}
-      {error !== null && (
+      {error !== null && data === undefined && (
         <StateView
           kind="error"
           title={error instanceof ApiError && error.status === 404 ? 'Playlist not found' : undefined}
@@ -85,6 +89,7 @@ export default function PlaylistScreen() {
           >
             <Button label="Play" variant="primary" icon="play" onPress={() => play(data.songs, 0, source)} disabled={data.songs.length === 0} />
             <Button label="Shuffle" icon="shuffle" onPress={() => play(data.songs, 0, source, { shuffle: true })} disabled={data.songs.length === 0} />
+            {download.isSupported && data.songs.length > 0 && <DownloadButton status={download.status} onPress={download.press} />}
             {data.canEdit && <IconButton icon="edit" label="Rename playlist" onPress={() => setRenaming(true)} />}
             {data.canEdit && <IconButton icon="trash" label="Delete playlist" onPress={() => setDeleting(true)} />}
           </CollectionHeader>
@@ -123,6 +128,7 @@ export default function PlaylistScreen() {
             onConfirm={() => remove.mutate({ playlistId: data.id })}
             onClose={() => setDeleting(false)}
           />
+          <ConfirmModal {...download.confirm} />
         </>
       )}
     </ScrollView>

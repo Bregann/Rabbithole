@@ -5,13 +5,15 @@ import { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
 import { ArtistSummaryItem } from '@/interfaces/api/shared/ArtistSummaryItem'
 import { PlaylistSummaryItem } from '@/interfaces/api/shared/PlaylistSummaryItem'
 
-export type LibraryView = 'playlists' | 'albums' | 'artists' | 'songs'
+export type LibraryView = 'playlists' | 'albums' | 'artists' | 'songs' | 'downloads'
 
 export const libraryViews: { view: LibraryView, label: string }[] = [
   { view: 'playlists', label: 'Playlists' },
   { view: 'albums', label: 'Albums' },
   { view: 'artists', label: 'Artists' },
   { view: 'songs', label: 'Songs' },
+  // Kept on the device: what plays without a connection
+  { view: 'downloads', label: 'Downloaded' },
 ]
 
 export const isLibraryView = (value: unknown): value is LibraryView =>
