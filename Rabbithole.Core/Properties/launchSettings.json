@@ -8,8 +8,7 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "JwtValidIssuer": "http://localhost:5070",
         "JwtValidAudience": "rabbithole",
-        "JwtKey": "rabbithole-dev-key-123123123123123123123123123123123123123123123123123123123123",
-        "NAVIDROME_URL": "https://navidrome.bregan.me"
+        "JwtKey": "rabbithole-dev-key-123123123123123123123123123123123123123123123123123123123123"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "http://*:5070"

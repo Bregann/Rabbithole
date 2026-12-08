@@ -12,7 +12,27 @@ COPY Rabbithole.Domain/ Rabbithole.Domain/
 RUN dotnet publish "Rabbithole.Core/Rabbithole.Core.csproj" -c $BUILD_CONFIGURATION -o /app/publish --no-restore /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+ARG TARGETARCH
 WORKDIR /app
+# YouTube downloads: ffmpeg, plus the standalone builds of yt-dlp and Deno (the JavaScript runtime yt-dlp needs for YouTube)
+# in /app/tools. That folder belongs to the app user so yt-dlp can update itself each night
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl unzip \
+    && case "$TARGETARCH" in \
+        arm64) ytdlp=yt-dlp_linux_aarch64; deno=aarch64-unknown-linux-gnu ;; \
+        *) ytdlp=yt-dlp_linux; deno=x86_64-unknown-linux-gnu ;; \
+       esac \
+    && mkdir -p /app/tools \
+    && curl -fsSL -o /app/tools/yt-dlp "https://github.com/yt-dlp/yt-dlp/releases/latest/download/$ytdlp" \
+    && curl -fsSL -o /tmp/deno.zip "https://github.com/denoland/deno/releases/latest/download/deno-$deno.zip" \
+    && unzip -q /tmp/deno.zip -d /app/tools \
+    && rm /tmp/deno.zip \
+    && chmod +x /app/tools/yt-dlp /app/tools/deno \
+    && chown -R $APP_UID /app/tools \
+    && apt-get purge -y curl unzip \
+    && apt-get autoremove -y \
+    && rm -rf /var/lib/apt/lists/*
+ENV PATH="/app/tools:${PATH}"
 COPY --from=build /app/publish .
 # The log folder must exist and belong to the app user before it becomes a volume
 RUN mkdir -p /app/Logs && chown $APP_UID /app/Logs

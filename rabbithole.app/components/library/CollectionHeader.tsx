@@ -12,6 +12,8 @@ interface CollectionHeaderProps {
   onSubtitlePress?: () => void
   meta: string
   coverArtId: string | null
+  /** A picture from elsewhere (Lidarr's artist art), when there's no Navidrome cover art */
+  imageUrl?: string | null
   round?: boolean
   fallbackIcon?: IconName
   compact: boolean
@@ -20,13 +22,13 @@ interface CollectionHeaderProps {
 }
 
 /** The top of an album, artist or playlist page */
-export default function CollectionHeader({ kicker, title, subtitle, onSubtitlePress, meta, coverArtId, round, fallbackIcon, compact, children }: CollectionHeaderProps) {
+export default function CollectionHeader({ kicker, title, subtitle, onSubtitlePress, meta, coverArtId, imageUrl, round, fallbackIcon, compact, children }: CollectionHeaderProps) {
   const styles = useThemedStyles(makeLibraryStyles)
   const coverSize = compact ? 220 : 232
 
   return (
     <View style={[styles.collectionHeader, compact && styles.collectionHeaderCompact]}>
-      <Cover coverArtId={coverArtId} size={coverSize} requestSize={600} radius={round ? coverSize / 2 : 6} fallbackIcon={fallbackIcon} />
+      <Cover coverArtId={coverArtId} imageUrl={imageUrl} size={coverSize} requestSize={600} radius={round ? coverSize / 2 : 6} fallbackIcon={fallbackIcon} />
       <View style={[styles.collectionText, compact && styles.collectionTextCompact]}>
         <Text style={styles.kicker}>{kicker}</Text>
         <Text style={[styles.collectionTitle, compact && styles.collectionTitleCompact]} accessibilityRole="header">{title}</Text>

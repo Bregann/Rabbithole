@@ -1,6 +1,7 @@
 import Slider from '@/components/common/Slider'
 import { usePlayer, usePlayerProgress } from '@/context/playerContext'
 import { formatDuration } from '@/helpers/ui/formatHelper'
+import { isOnDevice } from '@/helpers/ui/playerHelper'
 import { useCacheStatus } from '@/hooks/player/useCacheStatus'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'
@@ -20,7 +21,7 @@ export default function PlayerSeekBar({ variant, qualityLabel }: PlayerSeekBarPr
   const cacheStatus = useCacheStatus(currentSong?.id ?? '')
   const total = duration > 0 ? duration : currentSong?.durationSeconds ?? 0
   // Behind the fill: how much of the song is saved on this device (all of it once cached)
-  const saved = cacheStatus === 'cached' ? 1 : typeof cacheStatus === 'number' && !Number.isNaN(cacheStatus) ? cacheStatus : undefined
+  const saved = isOnDevice(cacheStatus) ? 1 : typeof cacheStatus === 'number' && !Number.isNaN(cacheStatus) ? cacheStatus : undefined
   const slider = (
     <Slider
       label="Seek"
