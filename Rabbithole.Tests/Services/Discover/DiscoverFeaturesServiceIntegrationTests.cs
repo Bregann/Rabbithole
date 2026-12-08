@@ -16,7 +16,11 @@ namespace Rabbithole.Tests.Services.Discover
         public void GetFeatures_WhenEverythingIsSetUp_ShouldEnableEverything()
         {
             // Arrange
-            var service = new DiscoverFeaturesService(MockFactory.CreateDeezerClient().Object, MockFactory.CreateLidarrClient().Object, MockFactory.CreateSlskdClient().Object);
+            var service = new DiscoverFeaturesService(
+                MockFactory.CreateDeezerClient().Object,
+                MockFactory.CreateLidarrClient().Object,
+                MockFactory.CreateSlskdClient().Object,
+                MockFactory.CreateYtDlpClient().Object);
 
             // Act
             var result = service.GetFeatures();
@@ -25,6 +29,7 @@ namespace Rabbithole.Tests.Services.Discover
             Assert.That(result.GraphEnabled, Is.True);
             Assert.That(result.RequestsEnabled, Is.True);
             Assert.That(result.SoulseekStatusEnabled, Is.True);
+            Assert.That(result.YouTubeEnabled, Is.True);
         }
 
         [Test]
@@ -34,7 +39,8 @@ namespace Rabbithole.Tests.Services.Discover
             var service = new DiscoverFeaturesService(
                 MockFactory.CreateDeezerClient(isConfigured: false).Object,
                 MockFactory.CreateLidarrClient(isConfigured: false).Object,
-                MockFactory.CreateSlskdClient(isConfigured: false).Object);
+                MockFactory.CreateSlskdClient(isConfigured: false).Object,
+                MockFactory.CreateYtDlpClient(isConfigured: false).Object);
 
             // Act
             var result = service.GetFeatures();
@@ -43,6 +49,7 @@ namespace Rabbithole.Tests.Services.Discover
             Assert.That(result.GraphEnabled, Is.False);
             Assert.That(result.RequestsEnabled, Is.False);
             Assert.That(result.SoulseekStatusEnabled, Is.False);
+            Assert.That(result.YouTubeEnabled, Is.False);
         }
 
         [Test]
@@ -52,7 +59,8 @@ namespace Rabbithole.Tests.Services.Discover
             var service = new DiscoverFeaturesService(
                 MockFactory.CreateDeezerClient(isConfigured: false).Object,
                 MockFactory.CreateLidarrClient().Object,
-                MockFactory.CreateSlskdClient(isConfigured: false).Object);
+                MockFactory.CreateSlskdClient(isConfigured: false).Object,
+                MockFactory.CreateYtDlpClient(isConfigured: false).Object);
 
             // Act
             var result = service.GetFeatures();

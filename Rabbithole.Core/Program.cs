@@ -19,11 +19,13 @@ using Rabbithole.Domain.Helpers.Lidarr;
 using Rabbithole.Domain.Helpers.ListenBrainz;
 using Rabbithole.Domain.Helpers.Lrclib;
 using Rabbithole.Domain.Helpers.Navidrome;
+using Rabbithole.Domain.Helpers.Processes;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Helpers.Requests;
 using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Slskd;
 using Rabbithole.Domain.Helpers.Startup;
+using Rabbithole.Domain.Helpers.YouTube;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discover;
 using Rabbithole.Domain.Interfaces.Api.Home;
@@ -42,10 +44,12 @@ using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Processes;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Requests;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
+using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discover;
 using Rabbithole.Domain.Services.Home;
@@ -70,6 +74,7 @@ using Rabbithole.Domain.MockListenBrainz;
 using Rabbithole.Domain.MockLrclib;
 using Rabbithole.Domain.MockNavidrome;
 using Rabbithole.Domain.MockSlskd;
+using Rabbithole.Domain.MockYtDlp;
 using Testcontainers.PostgreSql;
 #else
 using Hangfire.PostgreSql;
@@ -112,6 +117,7 @@ builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c =>
 builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
 builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
 builder.Services.AddScoped<ILidarrAddDefaultsHelper, LidarrAddDefaultsHelper>();
+builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
 
 // Deezer lookups for the graph are kept in memory for a few hours (Deezer allows about 50 requests every 5 seconds)
 builder.Services.AddMemoryCache();
@@ -135,6 +141,9 @@ builder.Services.AddHttpClient<LidarrClient>(c => c.Timeout = TimeSpan.FromSecon
 // slskd, for the Soulseek connection status. Optional: without the SlskdUrl setting the status isn't shown
 builder.Services.AddHttpClient<SlskdClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 // Deezer, for the artist graph and previews. Optional: without the DeezerUrl setting the graph is hidden
+// yt-dlp, for YouTube downloads. Not HTTP: it runs inside the container. Optional: without the YouTubeDownloadPath setting
+// YouTube downloads are hidden
+builder.Services.AddScoped<YtDlpClient>();
 builder.Services.AddHttpClient<DeezerClient>(c =>
 {
     c.Timeout = TimeSpan.FromSeconds(15);
@@ -151,6 +160,7 @@ builder.Services.AddExternalClientOrMock<ILrclibClient, LrclibClient, MockLrclib
 builder.Services.AddExternalClientOrMock<ILidarrClient, LidarrClient, MockLidarrClient>(EnvironmentalSettingEnum.LidarrUrl);
 builder.Services.AddExternalClientOrMock<ISlskdClient, SlskdClient, MockSlskdClient>(EnvironmentalSettingEnum.SlskdUrl);
 builder.Services.AddExternalClientOrMock<IDeezerClient, DeezerClient, MockDeezerClient>(EnvironmentalSettingEnum.DeezerUrl);
+builder.Services.AddExternalClientOrMock<IYtDlpClient, YtDlpClient, MockYtDlpClient>(EnvironmentalSettingEnum.YouTubeDownloadPath);
 #else
 builder.Services.AddExternalClient<INavidromeClient, NavidromeClient>();
 builder.Services.AddExternalClient<IAudioMuseClient, AudioMuseClient>();
@@ -159,6 +169,7 @@ builder.Services.AddExternalClient<ILrclibClient, LrclibClient>();
 builder.Services.AddExternalClient<ILidarrClient, LidarrClient>();
 builder.Services.AddExternalClient<ISlskdClient, SlskdClient>();
 builder.Services.AddExternalClient<IDeezerClient, DeezerClient>();
+builder.Services.AddExternalClient<IYtDlpClient, YtDlpClient>();
 #endif
 
 // Auth
@@ -206,6 +217,8 @@ builder.Services.AddScoped<IRequestListService, RequestListService>();
 builder.Services.AddScoped<IRequestStatusService, RequestStatusService>();
 builder.Services.AddScoped<IReleaseSearchService, ReleaseSearchService>();
 builder.Services.AddScoped<ISoulseekStatusService, SoulseekStatusService>();
+builder.Services.AddScoped<IYouTubeRequestService, YouTubeRequestService>();
+builder.Services.AddScoped<IYouTubeDownloadService, YouTubeDownloadService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
@@ -403,6 +416,11 @@ if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSetting
 if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.DeezerUrl)))
 {
     Log.Warning("[Deezer] Using the mock Deezer. Set DEEZER_URL (https://api.deezer.com) to use the real one");
+}
+
+if (string.IsNullOrWhiteSpace(environmentalSettingHelper.GetEnvironmentalSettingValue(EnvironmentalSettingEnum.YouTubeDownloadPath)))
+{
+    Log.Warning("[YouTube] Using the mock yt-dlp. Set YOUTUBE_DOWNLOAD_PATH to download with a real one");
 }
 #endif
 

@@ -46,7 +46,7 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, ProjectMonitor, Requests, Settings, Slskd, Startup
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, YouTube
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
@@ -56,6 +56,7 @@ Rabbithole.sln
 │   ├── MockSlskd/                   # DEBUG-only stand-in slskd that drops its Soulseek connection now and then
 │   ├── MockDeezer/                  # DEBUG-only stand-in Deezer (related artists, top tracks, previews)
 │   ├── MockLrclib/                  # DEBUG-only stand-in LRCLIB, used alongside the mock Navidrome
+│   ├── MockYtDlp/                   # DEBUG-only stand-in yt-dlp (pretend downloads), when YouTubeDownloadPath is empty
 │   ├── Results/Result.cs            # Result / Result<T> (copied from ShutterStream)
 │   └── Services/<Feature>/
 ├── Rabbithole.Tests/
@@ -156,7 +157,10 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   searches with a mix of Soulseek, torrent and Usenet releases (good, short, transcoded, rejected) and "downloads" a grabbed one in
   40 seconds (`Velvet Static` always fails); `MockSlskdClient` is connected for a minute then disconnected for 30 seconds, round
   and round, and Reconnect starts the minute again; `MockDeezerClient` relates the same artists and plays generated previews.
-  DEBUG seeds those settings from `LIDARR_URL`, `LIDARR_API_KEY`, `SLSKD_URL`, `SLSKD_API_KEY` and `DEEZER_URL` (empty = mock).
+  `MockYtDlpClient` (`Domain/MockYtDlp`) stands in for yt-dlp: any YouTube link is a video (a playlist with "playlist" in it,
+  nothing there with "unavailable"), and its downloads take ten seconds and save nothing ("fail" in the link fails half way).
+  DEBUG seeds those settings from `LIDARR_URL`, `LIDARR_API_KEY`, `SLSKD_URL`, `SLSKD_API_KEY`, `DEEZER_URL` and
+  `YOUTUBE_DOWNLOAD_PATH` (empty = mock).
 
 ### Controllers (`Rabbithole.Core/Controllers`)
 - Thin. One service call per action. **No business logic, no try/catch, no DbContext.**
@@ -225,6 +229,7 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 | `ILidarrClient` | v1 API with `X-Api-Key`: lookup, add, monitor, search, interactive search (`release`) and grab, queue, history. Off until `LidarrUrl` + `LidarrApiKey` exist | requests |
 | `ISlskdClient` | slskd `/api/v0/server` with `X-API-Key`: Soulseek connection state, reconnect (the key needs the readwrite role). Off until `SlskdUrl` + `SlskdApiKey` exist | requests |
 | `IAudioMuseClient` | Sonic similarity (`/api/similar_tracks`). Optional: off until the `AudioMuseUrl` setting exists | radio |
+| `IYtDlpClient` | Not HTTP: runs yt-dlp in the container through `IProcessRunner` (arguments, never a shell) to read a link and save it as m4a into `YouTubeDownloadPath`. Only YouTube links reach it (`IsYouTubeUrl()`). Off until that setting exists | requests |
 
 - Clients only translate HTTP ↔ `DTOs/<Upstream>` types. No business rules in clients.
 - Typed `HttpClient` with an explicit timeout.
@@ -432,7 +437,8 @@ rabbithole.app/
 
 - **Two images**, both built from the repo root:
   - **`rabbitholeapi`** (`Dockerfile.api`): `dotnet/sdk` restore and `dotnet publish Rabbithole.Core`, then `dotnet/aspnet`, run as
-    `$APP_UID`, expose 8080, volume `/app/Logs`.
+    `$APP_UID`, expose 8080, volume `/app/Logs`. It also carries ffmpeg, yt-dlp and Deno (for YouTube downloads) in `/app/tools`,
+    owned by the app user so the nightly `UpdateYtDlp` job can update yt-dlp; the YouTube folder is mounted at `/youtube`.
   - **`rabbitholeweb`** (`Dockerfile.web`): `npm ci && npx expo export -p web` in `rabbithole.app`, then `nginx-unprivileged` serving
     `dist/` on 8080 (`docker/web/nginx.conf`: every unknown path is `index.html`, hashed bundles cached forever, `index.html` never).
 - Postgres is external. Ship Unraid templates (`rabbitholeapi`: port 8080, `RabbitholeConnString`, `JwtKey`, `JwtValidIssuer`,

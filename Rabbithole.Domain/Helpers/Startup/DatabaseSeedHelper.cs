@@ -63,6 +63,9 @@ namespace Rabbithole.Domain.Helpers.Startup
             await AddSetting(context, EnvironmentalSettingEnum.SlskdUrl, Environment.GetEnvironmentVariable("SLSKD_URL") ?? "");
             await AddSetting(context, EnvironmentalSettingEnum.SlskdApiKey, Environment.GetEnvironmentVariable("SLSKD_API_KEY") ?? "");
 
+            // Set YOUTUBE_DOWNLOAD_PATH to a folder to download with a real yt-dlp (it must be installed); without it the mock is used
+            await AddSetting(context, EnvironmentalSettingEnum.YouTubeDownloadPath, Environment.GetEnvironmentVariable("YOUTUBE_DOWNLOAD_PATH") ?? "");
+
             // Set DEEZER_URL to https://api.deezer.com to use the real Deezer for the graph; without it the mock is used
             await AddSetting(context, EnvironmentalSettingEnum.DeezerUrl, Environment.GetEnvironmentVariable("DEEZER_URL") ?? "");
 

@@ -20,6 +20,8 @@ import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
 import { GetReleasesDto } from '@/interfaces/api/requests/GetReleasesDto'
 import { GetRequestsDto } from '@/interfaces/api/requests/GetRequestsDto'
+import { GetYouTubeDownloadsDto } from '@/interfaces/api/requests/GetYouTubeDownloadsDto'
+import { GetYouTubeInfoDto } from '@/interfaces/api/requests/GetYouTubeInfoDto'
 import { GetSoulseekStatusDto } from '@/interfaces/api/requests/GetSoulseekStatusDto'
 import { SearchRequestablesDto } from '@/interfaces/api/requests/SearchRequestablesDto'
 import { SearchSongAlbumDto } from '@/interfaces/api/requests/SearchSongAlbumDto'
@@ -179,6 +181,22 @@ export const requestsQuery = () => queryOptions({
   queryKey: [QueryKeys.Requests],
   queryFn: () => getData<GetRequestsDto>('/api/Requests/GetRequests'),
   refetchInterval: 5000,
+})
+
+/** What a pasted link is. yt-dlp takes a few seconds, so a link isn't looked up twice */
+export const youTubeInfoQuery = (url: string) => queryOptions({
+  queryKey: [QueryKeys.YouTubeInfo, url],
+  queryFn: () => getData<GetYouTubeInfoDto>('/api/Requests/GetYouTubeInfo', { url }),
+  staleTime: 10 * 60 * 1000,
+  retry: false,
+})
+
+/** Checks often while something is downloading, so the progress bars move */
+export const youTubeDownloadsQuery = () => queryOptions({
+  queryKey: [QueryKeys.YouTubeDownloads],
+  queryFn: () => getData<GetYouTubeDownloadsDto>('/api/Requests/GetYouTubeDownloads'),
+  refetchInterval: (query) =>
+    query.state.data?.downloads.some((download) => download.status === 'Queued' || download.status === 'Downloading') ? 2000 : 30000,
 })
 
 export const requestSearchQuery = (query: string) => queryOptions({

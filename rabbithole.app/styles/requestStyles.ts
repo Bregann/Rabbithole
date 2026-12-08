@@ -93,6 +93,22 @@ export const makeRequestStyles = (theme: Theme) => StyleSheet.create({
     color: theme.colours.muted,
   },
 
+  // YouTube
+  youTubePreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colours.border,
+  },
+  youTubeHint: {
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    color: theme.colours.muted,
+  },
+
   // Request rows
   row: {
     flexDirection: 'row',

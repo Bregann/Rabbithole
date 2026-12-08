@@ -43,6 +43,8 @@ export enum QueryKeys {
   RequestSongAlbum = 'requestSongAlbum',
   Releases = 'releases',
   SoulseekStatus = 'soulseekStatus',
+  YouTubeInfo = 'youTubeInfo',
+  YouTubeDownloads = 'youTubeDownloads',
 
   // ── Settings ──
   AccountSettings = 'accountSettings',

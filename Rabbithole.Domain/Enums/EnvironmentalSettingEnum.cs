@@ -54,6 +54,10 @@ namespace Rabbithole.Domain.Enums
 
         // The web app's address, the only browser origin allowed to call the API (with cookies), e.g. https://rabbithole.bregan.me.
         // Several are comma separated
-        WebAppUrl
+        WebAppUrl,
+
+        // Where YouTube downloads are saved inside the API container, e.g. /youtube: mount the folder Navidrome reads them
+        // from there (the one MeTube used). Optional: without it YouTube downloads are hidden
+        YouTubeDownloadPath
     }
 }

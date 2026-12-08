@@ -29,7 +29,7 @@ export default function DiscoverScreen() {
   const { data, isLoading, isError, error, refetch } = useQuery(discoverQuery())
   const { data: features } = useQuery(discoverFeaturesQuery())
   const graphEnabled = features?.graphEnabled === true
-  const requestsEnabled = features?.requestsEnabled === true
+  const requestsEnabled = features?.requestsEnabled === true || features?.youTubeEnabled === true
   const openGraph = (artistName: string) => router.push({ pathname: '/graph', params: { artist: artistName } })
   const openRequests = () => router.push('/requests')
 

@@ -17,6 +17,8 @@ services:
       JwtValidAudience: "rabbithole"
     volumes:
       - ./logs:/app/Logs
+      # Optional: YouTube downloads (set the YouTubeDownloadPath setting to /youtube). Navidrome must read this folder too
+      - ./music/youtube:/youtube
     depends_on:
       - postgres
 

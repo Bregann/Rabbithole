@@ -10,5 +10,8 @@ namespace Rabbithole.Domain.DTOs.Discover.Responses
 
         /// <summary>slskd is set up: the Soulseek connection status</summary>
         public required bool SoulseekStatusEnabled { get; set; }
+
+        /// <summary>The YouTube download folder is set up: pasting YouTube links on the Requests page</summary>
+        public required bool YouTubeEnabled { get; set; }
     }
 }

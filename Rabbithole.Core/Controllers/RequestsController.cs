@@ -14,7 +14,8 @@ namespace Rabbithole.Core.Controllers
         IRequestSearchService requestSearchService,
         IRequestListService requestListService,
         IRequestCreateService requestCreateService,
-        IReleaseSearchService releaseSearchService) : ControllerBase
+        IReleaseSearchService releaseSearchService,
+        IYouTubeRequestService youTubeRequestService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<GetRequestsDto>> GetRequests()
@@ -61,6 +62,26 @@ namespace Rabbithole.Core.Controllers
         public async Task<ActionResult> GrabRelease([FromBody] GrabReleaseRequest request)
         {
             var result = await releaseSearchService.GrabRelease(request);
+            return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetYouTubeDownloadsDto>> GetYouTubeDownloads()
+        {
+            return Ok(await youTubeRequestService.GetDownloads());
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetYouTubeInfoDto>> GetYouTubeInfo([FromQuery] string url)
+        {
+            var result = await youTubeRequestService.GetInfo(url);
+            return result.ToActionResult();
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<DownloadYouTubeDto>> DownloadYouTube([FromBody] DownloadYouTubeRequest request)
+        {
+            var result = await youTubeRequestService.Download(request);
             return result.ToActionResult();
         }
     }

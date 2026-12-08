@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207221412_AddMusicRequests";
+    public override string LastMigrationId => "20261208125552_AddYouTubeDownloads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -214,6 +214,63 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserRefreshTokens");
             });
 
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.YouTubeDownload", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Channel")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<DateTime?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("ItemCount")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Message")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<double?>("Progress")
+                    .HasColumnType("double precision");
+
+                b.Property<DateTime>("RequestedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ThumbnailUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("UserId", "RequestedAt");
+
+                b.ToTable("YouTubeDownloads");
+            });
+
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.MusicRequest", b =>
             {
                 b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
@@ -237,6 +294,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.UserRefreshToken", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.YouTubeDownload", b =>
             {
                 b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
                     .WithMany()

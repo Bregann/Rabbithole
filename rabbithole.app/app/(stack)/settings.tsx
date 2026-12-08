@@ -100,7 +100,7 @@ export default function SettingsScreen() {
         )}
       </SettingsSection>
 
-      {(features?.requestsEnabled === true || features?.soulseekStatusEnabled === true) && (
+      {(features?.requestsEnabled === true || features?.soulseekStatusEnabled === true || features?.youTubeEnabled === true) && (
         <SettingsSection title="Requests">
           {features.requestsEnabled && (
             <SettingRow
@@ -108,6 +108,11 @@ export default function SettingsScreen() {
               hint={requests !== undefined ? `Request albums and artists you don't have. ${allowanceLabel(requests.weeklyLimit, requests.usedThisWeek, requests.nextFreeAt).toLowerCase()}` : "Request albums and artists you don't have"}
               inline
             >
+              <Button label="Open requests" icon="download" onPress={() => router.push('/requests')} />
+            </SettingRow>
+          )}
+          {features.youTubeEnabled && !features.requestsEnabled && (
+            <SettingRow label="YouTube" hint="Paste a YouTube link to save it as audio in the library" inline>
               <Button label="Open requests" icon="download" onPress={() => router.push('/requests')} />
             </SettingRow>
           )}

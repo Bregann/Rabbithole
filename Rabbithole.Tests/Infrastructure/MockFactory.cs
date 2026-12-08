@@ -1,3 +1,6 @@
+using Hangfire;
+using Hangfire.Common;
+using Hangfire.States;
 using Moq;
 using Moq.Protected;
 using Rabbithole.Domain.DTOs.AudioMuse;
@@ -13,8 +16,10 @@ using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Processes;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
+using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using System.Net;
 using System.Text;
 
@@ -135,6 +140,29 @@ namespace Rabbithole.Tests.Infrastructure
         {
             var mock = new Mock<IDeezerClient> { DefaultValue = DefaultValue.Empty };
             mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            return mock;
+        }
+
+        /// <summary>A strict yt-dlp client: tests set up the calls they expect</summary>
+        public static Mock<IYtDlpClient> CreateYtDlpClient(bool isConfigured = true)
+        {
+            var mock = new Mock<IYtDlpClient>();
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            return mock;
+        }
+
+        public static Mock<IProcessRunner> CreateProcessRunner()
+        {
+            return new Mock<IProcessRunner>();
+        }
+
+        /// <summary>Hangfire's client, recording the jobs enqueued (Enqueue is an extension over Create)</summary>
+        public static Mock<IBackgroundJobClient> CreateBackgroundJobClient(List<Job>? jobs = null)
+        {
+            var mock = new Mock<IBackgroundJobClient>();
+            mock.Setup(x => x.Create(It.IsAny<Job>(), It.IsAny<IState>()))
+                .Callback((Job job, IState _) => jobs?.Add(job))
+                .Returns("job-1");
             return mock;
         }
 

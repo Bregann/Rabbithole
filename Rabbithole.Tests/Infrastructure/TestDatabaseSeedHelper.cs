@@ -82,6 +82,31 @@ namespace Rabbithole.Tests.Infrastructure
             return request;
         }
 
+        public static async Task<YouTubeDownload> SeedYouTubeDownload(
+            AppDbContext context,
+            int userId,
+            string url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            YouTubeDownloadStatus status = YouTubeDownloadStatus.Queued,
+            int itemCount = 1,
+            DateTime? requestedAt = null,
+            string title = "Harbour Lights")
+        {
+            var download = new YouTubeDownload
+            {
+                UserId = userId,
+                Url = url,
+                Title = title,
+                Channel = "The Lowlands",
+                ItemCount = itemCount,
+                Status = status,
+                RequestedAt = requestedAt ?? new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            context.YouTubeDownloads.Add(download);
+            await context.SaveChangesAsync();
+            return download;
+        }
+
         public static async Task SeedEnvironmentalSetting(AppDbContext context, EnvironmentalSettingEnum key, string value)
         {
             context.EnvironmentalSettings.Add(new EnvironmentalSetting
