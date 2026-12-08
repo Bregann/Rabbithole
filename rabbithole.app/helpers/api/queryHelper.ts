@@ -1,6 +1,8 @@
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
+import { GetDiscordSettingsDto } from '@/interfaces/api/discord/GetDiscordSettingsDto'
+import { GetPresenceCoverDto } from '@/interfaces/api/discord/GetPresenceCoverDto'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
@@ -142,4 +144,20 @@ export const madeForYouPlaylistQuery = (playlistId: string) => queryOptions({
 export const accountSettingsQuery = () => queryOptions({
   queryKey: [QueryKeys.AccountSettings],
   queryFn: () => getData<GetAccountSettingsDto>('/api/Settings/GetAccountSettings'),
+})
+
+// ── Discord ──
+
+/** Whether the server has a Discord application set up; it changes only when the server's settings do */
+export const discordSettingsQuery = () => queryOptions({
+  queryKey: [QueryKeys.DiscordSettings],
+  queryFn: () => getData<GetDiscordSettingsDto>('/api/Discord/GetDiscordSettings'),
+  staleTime: Infinity,
+})
+
+/** The link lasts a day from when it was last asked for, so asking again twice a day keeps it working */
+export const presenceCoverQuery = (coverArtId: string) => queryOptions({
+  queryKey: [QueryKeys.PresenceCover, coverArtId],
+  queryFn: () => getData<GetPresenceCoverDto>('/api/Discord/GetPresenceCover', { coverArtId }),
+  staleTime: 12 * 60 * 60 * 1000,
 })

@@ -36,4 +36,8 @@ export enum QueryKeys {
 
   // ── Settings ──
   AccountSettings = 'accountSettings',
+
+  // ── Discord ──
+  DiscordSettings = 'discordSettings',
+  PresenceCover = 'presenceCover',
 }

@@ -50,6 +50,13 @@ namespace Rabbithole.Domain.Helpers.Startup
                 Value = Environment.GetEnvironmentVariable("AUDIOMUSE_API_TOKEN") ?? ""
             });
 
+            // Set DISCORD_CLIENT_ID to a Discord application's id to try the desktop app's Discord setting
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.DiscordClientId.ToString(),
+                Value = Environment.GetEnvironmentVariable("DISCORD_CLIENT_ID") ?? ""
+            });
+
             // The Expo web dev server
             await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
             {
