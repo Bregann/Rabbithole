@@ -22,7 +22,7 @@ export const activeDestination = (pathname: string, view: unknown): NavDestinati
     return 'search'
   }
 
-  if (pathname.startsWith('/discover') || pathname.startsWith('/made-for-you')) {
+  if (['/discover', '/made-for-you', '/graph', '/requests', '/releases'].some((prefix) => pathname.startsWith(prefix))) {
     return 'discover'
   }
 

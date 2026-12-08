@@ -33,10 +33,22 @@ export const privacyPolicySections: PolicySection[] = [
     ],
   },
   {
+    title: 'Lyrics',
+    paragraphs: [
+      'When Navidrome has no lyrics for a song, the Rabbithole server can look them up on LRCLIB, a free public lyrics database, if the household\'s server is set up to. It sends LRCLIB the song\'s title, artist, album and length, never anything about you.',
+    ],
+  },
+  {
     title: 'Casting to speakers',
     paragraphs: [
       'To find speakers and TVs to cast to, the app looks for them on your home network. When you cast, the speaker is given a link to the song and its cover that stops working after a day, never your password or sign-in tokens.',
       'On Android, casting to Chromecast and Google Cast devices uses Google Play services, which handles that connection under Google\'s privacy policy.',
+    ],
+  },
+  {
+    title: 'Discord',
+    paragraphs: [
+      'In the Windows app you can choose to show the song you\'re playing on your Discord profile. It is off until you turn it on in Settings. When it\'s on, the Discord app on your computer is given the song\'s title, artist and album and a link to its cover that stops working after a day, and Discord shows them to people who can see your profile, under Discord\'s privacy policy.',
     ],
   },
   {

@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Rabbithole.Domain.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261208091751_AddPodcasts : Migration
+public partial class _20261208222114_AddPodcasts : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

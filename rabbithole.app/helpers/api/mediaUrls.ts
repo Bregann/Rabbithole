@@ -13,6 +13,10 @@ export const coverArtUrl = (coverArtId: string, size: number): string =>
 export const streamUrl = (songId: string, quality: StreamQuality): string =>
   `${apiBaseUrl}/api/Player/Stream?songId=${encodeURIComponent(songId)}&quality=${quality}`
 
+/** A 30 second Deezer preview, proxied by the API because Deezer's own links expire */
+export const previewUrl = (deezerTrackId: number): string =>
+  `${apiBaseUrl}/api/Graph/GetPreview?trackId=${deezerTrackId}`
+
 /**
  * Android's native player sends no headers with a playlist's audio or the lock-screen artwork, so those URLs carry
  * the access token instead. The API accepts it only on the stream and cover art endpoints. Nothing to add on the web.

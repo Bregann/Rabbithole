@@ -1,4 +1,5 @@
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
+import { CacheStatus } from '@/interfaces/player/CacheStatus'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 
@@ -38,6 +39,9 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'NOW PLAYING'
   }
 }
+
+/** Saved on the device, downloaded or cached: it plays without the network */
+export const isOnDevice = (status: CacheStatus): boolean => status === 'downloaded' || status === 'cached'
 
 /** "Artist · Album" for a song; an episode's podcast stands in for both, so it's named once */
 export const songByline = (song: SongItem): string =>

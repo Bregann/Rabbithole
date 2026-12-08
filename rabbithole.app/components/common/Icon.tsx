@@ -6,7 +6,8 @@ export type IconName =
   | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
-  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'podcast' | 'skipBack' | 'skipForward' | 'link'
+  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'download' | 'downloaded' | 'graph' | 'refresh' | 'stop'
+  | 'podcast' | 'skipBack' | 'skipForward' | 'link'
 
 interface IconProps {
   name: IconName
@@ -15,7 +16,7 @@ interface IconProps {
 }
 
 // Line icons share one stroke style; filled icons are marked so they take `fill` instead
-const filled: IconName[] = ['heart', 'previous', 'next', 'play', 'pause', 'more']
+const filled: IconName[] = ['heart', 'previous', 'next', 'play', 'pause', 'more', 'stop']
 
 const shapes: Record<IconName, ReactNode> = {
   home: <Path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
@@ -58,11 +59,16 @@ const shapes: Record<IconName, ReactNode> = {
   signOut: <Path d="M14 4h5v16h-5M9.5 8 5.5 12l4 4M5.5 12H16" />,
   arrowUp: <Path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />,
   arrowDown: <Path d="M12 5v14M18.5 12.5 12 19l-6.5-6.5" />,
+  download: <Path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />,
+  downloaded: <><Circle cx={12} cy={12} r={9} /><Path d="M12 7.5v8M8.5 12.5l3.5 3.5 3.5-3.5" /></>,
   cast: <Path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01" />,
   speaker: <><Rect x={5} y={2} width={14} height={20} rx={2} /><Circle cx={12} cy={14} r={4} /><Path d="M12 6h.01" /></>,
   tv: <><Rect x={2} y={4} width={20} height={13} rx={2} /><Path d="M8 21h8M12 17v4" /></>,
   phone: <><Rect x={6} y={2} width={12} height={20} rx={2} /><Path d="M11 18h2" /></>,
   lyrics: <Path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5" />,
+  graph: <><Circle cx={12} cy={12} r={2.5} /><Circle cx={5} cy={6} r={2} /><Circle cx={19} cy={6} r={2} /><Circle cx={6} cy={19} r={2} /><Circle cx={19} cy={17} r={2} /><Path d="M6.6 7.3 10 10.4M17.4 7.3 14 10.4M7.4 17.6l2.8-3.8M17.2 15.9l-3-2.4" /></>,
+  refresh: <Path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
+  stop: <Rect x={6} y={6} width={12} height={12} rx={1.5} />,
   podcast: <><Circle cx={12} cy={11} r={2} /><Path d="M8.5 14.5a5 5 0 1 1 7 0M5.6 17.4a9 9 0 1 1 12.8 0M12 13v8" /></>,
   skipBack: <Path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5" />,
   skipForward: <Path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5" />,
