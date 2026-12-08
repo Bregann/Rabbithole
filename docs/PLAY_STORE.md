@@ -117,6 +117,7 @@ plugin with `recordAudioAndroid: false`):
 - `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`: keep playing in the background (declared above).
 - `MODIFY_AUDIO_SETTINGS`: expo-audio's audio focus and routing.
 - `VIBRATE`: haptics.
+- `CHANGE_WIFI_MULTICAST_STATE`: finding Sonos and DLNA speakers (SSDP) on phones that filter multicast on Wi-Fi.
 
 Removed: `RECORD_AUDIO` (expo-audio adds it for recording, which Rabbithole doesn't do; Play would otherwise ask about the
 microphone), `SYSTEM_ALERT_WINDOW`, and `READ`/`WRITE_EXTERNAL_STORAGE` (downloaded songs go in the app's own cache).
