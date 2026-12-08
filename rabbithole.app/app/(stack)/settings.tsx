@@ -15,11 +15,12 @@ import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsConte
 import { useTheme } from '@/context/themeContext'
 import { downloadManager } from '@/downloads/downloadManager'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { accountSettingsQuery } from '@/helpers/api/queryHelper'
+import { accountSettingsQuery, discordSettingsQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { formatBytes } from '@/helpers/ui/downloadHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
+import { canShowOnDiscord } from '@/hooks/player/useDiscordPresence'
 import { useDownloadQuality } from '@/hooks/downloads/useDownloadQuality'
 import { useDownloads } from '@/hooks/downloads/useDownloads'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
@@ -45,8 +46,11 @@ export default function SettingsScreen() {
   const router = useRouter()
   const { user, logout } = useAuth()
   const { theme, themeName, accentName, followSystem, setThemeName, setAccentName, setFollowSystem } = useTheme()
-  const { quality, preloadCount, setQuality, setPreloadCount } = useDeviceSettings()
+  const { quality, preloadCount, discordPresence, setQuality, setPreloadCount, setDiscordPresence } = useDeviceSettings()
   const { data: accountSettings } = useQuery(accountSettingsQuery())
+  // Only the desktop app can reach Discord, and only once the server has a Discord application set up
+  const { data: discordSettings } = useQuery({ ...discordSettingsQuery(), enabled: canShowOnDiscord })
+  const discordReady = discordSettings !== undefined && discordSettings.clientId !== null
   const [editingListenBrainz, setEditingListenBrainz] = useState(false)
   const [removingDownloads, setRemovingDownloads] = useState(false)
   const downloads = useDownloads()
@@ -155,6 +159,27 @@ export default function SettingsScreen() {
           />
         </SettingRow>
       </SettingsSection>
+
+      {canShowOnDiscord && (
+        <SettingsSection title="Discord">
+          <SettingRow
+            label="Show what's playing"
+            hint={discordSettings !== undefined && !discordReady
+              ? 'Not set up on this Rabbithole server yet'
+              : 'Your Discord profile shows the song, its artist and cover while it plays. Discord needs to be open on this computer'}
+            inline
+          >
+            <Switch
+              value={discordPresence && discordReady}
+              disabled={!discordReady}
+              onValueChange={setDiscordPresence}
+              trackColor={{ false: theme.colours.borderStrong, true: theme.colours.accent }}
+              thumbColor={theme.colours.text}
+              accessibilityLabel="Show what's playing on Discord"
+            />
+          </SettingRow>
+        </SettingsSection>
+      )}
 
       {downloadManager.isSupported() && (
         <SettingsSection title="Downloads">

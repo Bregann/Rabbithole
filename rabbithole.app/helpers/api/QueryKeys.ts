@@ -37,6 +37,10 @@ export enum QueryKeys {
   // ── Settings ──
   AccountSettings = 'accountSettings',
 
+  // ── Discord ──
+  DiscordSettings = 'discordSettings',
+  PresenceCover = 'presenceCover',
+
   // ── Downloads ──
   /** Room left on the device; not from the API */
   DownloadFreeSpace = 'downloadFreeSpace',
