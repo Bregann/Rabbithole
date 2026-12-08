@@ -153,6 +153,9 @@ namespace Rabbithole.Tests.Infrastructure
         {
             var mock = new Mock<TimeProvider>();
             mock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(utcNow, TimeSpan.Zero));
+            return mock;
+        }
+
         /// <summary>A loose Lidarr client: anything not set up returns empty arrays, null objects or false</summary>
         public static Mock<ILidarrClient> CreateLidarrClient(bool isConfigured = true)
         {
