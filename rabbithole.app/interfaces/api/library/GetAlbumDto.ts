@@ -8,6 +8,8 @@ export interface GetAlbumDto {
   coverArtId: string | null
   year: number | null
   genre: string | null
+  /** Every genre the album is tagged with */
+  genres: string[]
   songCount: number
   durationSeconds: number
   isFavourite: boolean

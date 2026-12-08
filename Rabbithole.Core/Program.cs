@@ -135,6 +135,8 @@ builder.Services.AddScoped<ILibraryBrowseService, LibraryBrowseService>();
 builder.Services.AddScoped<ILibrarySearchService, LibrarySearchService>();
 builder.Services.AddScoped<ILibraryFavouritesService, LibraryFavouritesService>();
 builder.Services.AddScoped<ILibraryCoverArtService, LibraryCoverArtService>();
+builder.Services.AddScoped<ILibraryGenresService, LibraryGenresService>();
+builder.Services.AddScoped<ILibraryYearsService, LibraryYearsService>();
 
 // Playlists
 builder.Services.AddScoped<IPlaylistsService, PlaylistsService>();

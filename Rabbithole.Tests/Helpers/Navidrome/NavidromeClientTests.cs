@@ -264,6 +264,132 @@ namespace Rabbithole.Tests.Helpers.Navidrome
         }
 
         [Test]
+        public async Task GetGenres_ShouldReturnEachGenreWithItsCounts()
+        {
+            // Arrange
+            var client = CreateClient("""
+                {"subsonic-response":{"status":"ok","version":"1.16.1","genres":{"genre":[
+                {"value":"Folk","songCount":13,"albumCount":2},
+                {"value":"Jazz","songCount":5,"albumCount":1}]}}}
+                """);
+
+            // Act
+            var genres = await client.GetGenres(_credentials);
+
+            // Assert
+            Assert.That(genres.Select(x => x.Value), Is.EqualTo(new[] { "Folk", "Jazz" }));
+            Assert.That(genres[0].SongCount, Is.EqualTo(13));
+            Assert.That(genres[0].AlbumCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task GetGenres_WhenNone_ShouldReturnEmptyArray()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","genres":{}}}""");
+
+            // Act
+            var genres = await client.GetGenres(_credentials);
+
+            // Assert
+            Assert.That(genres, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetSongsByGenre_ShouldSendTheGenreAndPage()
+        {
+            // Arrange
+            var client = CreateClient("""
+                {"subsonic-response":{"status":"ok","version":"1.16.1","songsByGenre":{"song":[{"id":"s-1","title":"Tidewater","genre":"Folk"}]}}}
+                """);
+
+            // Act
+            var songs = await client.GetSongsByGenre(_credentials, "Folk & Country", 100, 200);
+
+            // Assert
+            Assert.That(songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1" }));
+            var query = HttpUtility.ParseQueryString(_requests.Single().RequestUri!.Query);
+            Assert.That(_requests.Single().RequestUri!.AbsolutePath, Is.EqualTo("/rest/getSongsByGenre"));
+            Assert.That(query["genre"], Is.EqualTo("Folk & Country"));
+            Assert.That(query["count"], Is.EqualTo("100"));
+            Assert.That(query["offset"], Is.EqualTo("200"));
+        }
+
+        [Test]
+        public async Task GetAlbumsByGenre_ShouldAskForTheByGenreList()
+        {
+            // Arrange
+            var client = CreateClient("""
+                {"subsonic-response":{"status":"ok","version":"1.16.1","albumList2":{"album":[
+                {"id":"al-1","name":"Northbound","genres":[{"name":"Folk"},{"name":"Rock"}]}]}}}
+                """);
+
+            // Act
+            var albums = await client.GetAlbumsByGenre(_credentials, "Folk", 60, 0);
+
+            // Assert
+            Assert.That(albums.Single().Genres.Select(x => x.Name), Is.EqualTo(new[] { "Folk", "Rock" }));
+            var query = HttpUtility.ParseQueryString(_requests.Single().RequestUri!.Query);
+            Assert.That(query["type"], Is.EqualTo("byGenre"));
+            Assert.That(query["genre"], Is.EqualTo("Folk"));
+            Assert.That(query["size"], Is.EqualTo("60"));
+            Assert.That(query["offset"], Is.EqualTo("0"));
+        }
+
+        [Test]
+        public async Task GetAlbumsByYear_ShouldAskForTheByYearList()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","albumList2":{"album":[{"id":"al-6","name":"Northbound","year":1998}]}}}""");
+
+            // Act
+            var albums = await client.GetAlbumsByYear(_credentials, 1990, 1999, 60, 120);
+
+            // Assert
+            Assert.That(albums.Single().Year, Is.EqualTo(1998));
+            var query = HttpUtility.ParseQueryString(_requests.Single().RequestUri!.Query);
+            Assert.That(query["type"], Is.EqualTo("byYear"));
+            Assert.That(query["fromYear"], Is.EqualTo("1990"));
+            Assert.That(query["toYear"], Is.EqualTo("1999"));
+            Assert.That(query["offset"], Is.EqualTo("120"));
+        }
+
+        [Test]
+        public async Task GetRandomSongs_WithFilters_ShouldSendOnlyTheFiltersGiven()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","randomSongs":{"song":[{"id":"s-1","title":"Timber"}]}}}""");
+
+            // Act
+            var songs = await client.GetRandomSongs(_credentials, 500, null, 1990, 1999);
+
+            // Assert
+            Assert.That(songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1" }));
+            var query = HttpUtility.ParseQueryString(_requests.Single().RequestUri!.Query);
+            Assert.That(query["size"], Is.EqualTo("500"));
+            Assert.That(query["fromYear"], Is.EqualTo("1990"));
+            Assert.That(query["toYear"], Is.EqualTo("1999"));
+            Assert.That(query["genre"], Is.Null);
+        }
+
+        [Test]
+        public async Task GetRandomSongs_WithGenre_ShouldSendTheGenre()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","randomSongs":{}}}""");
+
+            // Act
+            var songs = await client.GetRandomSongs(_credentials, 200, "Jazz", null, null);
+
+            // Assert
+            Assert.That(songs, Is.Empty);
+            var query = HttpUtility.ParseQueryString(_requests.Single().RequestUri!.Query);
+            Assert.That(query["genre"], Is.EqualTo("Jazz"));
+            Assert.That(query["fromYear"], Is.Null);
+            Assert.That(query["toYear"], Is.Null);
+        }
+
+        [Test]
         public async Task UpdatePlaylist_ShouldSendEverySongAndIndex()
         {
             // Arrange

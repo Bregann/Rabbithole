@@ -15,6 +15,13 @@ export enum QueryKeys {
   Artists = 'artists',
   Artist = 'artist',
   LikedSongs = 'likedSongs',
+  Genres = 'genres',
+  Genre = 'genre',
+  GenreAlbums = 'genreAlbums',
+  GenreSongs = 'genreSongs',
+  Years = 'years',
+  YearAlbums = 'yearAlbums',
+  YearSongs = 'yearSongs',
   Search = 'search',
 
   // ── Playlists ──

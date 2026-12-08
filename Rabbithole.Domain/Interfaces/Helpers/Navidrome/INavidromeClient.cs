@@ -13,10 +13,22 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Navidrome
 
         Task<NavidromeScanStatus> GetScanStatus(NavidromeCredentials credentials);
         Task<NavidromeAlbum[]> GetAlbumList(NavidromeCredentials credentials, string type, int size, int offset);
+        Task<NavidromeAlbum[]> GetAlbumsByGenre(NavidromeCredentials credentials, string genre, int size, int offset);
+
+        /// <summary>Albums released between the two years (inclusive), oldest first</summary>
+        Task<NavidromeAlbum[]> GetAlbumsByYear(NavidromeCredentials credentials, int fromYear, int toYear, int size, int offset);
+
+        Task<NavidromeGenre[]> GetGenres(NavidromeCredentials credentials);
+
+        /// <summary>One page of the songs tagged with the genre. Empty when the genre doesn't exist</summary>
+        Task<NavidromeSong[]> GetSongsByGenre(NavidromeCredentials credentials, string genre, int count, int offset);
         Task<NavidromeAlbum?> GetAlbum(NavidromeCredentials credentials, string albumId);
         Task<NavidromeArtist[]> GetArtists(NavidromeCredentials credentials);
         Task<NavidromeArtist?> GetArtist(NavidromeCredentials credentials, string artistId);
         Task<NavidromeSong[]> GetRandomSongs(NavidromeCredentials credentials, int size);
+
+        /// <summary>Random songs narrowed to a genre and/or a range of release years; null leaves that filter off</summary>
+        Task<NavidromeSong[]> GetRandomSongs(NavidromeCredentials credentials, int size, string? genre, int? fromYear, int? toYear);
         Task<NavidromeSong?> GetSong(NavidromeCredentials credentials, string songId);
 
         /// <summary>

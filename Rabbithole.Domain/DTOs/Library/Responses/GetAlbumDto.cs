@@ -11,6 +11,10 @@ namespace Rabbithole.Domain.DTOs.Library.Responses
         public string? CoverArtId { get; set; }
         public int? Year { get; set; }
         public string? Genre { get; set; }
+
+        /// <summary>Every genre the album is tagged with, so each can link to its genre page</summary>
+        public string[] Genres { get; set; } = [];
+
         public required int SongCount { get; set; }
         public required int DurationSeconds { get; set; }
         public required bool IsFavourite { get; set; }

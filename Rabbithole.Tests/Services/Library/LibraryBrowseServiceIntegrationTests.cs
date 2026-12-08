@@ -111,6 +111,41 @@ namespace Rabbithole.Tests.Services.Library
         }
 
         [Test]
+        public async Task GetAlbum_ShouldListEveryGenreOnce()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetAlbum(It.IsAny<NavidromeCredentials>(), "al-1")).ReturnsAsync(new NavidromeAlbum
+            {
+                Id = "al-1",
+                Name = "Northbound",
+                Genre = "Folk",
+                Genres = [new NavidromeItemGenre { Name = "Folk" }, new NavidromeItemGenre { Name = "Rock" }, new NavidromeItemGenre { Name = "Folk" }, new NavidromeItemGenre { Name = " " }]
+            });
+
+            // Act
+            var result = await _libraryBrowseService.GetAlbum("al-1");
+
+            // Assert
+            Assert.That(result.Value.Genres, Is.EqualTo(new[] { "Folk", "Rock" }));
+        }
+
+        [Test]
+        public async Task GetAlbum_WhenNavidromeSendsOnlyOneGenre_ShouldUseIt()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetAlbum(It.IsAny<NavidromeCredentials>(), "al-1")).ReturnsAsync(new NavidromeAlbum { Id = "al-1", Name = "Northbound", Genre = "Folk" });
+            _navidromeClient.Setup(x => x.GetAlbum(It.IsAny<NavidromeCredentials>(), "al-2")).ReturnsAsync(new NavidromeAlbum { Id = "al-2", Name = "Untagged" });
+
+            // Act
+            var tagged = await _libraryBrowseService.GetAlbum("al-1");
+            var untagged = await _libraryBrowseService.GetAlbum("al-2");
+
+            // Assert
+            Assert.That(tagged.Value.Genres, Is.EqualTo(new[] { "Folk" }));
+            Assert.That(untagged.Value.Genres, Is.Empty);
+        }
+
+        [Test]
         public async Task GetAlbum_WhenAlbumMissing_ShouldReturnNotFound()
         {
             // Act

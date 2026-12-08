@@ -51,6 +51,45 @@ namespace Rabbithole.Domain.Helpers.Navidrome
             return response.AlbumList2?.Album ?? [];
         }
 
+        public async Task<NavidromeAlbum[]> GetAlbumsByGenre(NavidromeCredentials credentials, string genre, int size, int offset)
+        {
+            var response = await GetOk("getAlbumList2", credentials,
+            [
+                ("type", NavidromeAlbumListType.ByGenre),
+                ("genre", genre),
+                ("size", size.ToString()),
+                ("offset", offset.ToString())
+            ]);
+
+            return response.AlbumList2?.Album ?? [];
+        }
+
+        public async Task<NavidromeAlbum[]> GetAlbumsByYear(NavidromeCredentials credentials, int fromYear, int toYear, int size, int offset)
+        {
+            var response = await GetOk("getAlbumList2", credentials,
+            [
+                ("type", NavidromeAlbumListType.ByYear),
+                ("fromYear", fromYear.ToString()),
+                ("toYear", toYear.ToString()),
+                ("size", size.ToString()),
+                ("offset", offset.ToString())
+            ]);
+
+            return response.AlbumList2?.Album ?? [];
+        }
+
+        public async Task<NavidromeGenre[]> GetGenres(NavidromeCredentials credentials)
+        {
+            var response = await GetOk("getGenres", credentials, []);
+            return response.Genres?.Genre ?? [];
+        }
+
+        public async Task<NavidromeSong[]> GetSongsByGenre(NavidromeCredentials credentials, string genre, int count, int offset)
+        {
+            var response = await GetOk("getSongsByGenre", credentials, [("genre", genre), ("count", count.ToString()), ("offset", offset.ToString())]);
+            return response.SongsByGenre?.Song ?? [];
+        }
+
         public async Task<NavidromeAlbum?> GetAlbum(NavidromeCredentials credentials, string albumId)
         {
             var response = await GetOkOrNotFound("getAlbum", credentials, [("id", albumId)]);
@@ -72,6 +111,29 @@ namespace Rabbithole.Domain.Helpers.Navidrome
         public async Task<NavidromeSong[]> GetRandomSongs(NavidromeCredentials credentials, int size)
         {
             var response = await GetOk("getRandomSongs", credentials, [("size", size.ToString())]);
+            return response.RandomSongs?.Song ?? [];
+        }
+
+        public async Task<NavidromeSong[]> GetRandomSongs(NavidromeCredentials credentials, int size, string? genre, int? fromYear, int? toYear)
+        {
+            List<(string, string)> parameters = [("size", size.ToString())];
+
+            if (genre != null)
+            {
+                parameters.Add(("genre", genre));
+            }
+
+            if (fromYear != null)
+            {
+                parameters.Add(("fromYear", fromYear.Value.ToString()));
+            }
+
+            if (toYear != null)
+            {
+                parameters.Add(("toYear", toYear.Value.ToString()));
+            }
+
+            var response = await GetOk("getRandomSongs", credentials, [.. parameters]);
             return response.RandomSongs?.Song ?? [];
         }
 

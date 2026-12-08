@@ -68,6 +68,21 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
     fontSize: 13,
     color: theme.colours.text,
   },
+  tagLink: {
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: theme.colours.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tagLinkLabel: {
+    fontFamily: theme.fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.5,
+    color: theme.colours.text,
+  },
   chipLabelActive: {
     fontFamily: theme.fonts.bodySemiBold,
     color: theme.colours.onAccent,
