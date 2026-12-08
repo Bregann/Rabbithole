@@ -10,6 +10,7 @@
   <WebUI>http://[IP]:[PORT:8080]/health</WebUI>
   <Icon>https://raw.githubusercontent.com/Bregann/Rabbithole/main/rabbithole.app/assets/images/icon.png</Icon>
   <Config Name="WebUI" Target="8080" Default="8080" Mode="tcp" Description="The API. Put Nginx Proxy Manager in front with proxy_buffering off so seeking works." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="YouTube downloads" Target="/youtube" Default="" Mode="rw" Description="Optional. Where YouTube downloads are saved: the folder Navidrome reads them from (the one MeTube used). Then add the YouTubeDownloadPath setting with the value /youtube." Type="Path" Display="always" Required="false" Mask="false"></Config>
   <Config Name="Logs" Target="/app/Logs" Default="/mnt/user/appdata/rabbitholeapi/logs" Mode="rw" Description="Log files (kept for 7 days)" Type="Path" Display="advanced" Required="false" Mask="false">/mnt/user/appdata/rabbitholeapi/logs</Config>
   <Config Name="Postgres connection string" Target="RabbitholeConnString" Default="Host=192.168.1.100;Port=5432;Database=rabbithole;Username=rabbithole;Password=" Mode="" Description="Postgres database for Rabbithole. The database is created and migrated on first start." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="JWT key" Target="JwtKey" Default="" Mode="" Description="Random string, at least 32 characters. Changing it signs everyone out." Type="Variable" Display="always" Required="true" Mask="true"></Config>

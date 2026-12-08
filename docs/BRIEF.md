@@ -154,6 +154,10 @@ rabbithole.app/
 | Desktop | Streams | Same as web for v1 (a disk cache via the preload script can come later) |
 | Web | Streams | Prefetched into Cache Storage (best effort: the browser controls eviction) |
 
+- **Pinned downloads (built after v1):** download an album, a playlist or the liked songs from its page, its menu or Library →
+  Downloaded. Downloads stay until removed (no size cap or eviction), use their own quality setting, follow changes to the
+  playlist or album whenever its page is fetched, and open and play with no connection. Settings shows the space used and
+  free, with Remove all. Android saves them under the app's documents directory; the web keeps them in Cache Storage.
 - **Android specifics:** foreground service type `mediaPlayback` (Android 14+); prompt to exclude the app from battery optimisation
   on aggressive OEMs.
 - **Scrobbling:** Subsonic `scrobble` with `submission=false` when a song starts (now playing) and `submission=true` once it passes
@@ -191,9 +195,10 @@ v1 uses **Navidrome** only. The rest are for discovery later, kept here so the l
 | Service | Use | Notes |
 |---|---|---|
 | **Navidrome** (Subsonic API) | Sign-in, library, playlists, streaming, cover art, scrobbling, stars, play queue | Token auth is `md5(password + salt)`, so the password is stored reversibly (Data Protection). Errors arrive as HTTP 200 with `status: "failed"`; code 40 = wrong credentials, 70 = not found. Binary endpoints (stream, cover art) report errors as a JSON/XML body. `createPlaylist` with an existing `playlistId` replaces its songs. No podcast support. |
-| **Deezer** (later) | Artist search, related artists, top tracks, previews | Preview URLs are signed and expire: fetch fresh on every play. Errors are 200 with an `error` object. ~50 requests / 5 s, so cache. |
+| **Deezer** (artist graph) | Artist search, related artists, top tracks, previews | `DeezerUrl` setting (`https://api.deezer.com`). Preview URLs are signed and expire: the API fetches a fresh one on every play and proxies the audio. Errors are 200 with an `error` object (800 = not found). ~50 requests / 5 s, so graphs and top tracks are cached for 6 hours. |
 | **ListenBrainz** (later) | Top artists, Weekly Exploration | `/1/stats/user/{name}/artists` returns 204 until calculated. Weekly Exploration in `/1/user/{name}/playlists/createdfor`, refreshed Mondays. Consider a user token to prove ownership. |
-| **Lidarr** (later) | Requests | `X-Api-Key`. Adding an artist posts back the full lookup object plus quality profile, metadata profile and root folder. Add with monitoring none, then monitor and search only the requested album. |
+| **Lidarr** (requests) | Requests, interactive search | `LidarrUrl`, `LidarrApiKey`; optional `LidarrQualityProfileId`, `LidarrMetadataProfileId`, `LidarrRootFolderPath` (else the first root folder and its defaults) and `LidarrWeeklyRequestLimit` (a cap over a rolling week; none unless it is set). An album request posts the lookup album with its artist (artist monitoring none), so only that album is monitored; an artist request is their whole discography: a new artist is added monitoring `all`, and for one Lidarr already has every album (`GET /api/v1/album?artistId=`) is monitored and the incomplete ones searched. Lidarr only downloads whole albums, so a song from Discover or the graph is requested as its album (found on Deezer with `/search/track` when the album isn't known). Interactive search is `GET /api/v1/release?albumId=` (slow: it waits for every indexer) and a grab is `POST /api/v1/release` with the guid and indexer id, which Lidarr only remembers for 30 minutes. Releases don't report a track count: it's read from the title where it says. Rabbithole scores each release (track count, size for its format and the album's length, quality, rejections, seeders, Soulseek first when equal) and recommends one. |
+| **slskd** (Soulseek, via Tubifarry in Lidarr) | Soulseek connection status | `SlskdUrl`, `SlskdApiKey` (`X-API-Key`). `GET /api/v0/server` for the state, `PUT` to reconnect, which needs a readwrite key. While it's disconnected, Soulseek results are shown as unavailable. Tubifarry's releases come through Lidarr with protocol `SoulseekDownloadProtocol`. |
 | **AudioMuse-AI** (later) | Sonic similarity | `GET /api/similar_tracks?item_id=...&n=...` with the Navidrome song id. Optional Bearer token. 404 for songs not analysed yet. |
 
 Compare artist names and titles across services only through the shared normalisation helpers.
@@ -314,8 +319,8 @@ resumption when the car connects, and the browse tree Android Auto shows), which
 ## Later (v2+)
 
 1. Pinned offline downloads ("keep this album/playlist on the device").
-2. Discovery: Rabbithole graph, Deezer previews, Lidarr requests (with weekly cap), ListenBrainz Weekly Exploration and private weekly
-   playlist, AudioMuse "songs that fit this playlist" (built: under your own playlists, with one-tap add), "not for me".
+2. Discovery: ListenBrainz private weekly playlist, "not for me". (The Rabbithole graph, Deezer previews, Lidarr requests with a
+   weekly cap and Soulseek status, and AudioMuse "songs that fit this playlist" under your own playlists, with one-tap add, are built.)
 3. Podcasts (subscriptions, refresh job, progress, same queue as songs).
 4. Lyrics (OpenSubsonic `getLyricsBySongId`, LRCLIB fallback), remote control between devices, household Jam, yearly wrap-up.
 
