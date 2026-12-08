@@ -6,6 +6,7 @@ using Moq.Protected;
 using Rabbithole.Domain.DTOs.AudioMuse;
 using Rabbithole.Domain.DTOs.Lrclib;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.DTOs.Remote.Responses;
 using Rabbithole.Domain.DTOs.Slskd;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
@@ -17,6 +18,7 @@ using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Processes;
+using Rabbithole.Domain.Interfaces.Helpers.Remote;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
@@ -206,6 +208,15 @@ namespace Rabbithole.Tests.Infrastructure
             var mock = new Mock<ICredentialProtector>();
             mock.Setup(x => x.Protect(It.IsAny<string>())).Returns((string password) => $"protected:{password}");
             mock.Setup(x => x.Unprotect(It.IsAny<string>())).Returns((string encrypted) => encrypted["protected:".Length..]);
+            return mock;
+        }
+
+        /// <summary>A notifier that sends nothing, for checking what the remote control service sends</summary>
+        public static Mock<IRemoteClientNotifier> CreateRemoteClientNotifier()
+        {
+            var mock = new Mock<IRemoteClientNotifier>();
+            mock.Setup(x => x.SendDevices(It.IsAny<int>(), It.IsAny<GetRemoteDevicesDto>())).Returns(Task.CompletedTask);
+            mock.Setup(x => x.SendCommand(It.IsAny<string>(), It.IsAny<RemoteCommandDto>())).Returns(Task.CompletedTask);
             return mock;
         }
     }

@@ -30,7 +30,8 @@ Core principles:
 Rabbithole.sln
 ├── Rabbithole.Core/                 # ASP.NET Core API host — thin
 │   ├── Controllers/
-│   ├── Extensions/ResultExtensions.cs
+│   ├── Extensions/ResultExtensions.cs, HubResultExtensions.cs
+│   ├── Hubs/                        # SignalR hubs (RemoteHub) and their IRemoteClientNotifier implementation
 │   ├── RateLimitPolicies.cs
 │   └── Program.cs
 ├── Rabbithole.Domain/               # All business logic
@@ -93,6 +94,7 @@ Features (use these names for folders across Domain, Tests and the app; never na
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 - **Later:** `Feedback` (blocklist), `Podcasts`.
+- **Remote** (remote control between devices): a SignalR hub, not a controller. See *Remote control* below.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
 
@@ -118,7 +120,8 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   grouped and commented by feature.
 - `AddProblemDetails()` + `app.UseExceptionHandler()`: unhandled exceptions become a generic 500 with no internals exposed.
 - JWT bearer auth. The token comes from the `Authorization` header (Android/desktop) or the access-token cookie (web), read in
-  `JwtBearerEvents.OnMessageReceived`.
+  `JwtBearerEvents.OnMessageReceived`. On the SignalR hub path only, it can also come from the `access_token` query string
+  (the SignalR client sends the Android/desktop token there for websockets).
 - Rate limiter with named policies in `RateLimitPolicies` (`Login`). Rabbithole sits behind Nginx Proxy Manager, so configure
   `ForwardedHeaders` (trust the proxy) and partition the login limit by client IP and username.
 - **`#if DEBUG`**: start a Postgres **Testcontainer**, use Hangfire memory storage, `EnsureDeleted` + `EnsureCreated`, then
@@ -360,7 +363,7 @@ rabbithole.app/
 ├── components/modals/               # ModalSheet and the generic modals built on it (ConfirmModal, TextInputModal)
 ├── components/player/               # PlayerBar, MiniPlayer, QueuePanel, SeekBar
 ├── constants/theme.ts               # themes (Dark, Light, Midnight, OLED, Slate), accents, Theme type
-├── context/                         # authContext.tsx, themeContext.tsx, playerContext.tsx
+├── context/                         # authContext.tsx, themeContext.tsx, playerContext.tsx, remoteContext.tsx
 ├── helpers/api/                     # apiClient (401 → refresh → retry once, Orbit's), apiError, queryHelper, QueryKeys, mediaUrls
 ├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
 ├── helpers/storage/                 # preferenceStorage
@@ -375,6 +378,7 @@ rabbithole.app/
 ├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage); localAudio
 ├── downloads/                       # downloadManager (pinned offline albums, playlists, liked songs), downloadedCollections, downloadedPages
 ├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
+├── remote/                          # remoteManager (SignalR connection, device list, commands) and deviceId
 ├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
@@ -430,6 +434,16 @@ rabbithole.app/
 - `cast/castManager.ts`: devices and the cast session, over the providers this platform has (`cast/providers`). A connected
   provider hands the player an `AudioEngine` through `player/activeEngine.ts`; nothing else switches engines. Speakers fetch
   audio through signed cast links (`helpers/api/castLinks.ts`), never with the user's token.
+- `context/remoteContext.tsx`: the user's other signed-in devices and the one being controlled, over `remote/remoteManager.ts`.
+  It reports this device's state to the hub and runs commands from other devices through `usePlayer()`.
+
+### Remote control
+- One SignalR hub, `Core/Hubs/RemoteHub` at `/hubs/remote`, `[Authorize]`, thin like a controller: it calls `IRemoteControlService`
+  and turns a failed `Result` into a `HubException` (`HubResultExtensions`). Each user's connections join the group `user-{id}`.
+- Connected devices live in memory (`IRemoteDeviceRegistry`, singleton): one API instance. Nothing about devices is stored.
+- Every change sends the whole device list (`DevicesChanged`); commands go to one connection (`Command`). A playing device's position
+  is counted on in the app from when the list arrived (`stampDevices`), so devices don't report every second.
+- Moving playback to another device: the source pauses, saves the play queue to Navidrome, then tells the target to resume it.
 
 ---
 

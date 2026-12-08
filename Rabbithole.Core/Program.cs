@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using Rabbithole.Core;
 using Rabbithole.Core.Controllers;
 using Rabbithole.Core.Extensions;
+using Rabbithole.Core.Hubs;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
@@ -22,6 +23,7 @@ using Rabbithole.Domain.Helpers.Lrclib;
 using Rabbithole.Domain.Helpers.Navidrome;
 using Rabbithole.Domain.Helpers.Processes;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
+using Rabbithole.Domain.Helpers.Remote;
 using Rabbithole.Domain.Helpers.Requests;
 using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Slskd;
@@ -36,6 +38,7 @@ using Rabbithole.Domain.Interfaces.Api.Lyrics;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
 using Rabbithole.Domain.Interfaces.Api.Radio;
+using Rabbithole.Domain.Interfaces.Api.Remote;
 using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
@@ -49,6 +52,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Processes;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
+using Rabbithole.Domain.Interfaces.Helpers.Remote;
 using Rabbithole.Domain.Interfaces.Helpers.Requests;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
@@ -62,6 +66,7 @@ using Rabbithole.Domain.Services.Lyrics;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
 using Rabbithole.Domain.Services.Radio;
+using Rabbithole.Domain.Services.Remote;
 using Rabbithole.Domain.Services.Requests;
 using Rabbithole.Domain.Services.Settings;
 using Serilog;
@@ -107,6 +112,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
+
+// Remote control between a user's devices (RemoteHub). Enums as strings, as on the controllers
+builder.Services.AddSignalR()
+    .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddHttpContextAccessor();
@@ -124,6 +133,9 @@ builder.Services.AddSingleton<ILocalNetworkAddressHelper, LocalNetworkAddressHel
 builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IPresenceCoverStore, PresenceCoverStore>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
+// The connected devices are kept in memory, so the registry is shared by every request
+builder.Services.AddSingleton<IRemoteDeviceRegistry, RemoteDeviceRegistry>();
+builder.Services.AddSingleton<IRemoteClientNotifier, RemoteClientNotifier>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
 builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
@@ -235,6 +247,9 @@ builder.Services.AddScoped<IYouTubeDownloadService, YouTubeDownloadService>();
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
 
+// Remote
+builder.Services.AddScoped<IRemoteControlService, RemoteControlService>();
+
 // Discord, for the desktop app showing what's playing
 builder.Services.AddScoped<IDiscordPresenceService, DiscordPresenceService>();
 builder.Services.AddScoped<IDiscordCoverService, DiscordCoverService>();
@@ -267,7 +282,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
         // Android and desktop send "Authorization: Bearer"; the web sends its HttpOnly cookie.
         // Android's native player can't send headers with a playlist's audio, the lock-screen artwork or a preview, so
-        // those endpoints (and only those) also take the token from the query string
+        // those endpoints also take the token from the query string. So does the remote control hub (see below)
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
@@ -277,10 +292,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     context.Token = cookieToken;
                 }
 
+                // Native players and WebSockets can't send headers: the stream, cover art, previews and the remote control
+                // hub take the token from the query string instead
                 if (string.IsNullOrEmpty(context.Token)
                     && (context.Request.Path.StartsWithSegments("/api/Player/Stream")
                         || context.Request.Path.StartsWithSegments("/api/Library/GetCoverArt")
-                        || context.Request.Path.StartsWithSegments("/api/Graph/GetPreview"))
+                        || context.Request.Path.StartsWithSegments("/api/Graph/GetPreview")
+                        || context.Request.Path.StartsWithSegments(RemoteHub.Path))
                     && context.Request.Query.TryGetValue("access_token", out var queryToken))
                 {
                     context.Token = queryToken;
@@ -457,6 +475,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<RemoteHub>(RemoteHub.Path);
 app.MapHealthChecks("/health");
 
 var auth = new[] { new BasicAuthAuthorizationFilter(new BasicAuthAuthorizationFilterOptions

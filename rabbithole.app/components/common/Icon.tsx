@@ -7,6 +7,7 @@ export type IconName =
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
   | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'download' | 'downloaded' | 'graph' | 'refresh' | 'stop'
+  | 'devices' | 'laptop' | 'browser'
 
 interface IconProps {
   name: IconName
@@ -65,6 +66,9 @@ const shapes: Record<IconName, ReactNode> = {
   tv: <><Rect x={2} y={4} width={20} height={13} rx={2} /><Path d="M8 21h8M12 17v4" /></>,
   phone: <><Rect x={6} y={2} width={12} height={20} rx={2} /><Path d="M11 18h2" /></>,
   lyrics: <Path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5" />,
+  devices: <><Rect x={2} y={4} width={13} height={10} rx={1.5} /><Path d="M5 18h7" /><Rect x={17} y={8} width={5} height={12} rx={1} /></>,
+  laptop: <><Rect x={4} y={4} width={16} height={11} rx={1.5} /><Path d="M2 19h20" /></>,
+  browser: <><Rect x={2} y={4} width={20} height={16} rx={2} /><Path d="M2 9h20M6 6.5h.01M9 6.5h.01" /></>,
   graph: <><Circle cx={12} cy={12} r={2.5} /><Circle cx={5} cy={6} r={2} /><Circle cx={19} cy={6} r={2} /><Circle cx={6} cy={19} r={2} /><Circle cx={19} cy={17} r={2} /><Path d="M6.6 7.3 10 10.4M17.4 7.3 14 10.4M7.4 17.6l2.8-3.8M17.2 15.9l-3-2.4" /></>,
   refresh: <Path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
   stop: <Rect x={6} y={6} width={12} height={12} rx={1.5} />,
