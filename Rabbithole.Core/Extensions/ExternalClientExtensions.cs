@@ -27,9 +27,21 @@ namespace Rabbithole.Core.Extensions
             where TImplementation : class, TClient
             where TMock : class, TClient
         {
+            return services.AddExternalClientOrMock<TClient, TImplementation, TMock>(EnvironmentalSettingEnum.NavidromeUrl);
+        }
+
+        /// <summary>
+        /// Like the above, but the mock stands in whenever the given setting is empty, for services (Lidarr, slskd, Deezer)
+        /// that are optional whatever Navidrome is.
+        /// </summary>
+        public static IServiceCollection AddExternalClientOrMock<TClient, TImplementation, TMock>(this IServiceCollection services, EnvironmentalSettingEnum setting)
+            where TClient : class
+            where TImplementation : class, TClient
+            where TMock : class, TClient
+        {
             services.AddSingleton<TMock>();
             return services.AddScoped<TClient>(sp =>
-                string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(EnvironmentalSettingEnum.NavidromeUrl))
+                string.IsNullOrWhiteSpace(sp.GetRequiredService<IEnvironmentalSettingHelper>().GetEnvironmentalSettingValue(setting))
                     ? sp.GetRequiredService<TMock>()
                     : sp.GetRequiredService<TImplementation>());
         }

@@ -6,6 +6,7 @@ import AccentSwatch from '@/components/settings/AccentSwatch'
 import SettingRow from '@/components/settings/SettingRow'
 import SettingsSection from '@/components/settings/SettingsSection'
 import ThemeSwatch from '@/components/settings/ThemeSwatch'
+import StatusPill from '@/components/requests/StatusPill'
 import TextInputModal from '@/components/modals/TextInputModal'
 import ConfirmModal from '@/components/modals/ConfirmModal'
 import { cacheManager } from '@/cache/cacheManager'
@@ -15,11 +16,13 @@ import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsConte
 import { useTheme } from '@/context/themeContext'
 import { downloadManager } from '@/downloads/downloadManager'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { accountSettingsQuery, discordSettingsQuery } from '@/helpers/api/queryHelper'
+import { accountSettingsQuery, discordSettingsQuery, discoverFeaturesQuery, requestsQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { formatBytes } from '@/helpers/ui/downloadHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
+import { allowanceLabel, canReconnectSoulseek, soulseekHint, soulseekStateLabel, soulseekStateTone } from '@/helpers/ui/requestHelper'
+import { useSoulseekStatus } from '@/hooks/requests/useSoulseekStatus'
 import { canShowOnDiscord } from '@/hooks/player/useDiscordPresence'
 import { useDownloadQuality } from '@/hooks/downloads/useDownloadQuality'
 import { useDownloads } from '@/hooks/downloads/useDownloads'
@@ -57,6 +60,9 @@ export default function SettingsScreen() {
   const downloadQuality = useDownloadQuality()
   const { data: freeBytes } = useQuery({ queryKey: [QueryKeys.DownloadFreeSpace, downloads.totalBytes], queryFn: () => downloadManager.freeBytes(), enabled: downloadManager.isSupported() })
   const listenBrainzUsername = accountSettings?.listenBrainzUsername ?? null
+  const { data: features } = useQuery(discoverFeaturesQuery())
+  const { data: requests } = useQuery({ ...requestsQuery(), enabled: features?.requestsEnabled === true, refetchInterval: false })
+  const soulseek = useSoulseekStatus(features?.soulseekStatusEnabled === true)
 
   const updateListenBrainz = useMutationPost<UpdateListenBrainzUsernameRequest, void>({
     url: '/api/Settings/UpdateListenBrainzUsername',
@@ -106,6 +112,38 @@ export default function SettingsScreen() {
           />
         )}
       </SettingsSection>
+
+      {(features?.requestsEnabled === true || features?.soulseekStatusEnabled === true || features?.youTubeEnabled === true) && (
+        <SettingsSection title="Requests">
+          {features.requestsEnabled && (
+            <SettingRow
+              label="Lidarr"
+              hint={[
+                "Request albums and artists you don't have",
+                requests !== undefined ? allowanceLabel(requests.weeklyLimit, requests.usedThisWeek, requests.nextFreeAt)?.toLowerCase() : undefined,
+              ].filter(Boolean).join('. ')}
+              inline
+            >
+              <Button label="Open requests" icon="download" onPress={() => router.push('/requests')} />
+            </SettingRow>
+          )}
+          {features.youTubeEnabled && !features.requestsEnabled && (
+            <SettingRow label="YouTube" hint="Paste a YouTube link to save it as audio in the library" inline>
+              <Button label="Open requests" icon="download" onPress={() => router.push('/requests')} />
+            </SettingRow>
+          )}
+          {soulseek.status !== undefined && (
+            <SettingRow label="Soulseek" hint={soulseekHint(soulseek.status.state)} inline>
+              <View style={settingsStyles.options}>
+                <StatusPill label={soulseekStateLabel(soulseek.status.state).toUpperCase()} tone={soulseekStateTone(soulseek.status.state)} />
+                {canReconnectSoulseek(soulseek.status.state) && (
+                  <Button label="Reconnect" icon="refresh" loading={soulseek.reconnecting} onPress={soulseek.reconnect} />
+                )}
+              </View>
+            </SettingRow>
+          )}
+        </SettingsSection>
+      )}
 
       <SettingsSection title="Appearance">
         <SettingRow label="Theme">
