@@ -44,6 +44,7 @@ namespace Rabbithole.Domain.MockLidarr
             foreach (var artist in Artists.Where(x => x.Albums.Any(album => album.InLibrary)))
             {
                 var added = AddArtistLocked(ToLookupArtist(artist));
+                added.Monitored = true;
 
                 foreach (var album in artist.Albums.Where(x => x.InLibrary))
                 {
@@ -53,6 +54,9 @@ namespace Rabbithole.Domain.MockLidarr
         }
 
         public bool IsConfigured => true;
+
+        /// <summary>There's no Lidarr web page to open</summary>
+        public string? GetArtistPageUrl(string foreignArtistId) => null;
 
         public Task<LidarrArtist[]> LookupArtists(string term)
         {
@@ -189,6 +193,20 @@ namespace Rabbithole.Domain.MockLidarr
                 foreach (var state in _albums.Where(x => albumIds.Contains(x.Album.Id)))
                 {
                     state.Album.Monitored = monitored;
+                }
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SetArtistMonitored(int artistId, bool monitored, string? monitorNewItems)
+        {
+            lock (_lock)
+            {
+                if (_artists.FirstOrDefault(x => x.Id == artistId) is { } artist)
+                {
+                    artist.Monitored = monitored;
+                    artist.MonitorNewItems = monitorNewItems ?? artist.MonitorNewItems;
                 }
             }
 
@@ -375,8 +393,10 @@ namespace Rabbithole.Domain.MockLidarr
                 RootFolderPath = RootFolder,
                 QualityProfileId = 1,
                 MetadataProfileId = 1,
-                Monitored = true,
-                MonitorNewItems = "none"
+                Monitored = artist.Monitored,
+                MonitorNewItems = artist.MonitorNewItems ?? "none",
+                Genres = artist.Genres,
+                Added = Now
             };
 
             _artists.Add(added);
@@ -415,6 +435,7 @@ namespace Rabbithole.Domain.MockLidarr
             ForeignArtistId = ArtistId(artist),
             Overview = artist.Overview,
             ArtistType = artist.ArtistType,
+            Genres = artist.Genres ?? [],
             RemotePoster = CoverDataUrl(artist.Name)
         };
 

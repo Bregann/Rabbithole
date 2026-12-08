@@ -29,6 +29,12 @@ namespace Rabbithole.Domain.Helpers.Lidarr
             !string.IsNullOrWhiteSpace(GetSetting(EnvironmentalSettingEnum.LidarrUrl))
             && !string.IsNullOrWhiteSpace(GetSetting(EnvironmentalSettingEnum.LidarrApiKey));
 
+        public string? GetArtistPageUrl(string foreignArtistId)
+        {
+            var baseUrl = GetSetting(EnvironmentalSettingEnum.LidarrUrl);
+            return string.IsNullOrWhiteSpace(baseUrl) ? null : $"{baseUrl.TrimEnd('/')}/artist/{Uri.EscapeDataString(foreignArtistId)}";
+        }
+
         public async Task<LidarrArtist[]> LookupArtists(string term)
         {
             return await Get<LidarrArtist[]>("artist lookup", $"/api/v1/artist/lookup?term={Uri.EscapeDataString(term)}") ?? [];
@@ -96,6 +102,16 @@ namespace Rabbithole.Domain.Helpers.Lidarr
         public async Task SetAlbumsMonitored(int[] albumIds, bool monitored)
         {
             await Send<JsonElement?>("monitor albums", HttpMethod.Put, "/api/v1/album/monitor", new LidarrAlbumsMonitored { AlbumIds = albumIds, Monitored = monitored });
+        }
+
+        public async Task SetArtistMonitored(int artistId, bool monitored, string? monitorNewItems)
+        {
+            await Send<JsonElement?>("monitor artist", HttpMethod.Put, "/api/v1/artist/editor", new LidarrArtistEditor
+            {
+                ArtistIds = [artistId],
+                Monitored = monitored,
+                MonitorNewItems = monitorNewItems
+            });
         }
 
         public async Task SearchAlbums(int[] albumIds)

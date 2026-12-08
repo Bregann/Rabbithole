@@ -22,6 +22,7 @@ import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
 import { GetReleasesDto } from '@/interfaces/api/requests/GetReleasesDto'
+import { GetRequestArtistDto } from '@/interfaces/api/requests/GetRequestArtistDto'
 import { GetRequestsDto } from '@/interfaces/api/requests/GetRequestsDto'
 import { GetYouTubeDownloadsDto } from '@/interfaces/api/requests/GetYouTubeDownloadsDto'
 import { GetYouTubeInfoDto } from '@/interfaces/api/requests/GetYouTubeInfoDto'
@@ -230,6 +231,24 @@ export const requestSongAlbumQuery = (song: SongToRequest) => queryOptions({
 const RELEASE_SEARCH_TIMEOUT_MS = 150_000
 
 /** Lidarr keeps a search's results for 30 minutes, after which grabbing one fails; refreshed well before that */
+/**
+ * An artist's discography as Lidarr has it. Opening one Lidarr doesn't have adds them, and their albums arrive a few
+ * seconds later, so it asks again quickly until they do, and while anything is downloading
+ */
+export const requestArtistQuery = (foreignArtistId: string) => queryOptions({
+  queryKey: [QueryKeys.RequestArtist, foreignArtistId],
+  queryFn: () => getData<GetRequestArtistDto>('/api/RequestArtists/GetArtist', { foreignArtistId }),
+  refetchInterval: (query) => {
+    const data = query.state.data
+
+    if (data?.refreshing === true) {
+      return 3000
+    }
+
+    return data?.albums.some((album) => album.state === 'Downloading') === true ? 5000 : false
+  },
+})
+
 export const releasesQuery = (requestId: number) => queryOptions({
   queryKey: [QueryKeys.Releases, requestId],
   queryFn: () => getData<GetReleasesDto>('/api/Requests/GetReleases', { requestId }, RELEASE_SEARCH_TIMEOUT_MS),

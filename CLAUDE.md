@@ -88,7 +88,7 @@ Features (use these names for folders across Domain, Tests and the app; never na
 - **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome), the artist graph
-  (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, interactive release
+  (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, artist pages like Lidarr's that add an artist unmonitored when opened and never remove or unmonitor anything, interactive release
   search and Soulseek status from slskd).
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).

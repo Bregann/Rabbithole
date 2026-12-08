@@ -19,6 +19,12 @@ namespace Rabbithole.Domain.Extensions
             return NonEmpty(artist.RemotePoster) ?? RemoteImage(artist.Images, "poster") ?? RemoteImage(artist.Images, "fanart");
         }
 
+        /// <summary>The wide backdrop picture, for the top of an artist's page</summary>
+        public static string? GetFanartUrl(this LidarrArtist artist)
+        {
+            return RemoteImage(artist.Images, "fanart") ?? RemoteImage(artist.Images, "banner");
+        }
+
         /// <summary>Tracks on the edition Lidarr monitors: its statistics once added, otherwise the monitored release's own count</summary>
         public static int? GetExpectedTrackCount(this LidarrAlbum album)
         {

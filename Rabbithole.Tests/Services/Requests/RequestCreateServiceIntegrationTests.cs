@@ -186,6 +186,22 @@ namespace Rabbithole.Tests.Services.Requests
             _lidarrClient.Verify(x => x.SearchAlbums(It.IsAny<int[]>()), Times.Never);
         }
 
+        [TestCase(false, 1)]
+        [TestCase(true, 0)]
+        public async Task RequestAlbum_WhenLidarrKnowsIt_ShouldMonitorTheArtistOnlyWhenTheyAreNot(bool artistMonitored, int monitorCalls)
+        {
+            // Arrange
+            _lidarrClient.Setup(x => x.GetAlbumByForeignId(AlbumId)).ReturnsAsync(new LidarrAlbum { Id = 50, ArtistId = 9, ForeignAlbumId = AlbumId });
+            _lidarrClient.Setup(x => x.GetArtist(9)).ReturnsAsync(new LidarrArtist { Id = 9, Monitored = artistMonitored });
+
+            // Act
+            var result = await _requestCreateService.RequestAlbum(new RequestAlbumRequest { ForeignAlbumId = AlbumId });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _lidarrClient.Verify(x => x.SetArtistMonitored(9, true, null), Times.Exactly(monitorCalls));
+        }
+
         [Test]
         public async Task RequestAlbum_WhenLidarrIsNotSetUp_ShouldFail()
         {
@@ -365,15 +381,16 @@ namespace Rabbithole.Tests.Services.Requests
         }
 
         [Test]
-        public async Task RequestArtist_WhenLidarrHasSomeOfTheirAlbums_ShouldMonitorEveryAlbumAndSearchForTheMissingOnes()
+        public async Task RequestArtist_WhenLidarrHasSomeOfTheirAlbums_ShouldSearchOnlyForTheMonitoredMissingOnes()
         {
             // Arrange
             _lidarrClient.Setup(x => x.GetArtistByForeignId(ArtistId)).ReturnsAsync(new LidarrArtist { Id = 8, ArtistName = "Mara Lune", ForeignArtistId = ArtistId, RemotePoster = "https://art.test/mara.jpg" });
             _lidarrClient.Setup(x => x.GetArtistAlbums(8)).ReturnsAsync(
             [
                 new LidarrAlbum { Id = 1, Title = "Had", Statistics = new LidarrAlbumStatistics { TrackCount = 10, TrackFileCount = 10 } },
-                new LidarrAlbum { Id = 2, Title = "Missing", Statistics = new LidarrAlbumStatistics { TrackCount = 9, TrackFileCount = 0 } },
-                new LidarrAlbum { Id = 3, Title = "Half", Statistics = new LidarrAlbumStatistics { TrackCount = 8, TrackFileCount = 4 } }
+                new LidarrAlbum { Id = 2, Title = "Missing", Monitored = true, Statistics = new LidarrAlbumStatistics { TrackCount = 9, TrackFileCount = 0 } },
+                new LidarrAlbum { Id = 3, Title = "Half", Monitored = true, Statistics = new LidarrAlbumStatistics { TrackCount = 8, TrackFileCount = 4 } },
+                new LidarrAlbum { Id = 4, Title = "Duplicate single", Monitored = false, Statistics = new LidarrAlbumStatistics { TrackCount = 1, TrackFileCount = 0 } }
             ]);
 
             // Act
@@ -381,7 +398,7 @@ namespace Rabbithole.Tests.Services.Requests
 
             // Assert
             Assert.That(result.Success, Is.True);
-            _lidarrClient.Verify(x => x.SetAlbumsMonitored(It.Is<int[]>(ids => ids.SequenceEqual(new[] { 1, 2, 3 })), true), Times.Once);
+            _lidarrClient.Verify(x => x.SetAlbumsMonitored(It.IsAny<int[]>(), It.IsAny<bool>()), Times.Never);
             _lidarrClient.Verify(x => x.SearchAlbums(It.Is<int[]>(ids => ids.SequenceEqual(new[] { 2, 3 }))), Times.Once);
             _lidarrClient.Verify(x => x.AddArtist(It.IsAny<LidarrArtist>()), Times.Never);
 
@@ -389,6 +406,22 @@ namespace Rabbithole.Tests.Services.Requests
             Assert.That(saved.Kind, Is.EqualTo(RequestKind.Artist));
             Assert.That(saved.LidarrArtistId, Is.EqualTo(8));
             Assert.That(saved.CoverUrl, Is.EqualTo("https://art.test/mara.jpg"));
+        }
+
+        [TestCase(false, 1)]
+        [TestCase(true, 0)]
+        public async Task RequestArtist_WhenLidarrHasThem_ShouldMonitorTheArtistOnlyWhenTheyAreNot(bool artistMonitored, int monitorCalls)
+        {
+            // Arrange
+            _lidarrClient.Setup(x => x.GetArtistByForeignId(ArtistId)).ReturnsAsync(new LidarrArtist { Id = 8, ArtistName = "Mara Lune", ForeignArtistId = ArtistId, Monitored = artistMonitored });
+            _lidarrClient.Setup(x => x.GetArtistAlbums(8)).ReturnsAsync([new LidarrAlbum { Id = 2, Monitored = true, Statistics = new LidarrAlbumStatistics { TrackCount = 9 } }]);
+
+            // Act
+            var result = await _requestCreateService.RequestArtist(new RequestArtistRequest { ForeignArtistId = ArtistId });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _lidarrClient.Verify(x => x.SetArtistMonitored(8, true, null), Times.Exactly(monitorCalls));
         }
 
         [Test]
@@ -408,6 +441,29 @@ namespace Rabbithole.Tests.Services.Requests
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.Conflict));
             Assert.That(result.Error, Is.EqualTo("Lidarr already has everything by Mara Lune"));
+            Assert.That(await DbContext.MusicRequests.CountAsync(), Is.Zero);
+        }
+
+        [Test]
+        public async Task RequestArtist_WhenEverythingMissingIsUnmonitored_ShouldConflictAndLeaveItAlone()
+        {
+            // Arrange
+            _lidarrClient.Setup(x => x.GetArtistByForeignId(ArtistId)).ReturnsAsync(new LidarrArtist { Id = 8, ArtistName = "Mara Lune", ForeignArtistId = ArtistId });
+            _lidarrClient.Setup(x => x.GetArtistAlbums(8)).ReturnsAsync(
+            [
+                new LidarrAlbum { Id = 1, Title = "Had", Monitored = true, Statistics = new LidarrAlbumStatistics { TrackCount = 10, TrackFileCount = 10 } },
+                new LidarrAlbum { Id = 2, Title = "Duplicate single", Monitored = false, Statistics = new LidarrAlbumStatistics { TrackCount = 1, TrackFileCount = 0 } }
+            ]);
+
+            // Act
+            var result = await _requestCreateService.RequestArtist(new RequestArtistRequest { ForeignArtistId = ArtistId });
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.Conflict));
+            Assert.That(result.Error, Is.EqualTo("Everything missing by Mara Lune is unmonitored. Request the albums you want one by one"));
+            _lidarrClient.Verify(x => x.SetAlbumsMonitored(It.IsAny<int[]>(), It.IsAny<bool>()), Times.Never);
+            _lidarrClient.Verify(x => x.SearchAlbums(It.IsAny<int[]>()), Times.Never);
             Assert.That(await DbContext.MusicRequests.CountAsync(), Is.Zero);
         }
 

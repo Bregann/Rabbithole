@@ -250,6 +250,48 @@ namespace Rabbithole.Tests.Helpers.Lidarr
         }
 
         [Test]
+        public void GetArtistPageUrl_ShouldPointAtLidarrsArtistPage()
+        {
+            // Arrange
+            var client = CreateClient("");
+
+            // Act
+            var url = client.GetArtistPageUrl("5c1a1b8e-2f3d-4e9a-8a6b-7d0c9e1f2a3b");
+
+            // Assert
+            Assert.That(url, Does.EndWith("/artist/5c1a1b8e-2f3d-4e9a-8a6b-7d0c9e1f2a3b"));
+            Assert.That(url, Does.Not.Contain("//artist"));
+        }
+
+        [Test]
+        public async Task SetArtistMonitored_ShouldPutOnlyTheMonitoringToTheEditor()
+        {
+            // Arrange
+            var client = CreateClient("[]", HttpStatusCode.Accepted);
+
+            // Act
+            await client.SetArtistMonitored(7, true, "all");
+
+            // Assert
+            Assert.That(_requests.Single().Method, Is.EqualTo(HttpMethod.Put));
+            Assert.That(_requests.Single().RequestUri!.AbsolutePath, Is.EqualTo("/api/v1/artist/editor"));
+            Assert.That(_bodies.Single(), Is.EqualTo("""{"artistIds":[7],"monitored":true,"monitorNewItems":"all"}"""));
+        }
+
+        [Test]
+        public async Task SetArtistMonitored_WithoutNewItems_ShouldLeaveThemOut()
+        {
+            // Arrange
+            var client = CreateClient("[]", HttpStatusCode.Accepted);
+
+            // Act
+            await client.SetArtistMonitored(7, true, null);
+
+            // Assert
+            Assert.That(_bodies.Single(), Is.EqualTo("""{"artistIds":[7],"monitored":true}"""));
+        }
+
+        [Test]
         public async Task SearchAlbums_ShouldSendTheAlbumSearchCommand()
         {
             // Arrange

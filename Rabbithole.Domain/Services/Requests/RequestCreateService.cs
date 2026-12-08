@@ -17,8 +17,9 @@ namespace Rabbithole.Domain.Services.Requests
 {
     /// <summary>
     /// Adds requests to Lidarr. Lidarr only downloads whole albums, so a song is requested as its album. An album request
-    /// adds a new artist monitoring nothing else; an artist request is their whole discography (every album Lidarr's
-    /// metadata profile allows). Every request counts once towards the requester's weekly limit.
+    /// adds a new artist monitoring nothing else; an artist request for someone new is their whole discography (every
+    /// album Lidarr's metadata profile allows), and for an artist Lidarr has, the monitored albums still missing: it never
+    /// monitors albums someone unmonitored in Lidarr. Every request counts once towards the requester's weekly limit.
     /// </summary>
     public class RequestCreateService(
         AppDbContext context,
@@ -58,7 +59,8 @@ namespace Rabbithole.Domain.Services.Requests
                     return Result.ConflictFail<RequestAlbumDto>("Lidarr already has this album");
                 }
 
-                // Lidarr knows it (another album by an artist it has) but isn't after it yet
+                // Lidarr knows it (another album by an artist it has, or one only opened in requests) but isn't after it yet
+                await EnsureArtistMonitored(album.ArtistId);
                 await lidarrClient.SetAlbumsMonitored([album.Id], true);
 
                 if (request.SearchAutomatically)
@@ -122,17 +124,28 @@ namespace Rabbithole.Domain.Services.Requests
 
             if (existing != null)
             {
-                // Lidarr has some of them already: monitor the rest and look for whatever's missing
+                // Lidarr has them: look for the monitored albums that are missing. Unmonitored ones are left alone, as
+                // they're often unmonitored on purpose (singles that repeat an album's tracks); they can be requested one by one
                 var albums = await lidarrClient.GetArtistAlbums(existing.Id);
-                var missing = albums.Where(x => !x.IsComplete()).Select(x => x.Id).ToArray();
+                var missing = albums.Where(x => !x.IsComplete()).ToArray();
+                var wanted = missing.Where(x => x.Monitored).Select(x => x.Id).ToArray();
 
                 if (missing.Length == 0)
                 {
                     return Result.ConflictFail<RequestArtistDto>($"Lidarr already has everything by {existing.ArtistName}");
                 }
 
-                await lidarrClient.SetAlbumsMonitored([.. albums.Select(x => x.Id)], true);
-                await lidarrClient.SearchAlbums(missing);
+                if (wanted.Length == 0)
+                {
+                    return Result.ConflictFail<RequestArtistDto>($"Everything missing by {existing.ArtistName} is unmonitored. Request the albums you want one by one");
+                }
+
+                if (!existing.Monitored)
+                {
+                    await lidarrClient.SetArtistMonitored(existing.Id, true, null);
+                }
+
+                await lidarrClient.SearchAlbums(wanted);
                 artist = existing;
                 coverUrl = existing.GetPictureUrl();
             }
@@ -163,6 +176,18 @@ namespace Rabbithole.Domain.Services.Requests
 
             Log.Information($"[Requests] User {saved.UserId} requested everything by {saved.ArtistName}");
             return Result.Ok(new RequestArtistDto { RequestId = saved.Id });
+        }
+
+        /// <summary>
+        /// Artists opened in requests are added unmonitored, and Lidarr doesn't grab releases for those: requesting one of
+        /// their albums monitors the artist, leaving their other albums and new releases as they were
+        /// </summary>
+        private async Task EnsureArtistMonitored(int artistId)
+        {
+            if (await lidarrClient.GetArtist(artistId) is { Monitored: false })
+            {
+                await lidarrClient.SetArtistMonitored(artistId, true, null);
+            }
         }
 
         /// <summary>The error to show when this week's requests are used up, or null</summary>

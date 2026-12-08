@@ -11,6 +11,7 @@ export interface RequestableArtistItem {
   disambiguation: string | null
   artistType: string | null
   imageUrl: string | null
+  genres: string[]
   /** Set when the library already has the artist */
   libraryArtist: ArtistSummaryItem | null
   /** Set when someone has already requested the artist */

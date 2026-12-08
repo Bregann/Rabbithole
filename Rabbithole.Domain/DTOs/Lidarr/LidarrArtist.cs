@@ -31,6 +31,11 @@ namespace Rabbithole.Domain.DTOs.Lidarr
         public string? MonitorNewItems { get; set; }
 
         public int[] Tags { get; set; } = [];
+
+        /// <summary>When Lidarr added the artist; its albums arrive a little after, once Lidarr has refreshed them</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? Added { get; set; }
+
         public LidarrArtistAddOptions? AddOptions { get; set; }
         public LidarrArtistStatistics? Statistics { get; set; }
     }

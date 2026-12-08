@@ -13,7 +13,7 @@ namespace Rabbithole.Domain.MockLidarr
     {
         public record MockCatalogueAlbum(string Title, int Year, string AlbumType, int TrackCount, bool InLibrary);
 
-        public record MockCatalogueArtist(string Name, string ArtistType, string Overview, MockCatalogueAlbum[] Albums);
+        public record MockCatalogueArtist(string Name, string ArtistType, string Overview, MockCatalogueAlbum[] Albums, string[]? Genres = null);
 
         private static readonly (string Background, string Glow)[] _palette =
         [
@@ -27,18 +27,19 @@ namespace Rabbithole.Domain.MockLidarr
             [
                 new("Paper Moons", 2024, "Album", 8, true),
                 new("Small Hours", 2021, "Album", 10, false),
-                new("Tidewater EP", 2019, "EP", 4, false)
-            ]),
+                new("Tidewater EP", 2019, "EP", 4, false),
+                new("Lighthouse Keeper", 2025, "Single", 1, false)
+            ], ["Indie", "Rock"]),
             new("Marlow Pike", "Person", "Folk songs about the sea and the people who wait for it.",
             [
                 new("Saltwater Hymns", 2023, "Album", 6, true),
                 new("Harbour Wall", 2020, "Album", 9, false)
-            ]),
+            ], ["Folk"]),
             new("Neon Orchard", "Group", "Synth-pop grown under glass.",
             [
                 new("Static Bloom", 2025, "Album", 7, true),
                 new("Photosynthesis Remixes", 2025, "EP", 5, false)
-            ]),
+            ], ["Synth-pop", "Electronic"]),
             new("Kestrel & Vine", "Group", "Space-age dream pop duo.", [new("Low Orbit", 2022, "Album", 6, true), new("Escape Velocity", 2024, "Album", 11, false)]),
             new("Juno Grey", "Person", "Late-night radio soul.", [new("After Hours Radio", 2024, "Album", 5, true), new("Dial Tone Sessions", 2025, "EP", 4, false)]),
             new("The Tall Pines", "Group", "Americana from the northern woods.", [new("Northbound", 2020, "Album", 7, true), new("Timberline", 2023, "Album", 10, false)]),
@@ -46,8 +47,10 @@ namespace Rabbithole.Domain.MockLidarr
             [
                 new("Glass Harbour", 2021, "Album", 6, true),
                 new("Paper Boats", 2019, "Album", 5, true),
-                new("Tideline", 2025, "Album", 11, false)
-            ]),
+                new("Tideline", 2025, "Album", 11, false),
+                new("Lantern", 2024, "Single", 1, false),
+                new("Undertow", 2023, "Single", 2, false)
+            ], ["Singer-songwriter", "Folk"]),
             new("Cinder Coast", "Group", "Sun-bleached guitar pop.", [new("Afterglow Avenue", 2024, "Album", 11, false), new("Ember Lines", 2022, "EP", 5, false)]),
             new("The Hollow Sound", "Group", "Post-rock with copper-wire guitars.", [new("Copper Wire", 2023, "Album", 9, false)]),
             new("Mara Lune", "Person", "Nordic folk electronica.", [new("Northern Echoes", 2025, "Album", 12, false), new("Signal Fires", 2023, "Single", 2, false)]),

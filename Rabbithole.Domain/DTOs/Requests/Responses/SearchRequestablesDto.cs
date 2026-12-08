@@ -19,6 +19,7 @@ namespace Rabbithole.Domain.DTOs.Requests.Responses
 
         public string? ArtistType { get; set; }
         public string? ImageUrl { get; set; }
+        public string[] Genres { get; set; } = [];
 
         /// <summary>The same artist in the library, when there is one</summary>
         public ArtistSummaryItem? LibraryArtist { get; set; }

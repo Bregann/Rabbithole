@@ -224,6 +224,7 @@ builder.Services.AddScoped<IArtistPreviewService, ArtistPreviewService>();
 // Requests
 builder.Services.AddScoped<IRequestSearchService, RequestSearchService>();
 builder.Services.AddScoped<IRequestCreateService, RequestCreateService>();
+builder.Services.AddScoped<IRequestArtistService, RequestArtistService>();
 builder.Services.AddScoped<IRequestListService, RequestListService>();
 builder.Services.AddScoped<IRequestStatusService, RequestStatusService>();
 builder.Services.AddScoped<IReleaseSearchService, ReleaseSearchService>();

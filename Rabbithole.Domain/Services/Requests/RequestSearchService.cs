@@ -81,6 +81,7 @@ namespace Rabbithole.Domain.Services.Requests
                     Name = artist.ArtistName,
                     Disambiguation = string.IsNullOrWhiteSpace(artist.Disambiguation) ? null : artist.Disambiguation,
                     ArtistType = artist.ArtistType,
+                    Genres = artist.Genres,
                     ImageUrl = artist.GetPictureUrl(),
                     LibraryArtist = libraryArtists.GetValueOrDefault(artist.ArtistName.NormaliseArtistName())?.ToArtistSummaryItem(),
                     RequestId = artistRequests.FirstOrDefault(x => x.ForeignArtistId == artist.ForeignArtistId)?.Id

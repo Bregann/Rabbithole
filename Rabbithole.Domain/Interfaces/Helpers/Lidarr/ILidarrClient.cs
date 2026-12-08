@@ -12,6 +12,9 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Lidarr
         /// <summary>False until the LidarrUrl and LidarrApiKey settings are added</summary>
         bool IsConfigured { get; }
 
+        /// <summary>Lidarr's own web page for the artist, at the LidarrUrl setting's address; null when there's no Lidarr to link to</summary>
+        string? GetArtistPageUrl(string foreignArtistId);
+
         /// <summary>Artists MusicBrainz has under this name (or "lidarr:{mbid}"), whether or not Lidarr has them</summary>
         Task<LidarrArtist[]> LookupArtists(string term);
 
@@ -40,6 +43,9 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Lidarr
         Task<LidarrAlbum> AddAlbum(LidarrAlbum album);
 
         Task SetAlbumsMonitored(int[] albumIds, bool monitored);
+
+        /// <summary>Changes only the artist's monitoring; monitorNewItems (all, none or new) stays as it is when null</summary>
+        Task SetArtistMonitored(int artistId, bool monitored, string? monitorNewItems);
 
         /// <summary>Starts Lidarr's automatic search for these albums</summary>
         Task SearchAlbums(int[] albumIds);

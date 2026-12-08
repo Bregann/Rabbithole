@@ -26,6 +26,45 @@ namespace Rabbithole.Tests.MockLidarr
         }
 
         [Test]
+        public async Task AddArtist_Unmonitored_ShouldListTheirAlbumsWithoutDownloadingAny()
+        {
+            // Arrange
+            var lookup = (await _client.LookupArtists("cinder")).Single();
+            lookup.Monitored = false;
+            lookup.AddOptions = new LidarrArtistAddOptions { Monitor = "none" };
+
+            // Act
+            var added = await _client.AddArtist(lookup);
+            var albums = await _client.GetArtistAlbums(added.Id);
+            _timeProvider.Advance(TimeSpan.FromMinutes(5));
+            var queue = await _client.GetQueue();
+
+            // Assert
+            Assert.That(added.Monitored, Is.False);
+            Assert.That(added.Added, Is.Not.Null);
+            Assert.That(albums, Has.Length.EqualTo(2));
+            Assert.That(albums.All(x => !x.Monitored), Is.True);
+            Assert.That(queue.Where(x => x.ArtistId == added.Id), Is.Empty);
+        }
+
+        [Test]
+        public async Task SetArtistMonitored_ShouldChangeOnlyWhatIsGiven()
+        {
+            // Arrange
+            var lookup = (await _client.LookupArtists("cinder")).Single();
+            var added = await _client.AddArtist(lookup);
+
+            // Act
+            await _client.SetArtistMonitored(added.Id, true, "all");
+            await _client.SetArtistMonitored(added.Id, true, null);
+            var artist = await _client.GetArtist(added.Id);
+
+            // Assert
+            Assert.That(artist!.Monitored, Is.True);
+            Assert.That(artist.MonitorNewItems, Is.EqualTo("all"));
+        }
+
+        [Test]
         public async Task LookupArtists_ShouldFindByNameOrForeignId()
         {
             // Act
@@ -213,7 +252,7 @@ namespace Rabbithole.Tests.MockLidarr
             var albums = await _client.GetArtistAlbums(artist.Id);
 
             // Assert
-            Assert.That(albums.Select(x => x.Title), Is.EquivalentTo(new[] { "Paper Moons", "Small Hours", "Tidewater EP" }));
+            Assert.That(albums.Select(x => x.Title), Is.EquivalentTo(new[] { "Paper Moons", "Small Hours", "Tidewater EP", "Lighthouse Keeper" }));
             Assert.That(albums.Single(x => x.Title == "Paper Moons").IsComplete(), Is.True);
             Assert.That(albums.Where(x => x.Title != "Paper Moons").All(x => !x.Monitored && !x.IsComplete()), Is.True);
         }
