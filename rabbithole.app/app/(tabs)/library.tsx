@@ -1,6 +1,9 @@
 import Button from '@/components/common/Button'
 import IconButton from '@/components/common/IconButton'
 import ListRow from '@/components/media/ListRow'
+import ConfirmModal from '@/components/modals/ConfirmModal'
+import DownloadButton from '@/components/downloads/DownloadButton'
+import DownloadRow from '@/components/downloads/DownloadRow'
 import MediaCollection from '@/components/media/MediaCollection'
 import MediaTile from '@/components/media/MediaTile'
 import StateView from '@/components/common/StateView'
@@ -12,14 +15,19 @@ import LibraryChips from '@/components/library/LibraryChips'
 import LibraryToolbar from '@/components/library/LibraryToolbar'
 import { usePlayer } from '@/context/playerContext'
 import { useCollectionActions } from '@/context/collectionActionsContext'
+import { downloadedName, likedDownload } from '@/downloads/downloadedCollections'
+import { downloadManager } from '@/downloads/downloadManager'
 import { useSongActions } from '@/context/songActionsContext'
 import { pluralise } from '@/helpers/ui/formatHelper'
 import { LibraryView, albumMeta, albumSortLabels, artistMeta, isLibraryView, nextAlbumSort, playlistMeta } from '@/helpers/ui/libraryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { albumsQuery, artistsQuery, genresQuery, likedSongsQuery, playlistsQuery, yearsQuery } from '@/helpers/api/queryHelper'
-import { albumRef, artistRef, playlistRef } from '@/helpers/ui/collectionRefHelper'
+import { albumRef, artistRef, downloadedRef, playlistRef } from '@/helpers/ui/collectionRefHelper'
+import { formatBytes } from '@/helpers/ui/downloadHelper'
 import { decadeParam } from '@/helpers/ui/yearsHelper'
+import { useCollectionDownload } from '@/hooks/downloads/useCollectionDownload'
+import { useDownloads } from '@/hooks/downloads/useDownloads'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useSongLinks } from '@/hooks/ui/useSongLinks'
@@ -28,6 +36,7 @@ import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
 import { CreatePlaylistDto } from '@/interfaces/api/playlists/CreatePlaylistDto'
 import { CreatePlaylistRequest } from '@/interfaces/api/playlists/CreatePlaylistRequest'
+import { DownloadedCollection, LIKED_DOWNLOAD_ID } from '@/interfaces/downloads/DownloadedCollection'
 import { makeLibraryStyles } from '@/styles/libraryStyles'
 import { makePageStyles } from '@/styles/pageStyles'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -50,6 +59,8 @@ export default function LibraryScreen() {
   const toggleFavourite = useToggleFavourite()
   const { openArtist, openAlbum } = useSongLinks()
   const [creating, setCreating] = useState(false)
+  const [removing, setRemoving] = useState<DownloadedCollection | null>(null)
+  const downloads = useDownloads()
 
   const view: LibraryView = isLibraryView(params.view) ? params.view : 'playlists'
   const sort: AlbumSort = albumSorts.includes(params.sort as AlbumSort) ? params.sort as AlbumSort : 'RecentlyAdded'
@@ -61,6 +72,7 @@ export default function LibraryScreen() {
   const liked = useQuery({ ...likedSongsQuery(), enabled: view === 'songs' })
   const genres = useQuery({ ...genresQuery(), enabled: view === 'genres' })
   const years = useQuery({ ...yearsQuery(), enabled: view === 'years' })
+  const likedDownloadState = useCollectionDownload('liked', LIKED_DOWNLOAD_ID, 'Your liked songs', () => (liked.data ? likedDownload(liked.data, Date.now()) : null))
 
   const createPlaylist = useMutationPost<CreatePlaylistRequest, CreatePlaylistDto>({
     url: '/api/Playlists/CreatePlaylist',
@@ -251,7 +263,7 @@ export default function LibraryScreen() {
         if (liked.isLoading) {
           return <StateView kind="loading" />
         }
-        if (liked.isError) {
+        if (liked.isError && liked.data === undefined) {
           return <StateView kind="error" message={liked.error.message} onRetry={liked.refetch} />
         }
         const songs = liked.data?.songs ?? []
@@ -265,7 +277,9 @@ export default function LibraryScreen() {
                   <View style={{ flexDirection: 'row', gap: 10 }}>
                     <Button label="Play" variant="primary" icon="play" onPress={() => play(songs, 0, likedSource)} />
                     <Button label="Shuffle" icon="shuffle" onPress={() => play(songs, 0, likedSource, { shuffle: true })} />
+                    {likedDownloadState.isSupported && <DownloadButton status={likedDownloadState.status} onPress={likedDownloadState.press} />}
                   </View>
+                  <ConfirmModal {...likedDownloadState.confirm} />
                   <TrackList
                     songs={songs}
                     currentSongId={currentSong?.id ?? null}
@@ -282,6 +296,58 @@ export default function LibraryScreen() {
           </>
         )
       }
+
+      case 'downloads':
+        if (downloads.collections.length === 0) {
+          return (
+            <StateView
+              kind="empty"
+              title="Nothing downloaded"
+              message="Download an album, a playlist or your liked songs with the arrow beside Play, and it'll play without a connection."
+            />
+          )
+        }
+        return (
+          <>
+            <LibraryToolbar countLabel={`${pluralise(downloads.collections.length, 'DOWNLOAD')} · ${formatBytes(downloads.totalBytes).toUpperCase()}`} />
+            <View>
+              {downloads.collections.map((collection) => (
+                <DownloadRow
+                  key={`${collection.kind}:${collection.id}`}
+                  collection={collection}
+                  onPress={() => {
+                    if (collection.kind === 'liked') {
+                      router.setParams({ view: 'songs' })
+                    } else {
+                      router.push({ pathname: collection.kind === 'album' ? '/album/[id]' : '/playlist/[id]', params: { id: collection.id } })
+                    }
+                  }}
+                  onMore={collection.kind === 'liked' ? undefined : (anchor) => {
+                    const ref = downloadedRef(collection, anchor)
+
+                    if (ref !== null) {
+                      openCollectionActions(ref)
+                    }
+                  }}
+                  onRemove={() => setRemoving(collection)}
+                />
+              ))}
+            </View>
+            <ConfirmModal
+              visible={removing !== null}
+              title="Remove download?"
+              message={`${removing === null ? '' : downloadedName(removing)} stays in your library; it just won't play without a connection.`}
+              confirmLabel="Remove"
+              onConfirm={() => {
+                if (removing !== null) {
+                  void downloadManager.remove(removing.kind, removing.id)
+                }
+                setRemoving(null)
+              }}
+              onClose={() => setRemoving(null)}
+            />
+          </>
+        )
     }
   }
 
