@@ -13,6 +13,7 @@ import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
 import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
 import { GetLyricsDto } from '@/interfaces/api/lyrics/GetLyricsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
+import { GetPlaylistSuggestionsDto } from '@/interfaces/api/playlists/GetPlaylistSuggestionsDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
 import { GetAccountSettingsDto } from '@/interfaces/api/settings/GetAccountSettingsDto'
@@ -97,6 +98,13 @@ export const playlistsQuery = () => queryOptions({
 export const playlistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.Playlist, playlistId],
   queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
+})
+
+/** Several similar-song lookups per call, so it isn't refetched on every visit; adding a song invalidates it */
+export const playlistSuggestionsQuery = (playlistId: string) => queryOptions({
+  queryKey: [QueryKeys.PlaylistSuggestions, playlistId],
+  queryFn: () => getData<GetPlaylistSuggestionsDto>('/api/Playlists/GetPlaylistSuggestions', { playlistId }),
+  staleTime: 10 * 60 * 1000,
 })
 
 // ── Lyrics ──

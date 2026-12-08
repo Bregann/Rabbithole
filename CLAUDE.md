@@ -82,7 +82,8 @@ Rabbithole.sln
 Features (use these names for folders across Domain, Tests and the app; never name a feature `System`, it shadows the .NET namespace):
 - **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
-  `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome).
+  `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome). "Songs that fit this playlist"
+  (`PlaylistSuggestionsService`, under `Playlists`) reuses radio's similar songs, seeded from songs spread through the playlist.
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
 - **Later:** `Requests` (Lidarr), `Feedback` (blocklist), `Podcasts`.
 

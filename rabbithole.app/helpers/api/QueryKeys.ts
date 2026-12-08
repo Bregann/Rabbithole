@@ -20,6 +20,7 @@ export enum QueryKeys {
   // ── Playlists ──
   Playlists = 'playlists',
   Playlist = 'playlist',
+  PlaylistSuggestions = 'playlistSuggestions',
 
   // ── Player ──
   PlayQueue = 'playQueue',

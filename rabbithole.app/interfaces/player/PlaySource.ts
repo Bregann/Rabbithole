@@ -1,4 +1,4 @@
-export type PlaySourceKind = 'album' | 'playlist' | 'artist' | 'liked' | 'search' | 'shuffle' | 'queue' | 'radio'
+export type PlaySourceKind = 'album' | 'playlist' | 'artist' | 'liked' | 'search' | 'shuffle' | 'queue' | 'radio' | 'suggestions'
 
 /** Where the queue came from, for "Playing from" labels and playlist plays */
 export interface PlaySource {
