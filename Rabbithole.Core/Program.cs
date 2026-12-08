@@ -13,6 +13,7 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.AudioMuse;
+using Rabbithole.Domain.Helpers.Audiobooks;
 using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Helpers.Images;
 using Rabbithole.Domain.Helpers.ListenBrainz;
@@ -22,6 +23,7 @@ using Rabbithole.Domain.Helpers.Podcasts;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Startup;
+using Rabbithole.Domain.Interfaces.Api.Audiobooks;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discover;
 using Rabbithole.Domain.Interfaces.Api.Home;
@@ -34,6 +36,7 @@ using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
+using Rabbithole.Domain.Interfaces.Helpers.Audiobooks;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Images;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
@@ -42,6 +45,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
+using Rabbithole.Domain.Services.Audiobooks;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discover;
 using Rabbithole.Domain.Services.Home;
@@ -104,6 +108,11 @@ builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
 builder.Services.AddSingleton<IImageResizeHelper, ImageResizeHelper>();
 builder.Services.AddSingleton<IPodcastFeedParser, PodcastFeedParser>();
+builder.Services.AddSingleton<ILocalFileStreamer, LocalFileStreamer>();
+builder.Services.AddSingleton<IAudioTagReader, AudioTagReader>();
+builder.Services.AddSingleton<IAudiobookPathHelper, AudiobookPathHelper>();
+builder.Services.AddSingleton<IAudiobookFolderScanner, AudiobookFolderScanner>();
+builder.Services.AddSingleton<IAudiobookMetadataReader, AudiobookMetadataReader>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 // External clients: each is a typed HttpClient, mapped to its interface below
@@ -191,6 +200,12 @@ builder.Services.AddScoped<IPodcastSearchService, PodcastSearchService>();
 builder.Services.AddScoped<IPodcastProgressService, PodcastProgressService>();
 builder.Services.AddScoped<IPodcastRefreshService, PodcastRefreshService>();
 builder.Services.AddScoped<IPodcastMediaService, PodcastMediaService>();
+
+// Audiobooks: read from the folder in the AudiobooksPath setting
+builder.Services.AddScoped<IAudiobookScanService, AudiobookScanService>();
+builder.Services.AddScoped<IAudiobookBrowseService, AudiobookBrowseService>();
+builder.Services.AddScoped<IAudiobookProgressService, AudiobookProgressService>();
+builder.Services.AddScoped<IAudiobookMediaService, AudiobookMediaService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
@@ -416,5 +431,8 @@ app.MapHangfireDashboard("/hangfire", new DashboardOptions
 #if !DEBUG
 HangfireJobSetup.SetupRecurringJobs();
 #endif
+
+// Pick up books added while the API was down (quick when nothing changed)
+BackgroundJob.Enqueue<IAudiobookScanService>(service => service.ScanLibrary());
 
 app.Run();

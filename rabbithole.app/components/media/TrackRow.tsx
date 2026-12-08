@@ -3,6 +3,7 @@ import IconButton from '@/components/common/IconButton'
 import TrackLink from '@/components/media/TrackLink'
 import { useTheme } from '@/context/themeContext'
 import { formatDuration } from '@/helpers/ui/formatHelper'
+import { hasBylineLink } from '@/helpers/ui/playerHelper'
 import { useContextMenuProps } from '@/hooks/ui/useContextMenuProps'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -37,7 +38,7 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
   const contextMenu = useContextMenuProps(onMore)
-  const artistLink = isDesktop && (song.artistId !== null || song.podcastId !== null) ? onOpenArtist : undefined
+  const artistLink = isDesktop && hasBylineLink(song) ? onOpenArtist : undefined
   const albumLink = isDesktop && song.albumId !== null ? onOpenAlbum : undefined
 
   return (

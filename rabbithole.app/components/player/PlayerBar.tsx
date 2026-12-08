@@ -9,8 +9,8 @@ import { useDeviceSettings } from '@/context/deviceSettingsContext'
 import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { useTheme } from '@/context/themeContext'
-import { qualityLabels } from '@/helpers/ui/playerHelper'
-import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, isEpisode } from '@/helpers/ui/podcastHelper'
+import { isSpokenWord, qualityLabels } from '@/helpers/ui/playerHelper'
+import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from '@/helpers/ui/podcastHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useSpokenSpeed } from '@/hooks/player/useSpokenSpeed'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
@@ -39,7 +39,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
   // Follows the slider while dragging; the saved volume only changes on release
   const [liveVolume, setLiveVolume] = useState<number | null>(null)
   const song = player.currentSong
-  const episode = isEpisode(song)
+  const spokenWord = isSpokenWord(song)
   const pathname = usePathname()
   const { view } = useGlobalSearchParams()
   const lyricsOpen = pathname === '/now-playing' && view === 'lyrics'
@@ -61,7 +61,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
           shuffle={player.shuffle}
           repeat={player.repeat}
           disabled={song === null}
-          spokenWord={episode}
+          spokenWord={spokenWord}
           onSkipBack={() => player.skipBy(-SKIP_BACK_SECONDS)}
           onSkipForward={() => player.skipBy(SKIP_FORWARD_SECONDS)}
           onTogglePlay={player.togglePlay}
@@ -73,7 +73,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
         <PlayerSeekBar variant="bar" />
       </View>
       <View style={styles.barRight}>
-        {episode
+        {spokenWord
           ? <SpeedButton speed={speed} onPress={cycleSpeed} />
           : (
             <View style={styles.qualityBadge}>
@@ -82,7 +82,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
           )}
         <CastControl />
         {/* Episodes have no lyrics */}
-        {!episode && (
+        {!spokenWord && (
           <IconButton
             icon="lyrics"
             label={lyricsOpen ? 'Hide lyrics' : 'Show lyrics'}

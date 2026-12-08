@@ -46,8 +46,8 @@ namespace Rabbithole.Domain.Services.Player
                 return Result.Fail("The current song isn't in the queue");
             }
 
-            var songIds = request.SongIds.Where(x => !x.IsEpisodeMediaId()).ToArray();
-            var onEpisode = request.CurrentSongId?.IsEpisodeMediaId() ?? false;
+            var songIds = request.SongIds.Where(x => !x.IsSpokenWordMediaId()).ToArray();
+            var onEpisode = request.CurrentSongId?.IsSpokenWordMediaId() ?? false;
 
             var credentials = await currentUserHelper.GetCredentials();
             await navidromeClient.SavePlayQueue(credentials, songIds, onEpisode ? null : request.CurrentSongId, onEpisode ? 0 : Math.Max(0, request.PositionMs));

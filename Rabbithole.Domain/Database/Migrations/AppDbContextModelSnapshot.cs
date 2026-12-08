@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208091751_AddPodcasts";
+    public override string LastMigrationId => "20261208095453_AddAudiobooks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -47,6 +47,208 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("DataProtectionKeys");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.Audiobook", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("AddedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Author")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<string>("FolderPath")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("Narrator")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("ScannedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Signature")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int?>("Year")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FolderPath")
+                    .IsUnique();
+
+                b.ToTable("Audiobooks");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.AudiobookChapter", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("AudiobookId")
+                    .HasColumnType("integer");
+
+                b.Property<double>("DurationSeconds")
+                    .HasColumnType("double precision");
+
+                b.Property<int>("FileIndex")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Index")
+                    .HasColumnType("integer");
+
+                b.Property<double>("StartSeconds")
+                    .HasColumnType("double precision");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AudiobookId", "Index")
+                    .IsUnique();
+
+                b.ToTable("AudiobookChapters");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.AudiobookCover", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("AudiobookId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<byte[]>("Data")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<int>("Size")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AudiobookId", "Size")
+                    .IsUnique();
+
+                b.ToTable("AudiobookCovers");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.AudiobookFile", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("AudiobookId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Index")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RelativePath")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AudiobookId", "Index")
+                    .IsUnique();
+
+                b.ToTable("AudiobookFiles");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.AudiobookProgress", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("AudiobookId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("FileIndex")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("IsFinished")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("PositionSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AudiobookId");
+
+                b.HasIndex("UserId", "AudiobookId")
+                    .IsUnique();
+
+                b.HasIndex("UserId", "UpdatedAt");
+
+                b.ToTable("AudiobookProgress");
             });
 
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.EnvironmentalSetting", b =>
@@ -347,6 +549,58 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserRefreshTokens");
             });
 
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.AudiobookChapter", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.Audiobook", "Audiobook")
+                    .WithMany("Chapters")
+                    .HasForeignKey("AudiobookId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Audiobook");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.AudiobookCover", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.Audiobook", "Audiobook")
+                    .WithMany()
+                    .HasForeignKey("AudiobookId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Audiobook");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.AudiobookFile", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.Audiobook", "Audiobook")
+                    .WithMany("Files")
+                    .HasForeignKey("AudiobookId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Audiobook");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.AudiobookProgress", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.Audiobook", "Audiobook")
+                    .WithMany()
+                    .HasForeignKey("AudiobookId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Audiobook");
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.PlaylistPlay", b =>
             {
                 b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
@@ -427,6 +681,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.Audiobook", b =>
+            {
+                b.Navigation("Chapters");
+
+                b.Navigation("Files");
             });
 
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastFeed", b =>

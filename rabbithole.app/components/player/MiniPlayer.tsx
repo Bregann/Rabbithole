@@ -3,6 +3,7 @@ import IconButton from '@/components/common/IconButton'
 import MiniPlayerProgress from '@/components/player/MiniPlayerProgress'
 import PlayerSwipeArea from '@/components/player/PlayerSwipeArea'
 import { useTheme } from '@/context/themeContext'
+import { isSpokenWord } from '@/helpers/ui/playerHelper'
 import { SKIP_BACK_SECONDS } from '@/helpers/ui/podcastHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
@@ -38,7 +39,7 @@ export default function MiniPlayer({ song, isPlaying, bottom, onOpen, onTogglePl
           </View>
         </Pressable>
       </PlayerSwipeArea>
-      {song.kind === 'Episode'
+      {isSpokenWord(song)
         ? <IconButton icon="skipBack" label={`Back ${SKIP_BACK_SECONDS} seconds`} onPress={onSkipBack} size={44} colour={theme.colours.muted} />
         : (
           <IconButton

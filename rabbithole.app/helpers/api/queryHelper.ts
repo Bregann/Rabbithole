@@ -1,6 +1,8 @@
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
+import { GetAudiobookDto } from '@/interfaces/api/audiobooks/GetAudiobookDto'
+import { GetAudiobooksDto } from '@/interfaces/api/audiobooks/GetAudiobooksDto'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
@@ -158,6 +160,18 @@ export const podcastSearchQuery = (query: string) => queryOptions({
   queryFn: () => getData<SearchPodcastsDto>('/api/Podcasts/SearchPodcasts', { query }),
   placeholderData: keepPreviousData,
   staleTime: 10 * 60 * 1000,
+})
+
+// ── Audiobooks ──
+
+export const audiobooksQuery = () => queryOptions({
+  queryKey: [QueryKeys.Audiobooks],
+  queryFn: () => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'),
+})
+
+export const audiobookQuery = (audiobookId: number) => queryOptions({
+  queryKey: [QueryKeys.Audiobook, audiobookId],
+  queryFn: () => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }),
 })
 
 // ── Settings ──

@@ -17,6 +17,7 @@ interface SongActionsModalProps {
   onGoToAlbum: () => void
   onGoToArtist: () => void
   onGoToPodcast: () => void
+  onGoToAudiobook: () => void
   onRemoveFromPlaylist: () => void
   onRemoveFromQueue: () => void
   onClose: () => void
@@ -47,6 +48,7 @@ export default function SongActionsModal(props: SongActionsModalProps) {
             </>
           )}
           {song.podcastId !== null && <MenuItem compact={compact} icon="podcast" label="Go to podcast" onPress={props.onGoToPodcast} />}
+          {song.audiobookId !== null && <MenuItem compact={compact} icon="book" label="Go to audiobook" onPress={props.onGoToAudiobook} />}
           {song.albumId !== null && <MenuItem compact={compact} icon="disc" label="Go to album" onPress={props.onGoToAlbum} />}
           {song.artistId !== null && <MenuItem compact={compact} icon="person" label="Go to artist" onPress={props.onGoToArtist} />}
           {props.canRemoveFromQueue && (

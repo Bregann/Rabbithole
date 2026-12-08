@@ -1,3 +1,4 @@
+using Hangfire;
 using Moq;
 using Moq.Protected;
 using Rabbithole.Domain.DTOs.AudioMuse;
@@ -7,6 +8,7 @@ using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Podcasts;
 using Rabbithole.Domain.DTOs.Rss;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Helpers.Audiobooks;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
@@ -137,6 +139,21 @@ namespace Rabbithole.Tests.Infrastructure
             mock.Setup(x => x.IsEnabled).Returns(enabled);
             mock.Setup(x => x.Search(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync(enabled ? [] : (ITunesPodcast[]?)null);
             return mock;
+        }
+
+        /// <summary>Hangfire's client, so tests can check what was enqueued (Enqueue is an extension over Create)</summary>
+        public static Mock<IBackgroundJobClient> CreateBackgroundJobClient()
+        {
+            var mock = new Mock<IBackgroundJobClient>();
+            mock.Setup(x => x.Create(It.IsAny<Hangfire.Common.Job>(), It.IsAny<Hangfire.States.IState>())).Returns("job-1");
+            return mock;
+        }
+
+        /// <summary>The real path helper over the given audiobooks folder; a null folder is a missing setting</summary>
+        public static AudiobookPathHelper CreateAudiobookPathHelper(string? rootPath)
+        {
+            var settings = rootPath == null ? null : new Dictionary<EnvironmentalSettingEnum, string> { [EnvironmentalSettingEnum.AudiobooksPath] = rootPath };
+            return new AudiobookPathHelper(CreateEnvironmentalSettingHelper(settings).Object);
         }
 
         /// <summary>A clock stopped at the given time</summary>

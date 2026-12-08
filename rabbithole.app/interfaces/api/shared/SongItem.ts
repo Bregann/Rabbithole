@@ -9,6 +9,8 @@ export interface SongItem {
   albumId: string | null
   /** Set for an episode: the podcast its name links to, in place of an artist or album */
   podcastId: number | null
+  /** Set for a part of an audiobook: the book its name links to */
+  audiobookId: number | null
   coverArtId: string | null
   /** The original file's MIME type, e.g. audio/flac */
   contentType: string | null
@@ -16,6 +18,6 @@ export interface SongItem {
   trackNumber: number | null
   isFavourite: boolean
   playCount: number
-  /** Podcast episodes play through the same queue as songs */
+  /** Podcast episodes and audiobook parts play through the same queue as songs */
   kind: MediaKind
 }

@@ -46,12 +46,13 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Http, Images, ListenBrainz, Lrclib, Navidrome, Podcasts, ProjectMonitor, Settings, Startup
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Audiobooks, Auth, AudioMuse, Http, Images, ListenBrainz, Lrclib, Navidrome, Podcasts, ProjectMonitor, Settings, Startup
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
 │   ├── MockListenBrainz/            # DEBUG-only stand-in ListenBrainz, used alongside the mock Navidrome
 │   ├── MockPodcasts/                # DEBUG-only podcast feeds, directory search and episode audio, used alongside the mock Navidrome
+│   ├── MockAudiobooks/              # DEBUG-only audiobooks folder, written to the temp folder when AUDIOBOOKS_PATH isn't set
 │   ├── MockAudioMuse/               # DEBUG-only stand-in AudioMuse, used alongside the mock Navidrome
 │   ├── MockLrclib/                  # DEBUG-only stand-in LRCLIB, used alongside the mock Navidrome
 │   ├── Results/Result.cs            # Result / Result<T> (copied from ShutterStream)
@@ -87,7 +88,9 @@ Features (use these names for folders across Domain, Tests and the app; never na
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome).
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
   `Podcasts` (Rabbithole's own: Navidrome has none. Follow by directory search or feed link, hourly refresh job, per-user progress,
-  episodes in the same queue as songs).
+  episodes in the same queue as songs),
+  `Audiobooks` (Rabbithole's own, from a read-only folder mounted into the API: a scan job, chapters from tags or files, per-user
+  progress, parts in the same queue as songs).
 - **Later:** `Requests` (Lidarr), `Feedback` (blocklist).
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
@@ -151,6 +154,9 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   case: synced and plain lyrics in Navidrome, synced lyrics only LRCLIB has, instrumentals, and songs with none.
   The podcast clients are `MockPodcasts` too: four made-up feeds at `https://feeds.mock.rabbithole/<slug>.xml`, a directory search
   ("podcast" finds them all), generated artwork and short generated episode audio.
+- **Audiobooks folder in DEBUG.** `DatabaseSeedHelper` sets `AudiobooksPath` from the `AUDIOBOOKS_PATH` shell variable, or else to a small
+  folder `MockAudiobooks/MockAudiobookLibrary` writes to the temp folder: a tagged book with a file per chapter, a single file with
+  chapter marks, and an untagged book in CD folders. The real scanner reads it, so it's not a mock client.
 
 ### Controllers (`Rabbithole.Core/Controllers`)
 - Thin. One service call per action. **No business logic, no try/catch, no DbContext.**
@@ -222,6 +228,13 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 | `IPodcastSearchClient` | The iTunes Search API, no key. Optional: off until the `PodcastSearchUrl` setting exists (then podcasts are added by link only) | podcasts |
 | `IPodcastMediaClient` | Episode audio (Range passed through) and podcast artwork from the podcast's own hosts, through `PublicNetworkHandler` | podcasts |
 
+Audiobooks aren't an external API: `Helpers/Audiobooks` reads the folder in the `AudiobooksPath` setting. `IAudiobookPathHelper` resolves
+stored paths and never lets one leave the folder, `IAudiobookFolderScanner` finds the books (a folder of audio is a book; `CD 1`, `Disc 2`
+and `Part 3` folders join the book above; differently named `.m4b` files in one folder are a book each), `IAudioTagReader` reads tags
+and chapter marks with ATL.NET, `IAudiobookMetadataReader` turns them into a book (tags first, then the Author/Title folders), and
+`Helpers/Http/ILocalFileStreamer` serves a file with Range support. The scan job runs at start and every 6 hours; an unchanged book
+(same files, sizes and times) isn't reread, and a missing or empty folder removes nothing, as it's more likely an unmounted share.
+
 - Clients only translate HTTP ↔ `DTOs/<Upstream>` types. No business rules in clients.
 - Typed `HttpClient` with an explicit timeout.
 - Upstream unreachable / unexpected response → throw `ExternalServiceException`. "Not found" → `null`.
@@ -244,8 +257,9 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 - Updates and deletes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`; check the affected row count and return `Result.NotFoundFail(...)` when it's 0.
 - Store all times as UTC.
 - Migrations live in `Database/Migrations`. **Ben creates them with `dotnet ef`; never hand-write or edit a migration.**
-- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, and podcasts (feeds,
-  episodes, resized artwork, who follows what and each user's place in each episode). Library data, playlists, stars and the play
+- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, podcasts (feeds,
+  episodes, resized artwork, who follows what and each user's place in each episode) and audiobooks (what the scan found: books,
+  files, chapters, resized covers, and each user's place as a file index and position, so it survives a rescan). Library data, playlists, stars and the play
   queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
@@ -387,10 +401,13 @@ rabbithole.app/
 - Playback is **expo-audio** on every platform. The engine holds a small playlist (the current song, one before, three after) so the
   next song starts natively with the screen off, and gives lock-screen, notification and media-key controls (Media Session on the web).
   The player context owns the queue and keeps that playlist in step with it. Background playback on Android needs a development build.
-- **Episodes are queue items too.** A podcast episode is a `SongItem` with `kind: 'Episode'` and media id `episode-<id>` (its podcast's
-  cover is `podcast-<id>`), so it streams, casts and shows its artwork through the song endpoints. The player doesn't scrobble or
-  prefetch episodes, saves their place (`player/episodeProgressTracker.ts`: every 15 s, on pause and when moving on), plays them at the
+- **Episodes and audiobooks are queue items too.** A podcast episode is a `SongItem` with `kind: 'Episode'` and media id `episode-<id>`
+  (its podcast's cover is `podcast-<id>`); each file of an audiobook is one with `kind: 'AudiobookPart'` and media id `bookpart-<id>`
+  (the book's cover is `audiobook-<id>`). They stream, cast and show their artwork through the song endpoints (audiobooks untranscoded,
+  from the folder). For spoken word (`isSpokenWord`) the player doesn't scrobble or prefetch, saves the place
+  (`player/spokenProgressTracker.ts`: every 15 s, on pause and when moving on, to the podcast or audiobook endpoint), plays at the
   device's spoken-word speed, and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
+  An audiobook plays as its whole list of parts; a chapter is a part plus a start time, so a single-file book's chapters are seeks.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
   Write single quotes, no semicolons. No `setState` inside `useEffect` to sync from props: seed state from props and remount with a `key`.
 
