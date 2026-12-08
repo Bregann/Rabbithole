@@ -30,6 +30,8 @@ import { GetSoulseekStatusDto } from '@/interfaces/api/requests/GetSoulseekStatu
 import { SearchRequestablesDto } from '@/interfaces/api/requests/SearchRequestablesDto'
 import { SearchSongAlbumDto } from '@/interfaces/api/requests/SearchSongAlbumDto'
 import { GetAccountSettingsDto } from '@/interfaces/api/settings/GetAccountSettingsDto'
+import { GetWrapUpDto } from '@/interfaces/api/wrapUp/GetWrapUpDto'
+import { GetWrapUpYearsDto } from '@/interfaces/api/wrapUp/GetWrapUpYearsDto'
 import { RadioSeed } from '@/interfaces/radio/RadioSeed'
 import { SongToRequest } from '@/interfaces/requests/SongToRequest'
 import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
@@ -161,6 +163,22 @@ export const discoverQuery = () => queryOptions({
 export const madeForYouPlaylistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.MadeForYouPlaylist, playlistId],
   queryFn: () => getData<GetMadeForYouPlaylistDto>('/api/Discover/GetMadeForYouPlaylist', { playlistId }),
+  staleTime: 10 * 60 * 1000,
+})
+
+// ── Wrap-up ──
+
+/** Years are counted in the listener's own time zone, so the query is per time zone */
+export const wrapUpYearsQuery = (timeZone: string) => queryOptions({
+  queryKey: [QueryKeys.WrapUpYears, timeZone],
+  queryFn: () => getData<GetWrapUpYearsDto>('/api/WrapUp/GetWrapUpYears', { timeZone }),
+  staleTime: 10 * 60 * 1000,
+})
+
+/** Matching the top songs, albums and artists to the library takes a moment, and a year only changes slowly */
+export const wrapUpQuery = (year: number, timeZone: string) => queryOptions({
+  queryKey: [QueryKeys.WrapUp, year, timeZone],
+  queryFn: () => getData<GetWrapUpDto>('/api/WrapUp/GetWrapUp', { year, timeZone }),
   staleTime: 10 * 60 * 1000,
 })
 

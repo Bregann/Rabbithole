@@ -117,5 +117,28 @@ namespace Rabbithole.Tests.Infrastructure
 
             await context.SaveChangesAsync();
         }
+
+        /// <summary>One listen in the history; the song, album and artist ids are only set when given</summary>
+        public static async Task<Listen> SeedListen(AppDbContext context, int userId, DateTime listenedAt, string title = "Harbour Lights", string artistName = "The Lowlands",
+            string? albumName = "Paper Moons", int? durationSeconds = 180, ListenSource source = ListenSource.Rabbithole, string? songId = null, string? albumId = null, string? artistId = null)
+        {
+            var listen = new Listen
+            {
+                UserId = userId,
+                ListenedAt = DateTime.SpecifyKind(listenedAt, DateTimeKind.Utc),
+                Source = source,
+                Title = title,
+                ArtistName = artistName,
+                AlbumName = albumName,
+                DurationSeconds = durationSeconds,
+                SongId = songId,
+                AlbumId = albumId,
+                ArtistId = artistId
+            };
+
+            context.Listens.Add(listen);
+            await context.SaveChangesAsync();
+            return listen;
+        }
     }
 }

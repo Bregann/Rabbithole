@@ -46,7 +46,7 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Discord, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, YouTube
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Discord, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, WrapUp, YouTube
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
@@ -90,7 +90,8 @@ Features (use these names for folders across Domain, Tests and the app; never na
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome), the artist graph
   (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, artist pages like Lidarr's that add an artist unmonitored when opened and never remove or unmonitor anything, interactive release
   search and Soulseek status from slskd).
-- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
+- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
+  `WrapUp` (the yearly wrap-up, from Rabbithole's listen history plus earlier listens copied from ListenBrainz).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 - **Later:** `Feedback` (blocklist), `Podcasts`.
 
@@ -256,8 +257,8 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 - Updates and deletes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`; check the affected row count and return `Result.NotFoundFail(...)` when it's 0.
 - Store all times as UTC.
 - Migrations live in `Database/Migrations`. **Ben creates them with `dotnet ef`; never hand-write or edit a migration.**
-- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings. Library data, playlists,
-  stars and the play queue stay in Navidrome.
+- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, and the listen history
+  (Navidrome only keeps a play count per song). Library data, playlists, stars and the play queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
 - Requests: `DTOs/<Feature>/Requests/<Action>Request.cs`, namespace `...DTOs.<Feature>.Requests`.

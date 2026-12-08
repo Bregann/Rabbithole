@@ -208,5 +208,13 @@ namespace Rabbithole.Tests.Infrastructure
             mock.Setup(x => x.Unprotect(It.IsAny<string>())).Returns((string encrypted) => encrypted["protected:".Length..]);
             return mock;
         }
+
+        /// <summary>A clock stopped at the given UTC time</summary>
+        public static Mock<TimeProvider> CreateTimeProvider(DateTime utcNow)
+        {
+            var mock = new Mock<TimeProvider>();
+            mock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc)));
+            return mock;
+        }
     }
 }

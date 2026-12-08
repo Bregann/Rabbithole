@@ -1,3 +1,4 @@
+using Hangfire.Common;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using Rabbithole.Domain.DTOs.Settings.Requests;
@@ -14,6 +15,7 @@ namespace Rabbithole.Tests.Services.Settings
     public class AccountSettingsServiceIntegrationTests : DatabaseIntegrationTestBase
     {
         private Mock<IListenBrainzClient> _listenBrainzClient = null!;
+        private List<Job> _jobs = null!;
         private AccountSettingsService _accountSettingsService = null!;
         private int _userId;
 
@@ -22,7 +24,8 @@ namespace Rabbithole.Tests.Services.Settings
             var user = await TestDatabaseSeedHelper.SeedTestUser(DbContext);
             _userId = user.Id;
             _listenBrainzClient = MockFactory.CreateListenBrainzClient();
-            _accountSettingsService = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(_userId).Object);
+            _jobs = [];
+            _accountSettingsService = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(_userId).Object, MockFactory.CreateBackgroundJobClient(_jobs).Object);
         }
 
         private Task<string?> GetStoredUsername()
@@ -45,7 +48,7 @@ namespace Rabbithole.Tests.Services.Settings
         {
             // Arrange
             var linked = await TestDatabaseSeedHelper.SeedTestUser(DbContext, "second", listenBrainzUsername: "rob");
-            var service = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(linked.Id).Object);
+            var service = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(linked.Id).Object, MockFactory.CreateBackgroundJobClient(_jobs).Object);
 
             // Act
             var result = await service.GetAccountSettings();
@@ -69,6 +72,36 @@ namespace Rabbithole.Tests.Services.Settings
         }
 
         [Test]
+        public async Task UpdateListenBrainzUsername_WhenLinked_ShouldQueueAFreshImportOfTheListens()
+        {
+            // Arrange
+            var user = await DbContext.Users.SingleAsync(x => x.Id == _userId);
+            user.ListenBrainzImportedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            await DbContext.SaveChangesAsync();
+            _listenBrainzClient.Setup(x => x.UserExists("rob")).ReturnsAsync(true);
+
+            // Act
+            await _accountSettingsService.UpdateListenBrainzUsername(new UpdateListenBrainzUsernameRequest { Username = "rob" });
+
+            // Assert
+            var importedAt = await DbContext.Users.AsNoTracking().Where(x => x.Id == _userId).Select(x => x.ListenBrainzImportedAt).SingleAsync();
+            Assert.That(importedAt, Is.Null);
+            Assert.That(_jobs, Has.Count.EqualTo(1));
+            Assert.That(_jobs[0].Method.Name, Is.EqualTo("ImportListens"));
+            Assert.That(_jobs[0].Args[0], Is.EqualTo(_userId));
+        }
+
+        [Test]
+        public async Task UpdateListenBrainzUsername_WhenUnlinked_ShouldQueueNoImport()
+        {
+            // Act
+            await _accountSettingsService.UpdateListenBrainzUsername(new UpdateListenBrainzUsernameRequest { Username = "" });
+
+            // Assert
+            Assert.That(_jobs, Is.Empty);
+        }
+
+        [Test]
         public async Task UpdateListenBrainzUsername_WhenListenBrainzHasNoSuchUser_ShouldReturnNotFoundAndSaveNothing()
         {
             // Arrange
@@ -89,7 +122,7 @@ namespace Rabbithole.Tests.Services.Settings
         {
             // Arrange
             var linked = await TestDatabaseSeedHelper.SeedTestUser(DbContext, "second", listenBrainzUsername: "rob");
-            var service = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(linked.Id).Object);
+            var service = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(linked.Id).Object, MockFactory.CreateBackgroundJobClient(_jobs).Object);
 
             // Act
             var result = await service.UpdateListenBrainzUsername(new UpdateListenBrainzUsernameRequest { Username = "   " });
@@ -104,7 +137,7 @@ namespace Rabbithole.Tests.Services.Settings
         public async Task UpdateListenBrainzUsername_WhenSignedInUserNoLongerExists_ShouldReturnNotFound()
         {
             // Arrange
-            var service = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(9999).Object);
+            var service = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(9999).Object, MockFactory.CreateBackgroundJobClient(_jobs).Object);
 
             // Act
             var result = await service.UpdateListenBrainzUsername(new UpdateListenBrainzUsernameRequest { Username = null });

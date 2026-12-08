@@ -26,6 +26,7 @@ using Rabbithole.Domain.Helpers.Requests;
 using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Slskd;
 using Rabbithole.Domain.Helpers.Startup;
+using Rabbithole.Domain.Helpers.WrapUp;
 using Rabbithole.Domain.Helpers.YouTube;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discord;
@@ -38,6 +39,7 @@ using Rabbithole.Domain.Interfaces.Api.Playlists;
 using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Api.Settings;
+using Rabbithole.Domain.Interfaces.Api.WrapUp;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Deezer;
@@ -52,6 +54,7 @@ using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Requests;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
+using Rabbithole.Domain.Interfaces.Helpers.WrapUp;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discord;
@@ -64,6 +67,7 @@ using Rabbithole.Domain.Services.Playlists;
 using Rabbithole.Domain.Services.Radio;
 using Rabbithole.Domain.Services.Requests;
 using Rabbithole.Domain.Services.Settings;
+using Rabbithole.Domain.Services.WrapUp;
 using Serilog;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -124,6 +128,7 @@ builder.Services.AddSingleton<ILocalNetworkAddressHelper, LocalNetworkAddressHel
 builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IPresenceCoverStore, PresenceCoverStore>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
+builder.Services.AddSingleton<IWrapUpStatsCalculator, WrapUpStatsCalculator>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
 builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
@@ -234,6 +239,13 @@ builder.Services.AddScoped<IYouTubeDownloadService, YouTubeDownloadService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
+
+// Wrap-up: the listen history, its ListenBrainz import job and the year's stats
+builder.Services.AddScoped<IListenHistoryService, ListenHistoryService>();
+builder.Services.AddScoped<IListenImportService, ListenImportService>();
+builder.Services.AddScoped<IWrapUpLibraryService, WrapUpLibraryService>();
+builder.Services.AddScoped<IWrapUpService, WrapUpService>();
+builder.Services.AddScoped<IWrapUpPlaylistService, WrapUpPlaylistService>();
 
 // Discord, for the desktop app showing what's playing
 builder.Services.AddScoped<IDiscordPresenceService, DiscordPresenceService>();

@@ -1,8 +1,10 @@
+using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.DTOs.Settings.Requests;
 using Rabbithole.Domain.DTOs.Settings.Responses;
 using Rabbithole.Domain.Interfaces.Api.Settings;
+using Rabbithole.Domain.Interfaces.Api.WrapUp;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Results;
@@ -10,7 +12,7 @@ using Serilog;
 
 namespace Rabbithole.Domain.Services.Settings
 {
-    public class AccountSettingsService(AppDbContext context, IListenBrainzClient listenBrainzClient, ICurrentUserHelper currentUserHelper) : IAccountSettingsService
+    public class AccountSettingsService(AppDbContext context, IListenBrainzClient listenBrainzClient, ICurrentUserHelper currentUserHelper, IBackgroundJobClient backgroundJobClient) : IAccountSettingsService
     {
         public async Task<GetAccountSettingsDto> GetAccountSettings()
         {
@@ -35,11 +37,19 @@ namespace Rabbithole.Domain.Services.Settings
 
             var updated = await context.Users
                 .Where(x => x.Id == userId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ListenBrainzUsername, username));
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.ListenBrainzUsername, username)
+                    .SetProperty(x => x.ListenBrainzImportedAt, (DateTime?)null));
 
             if (updated == 0)
             {
                 return Result.NotFoundFail("User not found");
+            }
+
+            // Copy the account's earlier listens in for the yearly wrap-up. Unlinking keeps the listens already copied
+            if (username != null)
+            {
+                backgroundJobClient.Enqueue<IListenImportService>(x => x.ImportListens(userId));
             }
 
             Log.Information(username == null

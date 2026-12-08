@@ -144,6 +144,11 @@ export default function SettingsScreen() {
           )}
         </SettingsSection>
       )}
+      <SettingsSection title="Your year">
+        <SettingRow label="Wrap-up" hint="Your top songs, artists and albums for each year, and when you listened most" inline>
+          <Button label="Open" onPress={() => router.push('/wrap-up')} />
+        </SettingRow>
+      </SettingsSection>
 
       <SettingsSection title="Appearance">
         <SettingRow label="Theme">

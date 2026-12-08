@@ -47,6 +47,10 @@ export enum QueryKeys {
   YouTubeInfo = 'youTubeInfo',
   YouTubeDownloads = 'youTubeDownloads',
 
+  // ── Wrap-up ──
+  WrapUpYears = 'wrapUpYears',
+  WrapUp = 'wrapUp',
+
   // ── Settings ──
   AccountSettings = 'accountSettings',
 
