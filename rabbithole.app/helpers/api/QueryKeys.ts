@@ -34,6 +34,10 @@ export enum QueryKeys {
   Discover = 'discover',
   MadeForYouPlaylist = 'madeForYouPlaylist',
 
+  // ── Wrap-up ──
+  WrapUpYears = 'wrapUpYears',
+  WrapUp = 'wrapUp',
+
   // ── Settings ──
   AccountSettings = 'accountSettings',
 }

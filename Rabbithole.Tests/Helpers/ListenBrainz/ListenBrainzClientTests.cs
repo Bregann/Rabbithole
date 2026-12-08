@@ -43,6 +43,18 @@ namespace Rabbithole.Tests.Helpers.ListenBrainz
               {"artist_mbid":null,"artist_name":"Massive Hassle","listen_count":18}],"count":2,"range":"month","user_id":"mr_monkey"}}
             """;
 
+        private const string Listens = """
+            {"payload":{"count":2,"latest_listen_ts":1765195200,"listens":[
+              {"inserted_at":1765195210,"listened_at":1765195200,"recording_msid":"d23f4719-9212-49f0-ad08-ddbfbfc50d6f","user_name":"rob",
+                "track_metadata":{"artist_name":"Portishead","track_name":"Glory Box","release_name":"Dummy",
+                  "additional_info":{"duration_ms":306000,"submission_client":"navidrome","tracknumber":11},
+                  "mbid_mapping":{"recording_mbid":"145f5c43-0ac2-4886-8b09-63d0e92ded5d","artists":[]}}},
+              {"inserted_at":1765190000,"listened_at":1765189000,"recording_msid":"9b8c","user_name":"rob",
+                "track_metadata":{"artist_name":"Air","track_name":"La femme d'argent",
+                  "additional_info":{"duration":"429","recording_mbid":"c1b2"}}}],
+              "user_id":"rob"}}
+            """;
+
         private const string MissingUser = """{"code":404,"error":"Cannot find user: nobody"}""";
 
         private HttpClient _httpClient = null!;
@@ -179,6 +191,41 @@ namespace Rabbithole.Tests.Helpers.ListenBrainz
             Assert.That(result!.Select(x => x.ArtistName), Is.EqualTo(new[] { "Morphine", "Massive Hassle" }));
             Assert.That(result![0].ListenCount, Is.EqualTo(19));
             Assert.That(result[0].ArtistMbid, Is.EqualTo("42689657-cbec-4f66-a9ed-80f939ea23ed"));
+        }
+
+        [Test]
+        public async Task GetListens_ShouldAskForListensBeforeTheTimeAndReadThem()
+        {
+            // Arrange
+            var client = CreateClient(Listens);
+
+            // Act
+            var result = await client.GetListens("rob", new DateTime(2025, 12, 8, 12, 0, 0, DateTimeKind.Utc), 1000);
+
+            // Assert
+            Assert.That(_requests.Single().RequestUri!.AbsoluteUri, Is.EqualTo("https://api.listenbrainz.org/1/user/rob/listens?max_ts=1765195200&count=1000"));
+            Assert.That(result, Has.Length.EqualTo(2));
+            Assert.That(result![0].ListenedAt, Is.EqualTo(1765195200));
+            Assert.That(result[0].TrackMetadata!.TrackName, Is.EqualTo("Glory Box"));
+            Assert.That(result[0].TrackMetadata!.ReleaseName, Is.EqualTo("Dummy"));
+            Assert.That(result[0].TrackMetadata!.AdditionalInfo!.DurationMs, Is.EqualTo(306000));
+            Assert.That(result[0].TrackMetadata!.MbidMapping!.RecordingMbid, Is.EqualTo("145f5c43-0ac2-4886-8b09-63d0e92ded5d"));
+            Assert.That(result[1].TrackMetadata!.AdditionalInfo!.Duration, Is.EqualTo(429), "some clients send numbers as strings");
+            Assert.That(result[1].TrackMetadata!.AdditionalInfo!.RecordingMbid, Is.EqualTo("c1b2"));
+            Assert.That(result[1].TrackMetadata!.ReleaseName, Is.Null);
+        }
+
+        [Test]
+        public async Task GetListens_WhenUserMissing_ShouldReturnNull()
+        {
+            // Arrange
+            var client = CreateClient(MissingUser, HttpStatusCode.NotFound);
+
+            // Act
+            var result = await client.GetListens("nobody", DateTime.UtcNow, 1000);
+
+            // Assert
+            Assert.That(result, Is.Null);
         }
 
         [Test]

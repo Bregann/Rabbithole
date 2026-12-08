@@ -46,7 +46,7 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Http, ListenBrainz, Lrclib, Navidrome, ProjectMonitor, Settings, Startup
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Http, ListenBrainz, Lrclib, Navidrome, ProjectMonitor, Settings, Startup, WrapUp
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
@@ -83,7 +83,8 @@ Features (use these names for folders across Domain, Tests and the app; never na
 - **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome).
-- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
+- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
+  `WrapUp` (the yearly wrap-up, from Rabbithole's listen history plus earlier listens copied from ListenBrainz).
 - **Later:** `Requests` (Lidarr), `Feedback` (blocklist), `Podcasts`.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
@@ -235,8 +236,8 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 - Updates and deletes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`; check the affected row count and return `Result.NotFoundFail(...)` when it's 0.
 - Store all times as UTC.
 - Migrations live in `Database/Migrations`. **Ben creates them with `dotnet ef`; never hand-write or edit a migration.**
-- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings. Library data, playlists,
-  stars and the play queue stay in Navidrome.
+- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, and the listen history
+  (Navidrome only keeps a play count per song). Library data, playlists, stars and the play queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
 - Requests: `DTOs/<Feature>/Requests/<Action>Request.cs`, namespace `...DTOs.<Feature>.Requests`.

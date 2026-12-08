@@ -63,6 +63,19 @@ namespace Rabbithole.Domain.Helpers.ListenBrainz
             return Parse<ListenBrainzArtistStatsEnvelope>("artist stats", response.Body).Payload?.Artists ?? [];
         }
 
+        public async Task<ListenBrainzListen[]?> GetListens(string username, DateTime before, int count)
+        {
+            var maxTs = new DateTimeOffset(DateTime.SpecifyKind(before, DateTimeKind.Utc)).ToUnixTimeSeconds();
+            var response = await Get("listens", $"/user/{Uri.EscapeDataString(username)}/listens?max_ts={maxTs}&count={count}");
+
+            if (!response.Found)
+            {
+                return null;
+            }
+
+            return Parse<ListenBrainzListensEnvelope>("listens", response.Body).Payload?.Listens ?? [];
+        }
+
         /// <summary>The body of a successful reply; Found is false for a 404</summary>
         private async Task<(bool Found, string Body)> Get(string endpoint, string path)
         {

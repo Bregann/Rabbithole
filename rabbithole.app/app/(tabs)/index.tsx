@@ -6,14 +6,17 @@ import MadeForYouShelf from '@/components/discover/MadeForYouShelf'
 import TopArtistsShelf from '@/components/discover/TopArtistsShelf'
 import HomeHeader from '@/components/home/HomeHeader'
 import OnRepeatList from '@/components/home/OnRepeatList'
+import WrapUpBanner from '@/components/home/WrapUpBanner'
 import { useAuth } from '@/context/authContext'
 import { usePlayer } from '@/context/playerContext'
 import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { getGreeting } from '@/helpers/ui/greetingHelper'
-import { discoverQuery, homeQuery } from '@/helpers/api/queryHelper'
+import { discoverQuery, homeQuery, wrapUpYearsQuery } from '@/helpers/api/queryHelper'
 import { HomeSection, homeSectionNumber } from '@/helpers/ui/homeHelper'
 import { albumRef, recentlyPlayedRef } from '@/helpers/ui/collectionRefHelper'
+import { deviceTimeZone } from '@/helpers/ui/timeZoneHelper'
+import { wrapUpSeasonYear } from '@/helpers/ui/wrapUpHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useSongLinks } from '@/hooks/ui/useSongLinks'
@@ -39,6 +42,12 @@ export default function HomeScreen() {
   // Separate from Home's own query: ListenBrainz is slower, and Home shouldn't wait for it or fail with it
   const { data: discover } = useQuery(discoverQuery())
   const tileWidth = isDesktop ? undefined : SHELF_TILE_WIDTH
+
+  // In December and January Home offers the year's wrap-up, once there's something in it
+  const now = new Date()
+  const seasonYear = wrapUpSeasonYear(now)
+  const { data: wrapUpYears } = useQuery({ ...wrapUpYearsQuery(deviceTimeZone()), enabled: seasonYear !== null })
+  const showWrapUp = seasonYear !== null && (wrapUpYears?.years.some((item) => item.year === seasonYear) ?? false)
 
   // Discovery only shows once ListenBrainz is linked, and only shelves that have something in them
   const linked = discover !== undefined && discover.listenBrainzUsername !== null
@@ -73,6 +82,14 @@ export default function HomeScreen() {
         onShuffle={shuffle}
         onOpenAccount={() => router.push('/settings')}
       />
+
+      {showWrapUp && seasonYear !== null && (
+        <WrapUpBanner
+          year={seasonYear}
+          isFinished={seasonYear < now.getFullYear()}
+          onOpen={() => router.push({ pathname: '/wrap-up', params: { year: String(seasonYear) } })}
+        />
+      )}
 
       {isLoading && <StateView kind="loading" />}
       {isError && <StateView kind="error" message="Home couldn't load. Is Navidrome running?" onRetry={refetch} />}

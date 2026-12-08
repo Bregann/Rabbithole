@@ -20,6 +20,7 @@ using Rabbithole.Domain.Helpers.Navidrome;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Startup;
+using Rabbithole.Domain.Helpers.WrapUp;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discover;
 using Rabbithole.Domain.Interfaces.Api.Home;
@@ -29,6 +30,7 @@ using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
 using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Api.Settings;
+using Rabbithole.Domain.Interfaces.Api.WrapUp;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
@@ -37,6 +39,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
+using Rabbithole.Domain.Interfaces.Helpers.WrapUp;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discover;
 using Rabbithole.Domain.Services.Home;
@@ -46,6 +49,7 @@ using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
 using Rabbithole.Domain.Services.Radio;
 using Rabbithole.Domain.Services.Settings;
+using Rabbithole.Domain.Services.WrapUp;
 using Serilog;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -95,6 +99,7 @@ builder.Services.AddScoped<ICurrentUserHelper, CurrentUserHelper>();
 builder.Services.AddSingleton<ILocalNetworkAddressHelper, LocalNetworkAddressHelper>();
 builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
+builder.Services.AddSingleton<IWrapUpStatsCalculator, WrapUpStatsCalculator>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 // External clients: each is a typed HttpClient, mapped to its interface below
@@ -161,6 +166,13 @@ builder.Services.AddScoped<ILibraryMatchService, LibraryMatchService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
+
+// Wrap-up: the listen history, its ListenBrainz import job and the year's stats
+builder.Services.AddScoped<IListenHistoryService, ListenHistoryService>();
+builder.Services.AddScoped<IListenImportService, ListenImportService>();
+builder.Services.AddScoped<IWrapUpLibraryService, WrapUpLibraryService>();
+builder.Services.AddScoped<IWrapUpService, WrapUpService>();
+builder.Services.AddScoped<IWrapUpPlaylistService, WrapUpPlaylistService>();
 
 // Encrypts the stored Navidrome passwords. Keys live in Postgres so they survive container rebuilds
 builder.Services.AddDataProtection()

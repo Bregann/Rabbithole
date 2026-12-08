@@ -9,7 +9,7 @@ namespace Rabbithole.Domain.MockListenBrainz
 {
     /// <summary>
     /// DEBUG-only stand-in for ListenBrainz, used alongside the mock Navidrome (the NavidromeUrl setting is empty): a real
-    /// account's songs would never be in the made-up library. Every username exists and gets the same playlists and stats.
+    /// account's songs would never be in the made-up library. Every username exists and gets the same playlists, stats and listening history.
     /// </summary>
     public class MockListenBrainzClient : IListenBrainzClient
     {
@@ -38,6 +38,11 @@ namespace Rabbithole.Domain.MockListenBrainz
         {
             ListenBrainzArtistStat[] stats = [.. MockListenBrainzData.TopArtists.Take(count).Select(x => new ListenBrainzArtistStat { ArtistName = x.Artist, ListenCount = x.ListenCount })];
             return Task.FromResult<ListenBrainzArtistStat[]?>(stats);
+        }
+
+        public Task<ListenBrainzListen[]?> GetListens(string username, DateTime before, int count)
+        {
+            return Task.FromResult<ListenBrainzListen[]?>(MockListenHistory.Before(before, count));
         }
 
         private ListenBrainzPlaylist ToPlaylist(string username, MockListenBrainzData.MockPlaylist playlist, bool withTracks)

@@ -1,3 +1,6 @@
+using Hangfire;
+using Hangfire.Common;
+using Hangfire.States;
 using Moq;
 using Moq.Protected;
 using Rabbithole.Domain.DTOs.AudioMuse;
@@ -149,6 +152,24 @@ namespace Rabbithole.Tests.Infrastructure
             var mock = new Mock<ICredentialProtector>();
             mock.Setup(x => x.Protect(It.IsAny<string>())).Returns((string password) => $"protected:{password}");
             mock.Setup(x => x.Unprotect(It.IsAny<string>())).Returns((string encrypted) => encrypted["protected:".Length..]);
+            return mock;
+        }
+
+        /// <summary>A Hangfire client that queues nothing, and adds each job it's given to the list when there is one</summary>
+        public static Mock<IBackgroundJobClient> CreateBackgroundJobClient(List<Job>? jobs = null)
+        {
+            var mock = new Mock<IBackgroundJobClient>();
+            mock.Setup(x => x.Create(It.IsAny<Job>(), It.IsAny<IState>()))
+                .Callback((Job job, IState _) => jobs?.Add(job))
+                .Returns("test-job");
+            return mock;
+        }
+
+        /// <summary>A clock stopped at the given UTC time</summary>
+        public static Mock<TimeProvider> CreateTimeProvider(DateTime utcNow)
+        {
+            var mock = new Mock<TimeProvider>();
+            mock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc)));
             return mock;
         }
     }
