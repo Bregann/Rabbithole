@@ -1,5 +1,6 @@
 import IconButton from '@/components/common/IconButton'
 import { useTheme } from '@/context/themeContext'
+import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from '@/helpers/ui/podcastHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
 import { makePlayerStyles } from '@/styles/playerStyles'
@@ -12,17 +13,21 @@ interface TransportControlsProps {
   shuffle: boolean
   repeat: RepeatMode
   disabled: boolean
+  /** A podcast episode: skip back and forward take the places of shuffle and repeat */
+  spokenWord?: boolean
   onTogglePlay: () => void
   onNext: () => void
   onPrevious: () => void
   onToggleShuffle: () => void
   onCycleRepeat: () => void
+  onSkipBack?: () => void
+  onSkipForward?: () => void
 }
 
 const repeatLabels: Record<RepeatMode, string> = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' }
 
 export default function TransportControls(props: TransportControlsProps) {
-  const { size, isPlaying, isBuffering, shuffle, repeat, disabled } = props
+  const { size, isPlaying, isBuffering, shuffle, repeat, disabled, spokenWord = false } = props
   const styles = useThemedStyles(makePlayerStyles)
   const { theme } = useTheme()
   const large = size === 'large'
@@ -30,15 +35,28 @@ export default function TransportControls(props: TransportControlsProps) {
 
   return (
     <View style={[styles.transport, large && styles.transportLarge]}>
-      <IconButton
-        icon="shuffle"
-        label={shuffle ? 'Shuffle on' : 'Shuffle off'}
-        onPress={props.onToggleShuffle}
-        size={large ? 48 : 40}
-        iconSize={large ? 22 : 18}
-        colour={shuffle ? theme.colours.accent : theme.colours.muted}
-        disabled={disabled}
-      />
+      {spokenWord
+        ? (
+          <IconButton
+            icon="skipBack"
+            label={`Back ${SKIP_BACK_SECONDS} seconds`}
+            onPress={() => props.onSkipBack?.()}
+            size={large ? 48 : 40}
+            iconSize={large ? 28 : 22}
+            disabled={disabled}
+          />
+        )
+        : (
+          <IconButton
+            icon="shuffle"
+            label={shuffle ? 'Shuffle on' : 'Shuffle off'}
+            onPress={props.onToggleShuffle}
+            size={large ? 48 : 40}
+            iconSize={large ? 22 : 18}
+            colour={shuffle ? theme.colours.accent : theme.colours.muted}
+            disabled={disabled}
+          />
+        )}
       <IconButton icon="previous" label="Previous" onPress={props.onPrevious} size={large ? 56 : 40} iconSize={large ? 30 : 20} disabled={disabled} />
       <View>
         <IconButton
@@ -59,15 +77,28 @@ export default function TransportControls(props: TransportControlsProps) {
         )}
       </View>
       <IconButton icon="next" label="Next" onPress={props.onNext} size={large ? 56 : 40} iconSize={large ? 30 : 20} disabled={disabled} />
-      <IconButton
-        icon={repeat === 'one' ? 'repeatOne' : 'repeat'}
-        label={repeatLabels[repeat]}
-        onPress={props.onCycleRepeat}
-        size={large ? 48 : 40}
-        iconSize={large ? 22 : 18}
-        colour={repeat === 'off' ? theme.colours.muted : theme.colours.accent}
-        disabled={disabled}
-      />
+      {spokenWord
+        ? (
+          <IconButton
+            icon="skipForward"
+            label={`Forward ${SKIP_FORWARD_SECONDS} seconds`}
+            onPress={() => props.onSkipForward?.()}
+            size={large ? 48 : 40}
+            iconSize={large ? 28 : 22}
+            disabled={disabled}
+          />
+        )
+        : (
+          <IconButton
+            icon={repeat === 'one' ? 'repeatOne' : 'repeat'}
+            label={repeatLabels[repeat]}
+            onPress={props.onCycleRepeat}
+            size={large ? 48 : 40}
+            iconSize={large ? 22 : 18}
+            colour={repeat === 'off' ? theme.colours.muted : theme.colours.accent}
+            disabled={disabled}
+          />
+        )}
     </View>
   )
 }

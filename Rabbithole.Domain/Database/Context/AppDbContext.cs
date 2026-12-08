@@ -10,6 +10,11 @@ namespace Rabbithole.Domain.Database.Context
         public DbSet<User> Users { get; set; } = null!;
         public DbSet<UserRefreshToken> UserRefreshTokens { get; set; } = null!;
         public DbSet<PlaylistPlay> PlaylistPlays { get; set; } = null!;
+        public DbSet<PodcastFeed> PodcastFeeds { get; set; } = null!;
+        public DbSet<PodcastFeedImage> PodcastFeedImages { get; set; } = null!;
+        public DbSet<PodcastEpisode> PodcastEpisodes { get; set; } = null!;
+        public DbSet<PodcastSubscription> PodcastSubscriptions { get; set; } = null!;
+        public DbSet<PodcastEpisodeProgress> PodcastEpisodeProgress { get; set; } = null!;
 
         /// <summary>ASP.NET Data Protection keys, kept here so encrypted Navidrome passwords survive container rebuilds</summary>
         public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;

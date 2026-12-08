@@ -1,8 +1,11 @@
 using Moq;
 using Moq.Protected;
 using Rabbithole.Domain.DTOs.AudioMuse;
+using Rabbithole.Domain.DTOs.ITunes;
 using Rabbithole.Domain.DTOs.Lrclib;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.DTOs.Podcasts;
+using Rabbithole.Domain.DTOs.Rss;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
@@ -10,6 +13,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using System.Net;
 using System.Text;
@@ -107,6 +111,40 @@ namespace Rabbithole.Tests.Infrastructure
         public static Mock<IListenBrainzClient> CreateListenBrainzClient()
         {
             return new Mock<IListenBrainzClient> { DefaultValue = DefaultValue.Empty };
+        }
+
+        /// <summary>A podcast host where every feed link is missing until a test sets one up</summary>
+        public static Mock<IPodcastFeedClient> CreatePodcastFeedClient()
+        {
+            var mock = new Mock<IPodcastFeedClient>();
+            mock.Setup(x => x.GetFeed(It.IsAny<string>())).ReturnsAsync((RssFeed?)null);
+            return mock;
+        }
+
+        /// <summary>A podcast host with no audio or artwork until a test sets some up</summary>
+        public static Mock<IPodcastMediaClient> CreatePodcastMediaClient()
+        {
+            var mock = new Mock<IPodcastMediaClient>();
+            mock.Setup(x => x.GetAudio(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync((RemoteFile?)null);
+            mock.Setup(x => x.GetImage(It.IsAny<string>())).ReturnsAsync((RemoteImage?)null);
+            return mock;
+        }
+
+        /// <summary>A podcast directory that finds nothing until a test sets results up; off when not enabled, like a missing setting</summary>
+        public static Mock<IPodcastSearchClient> CreatePodcastSearchClient(bool enabled = true)
+        {
+            var mock = new Mock<IPodcastSearchClient>();
+            mock.Setup(x => x.IsEnabled).Returns(enabled);
+            mock.Setup(x => x.Search(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync(enabled ? [] : (ITunesPodcast[]?)null);
+            return mock;
+        }
+
+        /// <summary>A clock stopped at the given time</summary>
+        public static Mock<TimeProvider> CreateTimeProvider(DateTime utcNow)
+        {
+            var mock = new Mock<TimeProvider>();
+            mock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(utcNow, TimeSpan.Zero));
+            return mock;
         }
 
         /// <summary>The signed-in user, with plain test credentials</summary>

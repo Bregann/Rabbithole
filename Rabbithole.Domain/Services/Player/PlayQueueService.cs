@@ -8,7 +8,10 @@ using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Player
 {
-    /// <summary>The queue lives in Navidrome (savePlayQueue), so it follows the user across devices and other clients</summary>
+    /// <summary>
+    /// The queue lives in Navidrome (savePlayQueue), so it follows the user across devices and other clients. Navidrome only
+    /// knows songs, so podcast episodes are left out of the saved queue; their own progress is saved separately
+    /// </summary>
     public class PlayQueueService(INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : IPlayQueueService
     {
         private const int MaxQueueLength = 1000;
@@ -43,8 +46,11 @@ namespace Rabbithole.Domain.Services.Player
                 return Result.Fail("The current song isn't in the queue");
             }
 
+            var songIds = request.SongIds.Where(x => !x.IsEpisodeMediaId()).ToArray();
+            var onEpisode = request.CurrentSongId?.IsEpisodeMediaId() ?? false;
+
             var credentials = await currentUserHelper.GetCredentials();
-            await navidromeClient.SavePlayQueue(credentials, request.SongIds, request.CurrentSongId, Math.Max(0, request.PositionMs));
+            await navidromeClient.SavePlayQueue(credentials, songIds, onEpisode ? null : request.CurrentSongId, onEpisode ? 0 : Math.Max(0, request.PositionMs));
             return Result.Ok();
         }
     }

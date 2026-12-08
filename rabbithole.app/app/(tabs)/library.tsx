@@ -243,7 +243,7 @@ export default function LibraryScreen() {
         {!isDesktop && <IconButton icon="search" label="Search library" size={44} iconSize={22} onPress={() => router.navigate('/search')} />}
         <IconButton icon="plus" label="New playlist" size={44} iconSize={24} onPress={() => setCreating(true)} />
       </View>
-      <LibraryChips view={view} onChange={(next) => router.setParams({ view: next })} />
+      <LibraryChips view={view} onChange={(next) => router.setParams({ view: next })} onOpenPodcasts={() => router.push('/podcasts')} />
       {renderContent()}
       {creating && (
         <TextInputModal

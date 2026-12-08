@@ -54,5 +54,59 @@ namespace Rabbithole.Tests.Infrastructure
 
             await context.SaveChangesAsync();
         }
+
+        public static async Task<PodcastFeed> SeedPodcast(AppDbContext context, string title = "Test Podcast", string feedUrl = "https://feeds.example.com/test.xml", string? imageUrl = null)
+        {
+            var feed = new PodcastFeed
+            {
+                FeedUrl = feedUrl,
+                Title = title,
+                Author = "Test Author",
+                ImageUrl = imageUrl,
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                LastRefreshedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            context.PodcastFeeds.Add(feed);
+            await context.SaveChangesAsync();
+            return feed;
+        }
+
+        public static async Task<PodcastEpisode> SeedPodcastEpisode(AppDbContext context, int podcastId, string guid, DateTime publishedAt, int durationSeconds = 1800, string? description = null)
+        {
+            var episode = new PodcastEpisode
+            {
+                PodcastFeedId = podcastId,
+                Guid = guid,
+                Title = $"Episode {guid}",
+                Description = description,
+                PublishedAt = publishedAt,
+                DurationSeconds = durationSeconds,
+                AudioUrl = $"https://media.example.com/{guid}.mp3",
+                ContentType = "audio/mpeg"
+            };
+
+            context.PodcastEpisodes.Add(episode);
+            await context.SaveChangesAsync();
+            return episode;
+        }
+
+        public static async Task SeedPodcastSubscription(AppDbContext context, int userId, int podcastId)
+        {
+            context.PodcastSubscriptions.Add(new PodcastSubscription { UserId = userId, PodcastFeedId = podcastId, SubscribedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) });
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task SeedEpisodeProgress(AppDbContext context, int userId, int episodeId, int positionSeconds, bool isPlayed, DateTime updatedAt)
+        {
+            context.PodcastEpisodeProgress.Add(new PodcastEpisodeProgress { UserId = userId, PodcastEpisodeId = episodeId, PositionSeconds = positionSeconds, IsPlayed = isPlayed, UpdatedAt = updatedAt });
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task SeedPodcastImage(AppDbContext context, int podcastId, int size, byte[] data)
+        {
+            context.PodcastFeedImages.Add(new PodcastFeedImage { PodcastFeedId = podcastId, Size = size, Data = data, ContentType = "image/jpeg" });
+            await context.SaveChangesAsync();
+        }
     }
 }

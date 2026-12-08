@@ -1,6 +1,7 @@
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
+using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Serilog;

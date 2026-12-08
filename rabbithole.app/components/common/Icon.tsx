@@ -1,12 +1,12 @@
 import { ReactNode } from 'react'
-import Svg, { Circle, Path, Rect } from 'react-native-svg'
+import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg'
 
 export type IconName =
   | 'home' | 'search' | 'discover' | 'library' | 'playlists' | 'settings'
   | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
-  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics'
+  | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'podcast' | 'skipBack' | 'skipForward' | 'link'
 
 interface IconProps {
   name: IconName
@@ -63,7 +63,14 @@ const shapes: Record<IconName, ReactNode> = {
   tv: <><Rect x={2} y={4} width={20} height={13} rx={2} /><Path d="M8 21h8M12 17v4" /></>,
   phone: <><Rect x={6} y={2} width={12} height={20} rx={2} /><Path d="M11 18h2" /></>,
   lyrics: <Path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5" />,
+  podcast: <><Circle cx={12} cy={11} r={2} /><Path d="M8.5 14.5a5 5 0 1 1 7 0M5.6 17.4a9 9 0 1 1 12.8 0M12 13v8" /></>,
+  skipBack: <Path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5" />,
+  skipForward: <Path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5" />,
+  link: <Path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />,
 }
+
+// The seconds a skip button jumps, drawn inside its arrow
+const skipSeconds: Partial<Record<IconName, string>> = { skipBack: '15', skipForward: '30' }
 
 export default function Icon({ name, size = 22, colour }: IconProps) {
   const isFilled = filled.includes(name)
@@ -80,6 +87,11 @@ export default function Icon({ name, size = 22, colour }: IconProps) {
       strokeLinejoin="round"
     >
       {shapes[name]}
+      {skipSeconds[name] !== undefined && (
+        <SvgText x={12} y={15} fontSize={7.5} fontWeight="700" textAnchor="middle" fill={colour} stroke="none">
+          {skipSeconds[name]}
+        </SvgText>
+      )}
     </Svg>
   )
 }

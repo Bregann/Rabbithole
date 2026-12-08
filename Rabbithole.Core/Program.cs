@@ -14,9 +14,11 @@ using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.AudioMuse;
 using Rabbithole.Domain.Helpers.Http;
+using Rabbithole.Domain.Helpers.Images;
 using Rabbithole.Domain.Helpers.ListenBrainz;
 using Rabbithole.Domain.Helpers.Lrclib;
 using Rabbithole.Domain.Helpers.Navidrome;
+using Rabbithole.Domain.Helpers.Podcasts;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Startup;
@@ -27,14 +29,17 @@ using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Lyrics;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
+using Rabbithole.Domain.Interfaces.Api.Podcasts;
 using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.Images;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Services.Auth;
@@ -44,6 +49,7 @@ using Rabbithole.Domain.Services.Library;
 using Rabbithole.Domain.Services.Lyrics;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
+using Rabbithole.Domain.Services.Podcasts;
 using Rabbithole.Domain.Services.Radio;
 using Rabbithole.Domain.Services.Settings;
 using Serilog;
@@ -57,6 +63,7 @@ using Rabbithole.Domain.MockAudioMuse;
 using Rabbithole.Domain.MockListenBrainz;
 using Rabbithole.Domain.MockLrclib;
 using Rabbithole.Domain.MockNavidrome;
+using Rabbithole.Domain.MockPodcasts;
 using Testcontainers.PostgreSql;
 #else
 using Hangfire.PostgreSql;
@@ -95,6 +102,8 @@ builder.Services.AddScoped<ICurrentUserHelper, CurrentUserHelper>();
 builder.Services.AddSingleton<ILocalNetworkAddressHelper, LocalNetworkAddressHelper>();
 builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
+builder.Services.AddSingleton<IImageResizeHelper, ImageResizeHelper>();
+builder.Services.AddSingleton<IPodcastFeedParser, PodcastFeedParser>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 // External clients: each is a typed HttpClient, mapped to its interface below
@@ -110,6 +119,15 @@ builder.Services.AddHttpClient<ListenBrainzClient>(c =>
 });
 // LRCLIB, for lyrics Navidrome doesn't have. Optional: without the LrclibUrl setting only Navidrome's lyrics are used
 builder.Services.AddHttpClient<LrclibClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+// Podcasts: feeds, episode audio and artwork come from links people add, so these only reach the public internet
+builder.Services.AddHttpClient<PodcastFeedClient>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(30);
+    c.MaxResponseContentBufferSize = 32 * 1024 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(PublicNetworkHandler.Create);
+builder.Services.AddHttpClient<PodcastMediaClient>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(PublicNetworkHandler.Create);
+// Apple's podcast directory, for search. Optional: without the PodcastSearchUrl setting podcasts are added by their feed link
+builder.Services.AddHttpClient<ITunesPodcastSearchClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 #if DEBUG
 // With no NavidromeUrl setting the app runs against a made-up library, and the other services get mocks that know its songs
@@ -117,11 +135,17 @@ builder.Services.AddExternalClientOrMock<INavidromeClient, NavidromeClient, Mock
 builder.Services.AddExternalClientOrMock<IAudioMuseClient, AudioMuseClient, MockAudioMuseClient>();
 builder.Services.AddExternalClientOrMock<IListenBrainzClient, ListenBrainzClient, MockListenBrainzClient>();
 builder.Services.AddExternalClientOrMock<ILrclibClient, LrclibClient, MockLrclibClient>();
+builder.Services.AddExternalClientOrMock<IPodcastFeedClient, PodcastFeedClient, MockPodcastFeedClient>();
+builder.Services.AddExternalClientOrMock<IPodcastMediaClient, PodcastMediaClient, MockPodcastMediaClient>();
+builder.Services.AddExternalClientOrMock<IPodcastSearchClient, ITunesPodcastSearchClient, MockPodcastSearchClient>();
 #else
 builder.Services.AddExternalClient<INavidromeClient, NavidromeClient>();
 builder.Services.AddExternalClient<IAudioMuseClient, AudioMuseClient>();
 builder.Services.AddExternalClient<IListenBrainzClient, ListenBrainzClient>();
 builder.Services.AddExternalClient<ILrclibClient, LrclibClient>();
+builder.Services.AddExternalClient<IPodcastFeedClient, PodcastFeedClient>();
+builder.Services.AddExternalClient<IPodcastMediaClient, PodcastMediaClient>();
+builder.Services.AddExternalClient<IPodcastSearchClient, ITunesPodcastSearchClient>();
 #endif
 
 // Auth
@@ -158,6 +182,15 @@ builder.Services.AddScoped<IPlayerCastStreamService, PlayerCastStreamService>();
 builder.Services.AddScoped<IDiscoverService, DiscoverService>();
 builder.Services.AddScoped<IMadeForYouService, MadeForYouService>();
 builder.Services.AddScoped<ILibraryMatchService, LibraryMatchService>();
+
+// Podcasts
+builder.Services.AddScoped<IPodcastFeedSyncService, PodcastFeedSyncService>();
+builder.Services.AddScoped<IPodcastSubscriptionService, PodcastSubscriptionService>();
+builder.Services.AddScoped<IPodcastBrowseService, PodcastBrowseService>();
+builder.Services.AddScoped<IPodcastSearchService, PodcastSearchService>();
+builder.Services.AddScoped<IPodcastProgressService, PodcastProgressService>();
+builder.Services.AddScoped<IPodcastRefreshService, PodcastRefreshService>();
+builder.Services.AddScoped<IPodcastMediaService, PodcastMediaService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();

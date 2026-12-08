@@ -19,6 +19,10 @@ namespace Rabbithole.Domain.Enums
         // Navidrome server everyone signs in with and streams from, e.g. http://192.168.1.100:4533
         NavidromeUrl,
 
+        // Where podcast search goes, e.g. https://itunes.apple.com (Apple's free podcast directory). Leave it out to add podcasts
+        // by their feed link only: searching sends what's typed to that directory
+        PodcastSearchUrl,
+
         // Key for reporting to Project Monitor (copy it from its Manage projects page)
         ProjectMonitorApiKey,
 

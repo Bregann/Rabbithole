@@ -163,6 +163,7 @@ export function createDlnaEngine(network: LocalNetwork, controlUrl: string, onLo
     },
     // The renderer's own volume (its remote), not the app's volume for this device
     setVolume: () => {},
+    setRate: () => {},
     stop: () => {
       wanted = []
       current = null

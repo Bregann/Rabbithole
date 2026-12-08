@@ -1,9 +1,13 @@
 using Moq;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.DTOs.Podcasts;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Player;
+using Rabbithole.Domain.Services.Podcasts;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
 
@@ -13,13 +17,15 @@ namespace Rabbithole.Tests.Services.Player
     public class PlayerStreamServiceIntegrationTests : DatabaseIntegrationTestBase
     {
         private Mock<INavidromeClient> _navidromeClient = null!;
+        private Mock<IPodcastMediaClient> _podcastMediaClient = null!;
         private PlayerStreamService _playerStreamService = null!;
 
         protected override async Task CustomSetUp()
         {
             await TestDatabaseSeedHelper.SeedTestUser(DbContext);
             _navidromeClient = MockFactory.CreateNavidromeClient();
-            _playerStreamService = new PlayerStreamService(_navidromeClient.Object, MockFactory.CreateCurrentUserHelper().Object);
+            _podcastMediaClient = MockFactory.CreatePodcastMediaClient();
+            _playerStreamService = new PlayerStreamService(_navidromeClient.Object, MockFactory.CreateCurrentUserHelper().Object, new PodcastMediaService(DbContext, _podcastMediaClient.Object));
         }
 
         [TestCase(StreamQuality.High, 320, "mp3")]
@@ -63,6 +69,55 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
             Assert.That(result.Error, Is.EqualTo("Song not found"));
+        }
+
+        [Test]
+        public async Task Stream_ForAnEpisode_ShouldStreamItFromItsHostWithTheFeedsContentType()
+        {
+            // Arrange
+            var podcast = await TestDatabaseSeedHelper.SeedPodcast(DbContext);
+            var episode = await TestDatabaseSeedHelper.SeedPodcastEpisode(DbContext, podcast.Id, "ep-1", DateTime.UtcNow);
+            _podcastMediaClient.Setup(x => x.GetAudio("https://media.example.com/ep-1.mp3", "bytes=5-"))
+                .ReturnsAsync(() => new RemoteFile { Content = new MemoryStream([1, 2]), ContentType = "application/octet-stream", ContentLength = 2, ContentRange = "bytes 5-6/7", IsPartial = true, AcceptsRanges = true });
+
+            // Act
+            var result = await _playerStreamService.Stream(episode.Id.ToEpisodeMediaId(), StreamQuality.Low, "bytes=5-");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.ContentType, Is.EqualTo("audio/mpeg"));
+            Assert.That(result.Value.ContentRange, Is.EqualTo("bytes 5-6/7"));
+            Assert.That(result.Value.IsPartial, Is.True);
+            _navidromeClient.Verify(x => x.Stream(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<string?>()), Times.Never);
+            await result.Value.Content.DisposeAsync();
+        }
+
+        [Test]
+        public async Task Stream_ForAnEpisodeItsHostNoLongerHas_ShouldReturnNotFound()
+        {
+            // Arrange
+            var podcast = await TestDatabaseSeedHelper.SeedPodcast(DbContext);
+            var episode = await TestDatabaseSeedHelper.SeedPodcastEpisode(DbContext, podcast.Id, "ep-1", DateTime.UtcNow);
+
+            // Act
+            var result = await _playerStreamService.Stream(episode.Id.ToEpisodeMediaId(), StreamQuality.Original, null);
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
+            Assert.That(result.Error, Is.EqualTo("This episode is no longer available"));
+        }
+
+        [Test]
+        public async Task Stream_ForAnEpisodeNotInTheDatabase_ShouldReturnNotFound()
+        {
+            // Act
+            var result = await _playerStreamService.Stream("episode-999", StreamQuality.Original, null);
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
+            Assert.That(result.Error, Is.EqualTo("Episode not found"));
         }
     }
 }

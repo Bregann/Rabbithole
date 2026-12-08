@@ -160,6 +160,9 @@ export const audioEngine: AudioEngine = {
   setVolume: (volume) => {
     getPlaylist().volume = Math.min(1, Math.max(0, volume))
   },
+  setRate: (rate) => {
+    getPlaylist().playbackRate = rate
+  },
   stop: () => {
     if (playlist === null) {
       return

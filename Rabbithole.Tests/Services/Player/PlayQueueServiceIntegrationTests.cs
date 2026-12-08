@@ -92,5 +92,27 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Error, Is.EqualTo("The current song isn't in the queue"));
             _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), It.IsAny<string[]>(), It.IsAny<string?>(), It.IsAny<long>()), Times.Never);
         }
+
+        [Test]
+        public async Task SavePlayQueue_ShouldLeaveEpisodesOutOfNavidromesQueue()
+        {
+            // Act
+            var result = await _playQueueService.SavePlayQueue(new SavePlayQueueRequest { SongIds = ["s-1", "episode-3", "s-2"], CurrentSongId = "s-2", PositionMs = 1500 });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), new[] { "s-1", "s-2" }, "s-2", 1500), Times.Once);
+        }
+
+        [Test]
+        public async Task SavePlayQueue_WhenAnEpisodeIsPlaying_ShouldSaveTheSongsWithNoCurrentSong()
+        {
+            // Act
+            var result = await _playQueueService.SavePlayQueue(new SavePlayQueueRequest { SongIds = ["s-1", "episode-3"], CurrentSongId = "episode-3", PositionMs = 90000 });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), new[] { "s-1" }, null, 0), Times.Once);
+        }
     }
 }

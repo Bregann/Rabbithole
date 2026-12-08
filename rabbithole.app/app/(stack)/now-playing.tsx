@@ -8,6 +8,7 @@ import PlayerSeekBar from '@/components/player/PlayerSeekBar'
 import PlayerSwipeArea from '@/components/player/PlayerSwipeArea'
 import QueueSheet from '@/components/player/QueueSheet'
 import SheetSwipeArea from '@/components/player/SheetSwipeArea'
+import SpeedButton from '@/components/player/SpeedButton'
 import TransportControls from '@/components/player/TransportControls'
 import UpNextSheet from '@/components/player/UpNextSheet'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
@@ -16,10 +17,13 @@ import { useSongActions } from '@/context/songActionsContext'
 import { useTheme } from '@/context/themeContext'
 import { lyricsQuery } from '@/helpers/api/queryHelper'
 import { playSourceLabel, qualityLabels } from '@/helpers/ui/playerHelper'
+import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, isEpisode } from '@/helpers/ui/podcastHelper'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { useCast } from '@/hooks/player/useCast'
+import { useSpokenSpeed } from '@/hooks/player/useSpokenSpeed'
+import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -42,6 +46,8 @@ export default function NowPlayingScreen() {
   const { openSongActions } = useSongActions()
   const cast = useCast()
   const toggleFavourite = useToggleFavourite()
+  const { openArtist } = useSongLinks()
+  const { speed, cycleSpeed } = useSpokenSpeed()
   const [queueOpen, setQueueOpen] = useState(false)
   // The page's own width (the desktop's rail and queue panel take part of the window) and the player column's height,
   // which the lyrics beside it match
@@ -50,7 +56,9 @@ export default function NowPlayingScreen() {
   const song = player.currentSong
   // In the URL, so the desktop player bar's lyrics button can open the page on them
   const { view } = useLocalSearchParams<{ view?: string }>()
-  const showLyrics = view === 'lyrics'
+  const episode = isEpisode(song)
+  // Episodes have no lyrics, so the speed takes the lyrics button's place
+  const showLyrics = view === 'lyrics' && !episode
   const lyrics = useQuery({ ...lyricsQuery(song?.id ?? ''), enabled: showLyrics && song !== null })
   // As big as fits, leaving room for the controls and the up next sheet (or, on desktop, the player bar)
   const artworkSize = Math.max(180, Math.min(width - 64, height - (isDesktop ? 420 : 470), 420))
@@ -83,15 +91,19 @@ export default function NowPlayingScreen() {
             <Text style={styles.nowPlayingSourceLabel}>{playSourceLabel(player.source)}</Text>
             {player.source !== null && <Text style={styles.nowPlayingSourceName} numberOfLines={1}>{player.source.name}</Text>}
           </View>
-          <IconButton
-            icon="lyrics"
-            label={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
-            size={44}
-            iconSize={22}
-            colour={showLyrics ? theme.colours.accent : theme.colours.text}
-            disabled={song === null}
-            onPress={() => router.setParams({ view: showLyrics ? undefined : 'lyrics' })}
-          />
+          {episode
+            ? <SpeedButton speed={speed} large onPress={cycleSpeed} />
+            : (
+              <IconButton
+                icon="lyrics"
+                label={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
+                size={44}
+                iconSize={22}
+                colour={showLyrics ? theme.colours.accent : theme.colours.text}
+                disabled={song === null}
+                onPress={() => router.setParams({ view: showLyrics ? undefined : 'lyrics' })}
+              />
+            )}
           <CastControl size={44} iconSize={22} />
           <IconButton icon="more" label="More options" size={44} iconSize={22} disabled={song === null} onPress={() => song && openSongActions({ song })} />
         </View>
@@ -123,20 +135,22 @@ export default function NowPlayingScreen() {
                     <Text style={styles.nowPlayingTitle} numberOfLines={2}>{song.title}</Text>
                     <Pressable
                       accessibilityRole="link"
-                      disabled={song.artistId === null}
-                      onPress={() => song.artistId && router.push({ pathname: '/artist/[id]', params: { id: song.artistId } })}
+                      disabled={song.artistId === null && song.podcastId === null}
+                      onPress={() => openArtist(song)}
                     >
                       <Text style={styles.nowPlayingArtist} numberOfLines={1}>{song.artistName}</Text>
                     </Pressable>
                   </View>
-                  <IconButton
-                    icon={song.isFavourite ? 'heart' : 'heartOutline'}
-                    label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
-                    size={44}
-                    iconSize={24}
-                    colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
-                    onPress={() => toggleFavourite(song)}
-                  />
+                  {!episode && (
+                    <IconButton
+                      icon={song.isFavourite ? 'heart' : 'heartOutline'}
+                      label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
+                      size={44}
+                      iconSize={24}
+                      colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
+                      onPress={() => toggleFavourite(song)}
+                    />
+                  )}
                 </View>
               </PlayerSwipeArea>
             )}
@@ -155,6 +169,9 @@ export default function NowPlayingScreen() {
                     shuffle={player.shuffle}
                     repeat={player.repeat}
                     disabled={false}
+                    spokenWord={episode}
+                    onSkipBack={() => player.skipBy(-SKIP_BACK_SECONDS)}
+                    onSkipForward={() => player.skipBy(SKIP_FORWARD_SECONDS)}
                     onTogglePlay={player.togglePlay}
                     onNext={player.next}
                     onPrevious={player.previous}

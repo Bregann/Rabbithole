@@ -12,6 +12,9 @@ import { GetArtistsDto } from '@/interfaces/api/library/GetArtistsDto'
 import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
 import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
 import { GetLyricsDto } from '@/interfaces/api/lyrics/GetLyricsDto'
+import { GetPodcastDto } from '@/interfaces/api/podcasts/GetPodcastDto'
+import { GetPodcastsDto } from '@/interfaces/api/podcasts/GetPodcastsDto'
+import { SearchPodcastsDto } from '@/interfaces/api/podcasts/SearchPodcastsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
@@ -134,6 +137,26 @@ export const discoverQuery = () => queryOptions({
 export const madeForYouPlaylistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.MadeForYouPlaylist, playlistId],
   queryFn: () => getData<GetMadeForYouPlaylistDto>('/api/Discover/GetMadeForYouPlaylist', { playlistId }),
+  staleTime: 10 * 60 * 1000,
+})
+
+// ── Podcasts ──
+
+export const podcastsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Podcasts],
+  queryFn: () => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'),
+})
+
+export const podcastQuery = (podcastId: number) => queryOptions({
+  queryKey: [QueryKeys.Podcast, podcastId],
+  queryFn: () => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }),
+})
+
+/** The directory's results barely change, so the same search isn't sent again for a while */
+export const podcastSearchQuery = (query: string) => queryOptions({
+  queryKey: [QueryKeys.PodcastSearch, query],
+  queryFn: () => getData<SearchPodcastsDto>('/api/Podcasts/SearchPodcasts', { query }),
+  placeholderData: keepPreviousData,
   staleTime: 10 * 60 * 1000,
 })
 

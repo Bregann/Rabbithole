@@ -1,4 +1,5 @@
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
+import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 
 export const qualityLabels: Record<StreamQuality, string> = {
@@ -31,7 +32,13 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'SHUFFLING'
     case 'radio':
       return 'PLAYING RADIO'
+    case 'podcast':
+      return 'PLAYING PODCAST'
     default:
       return 'NOW PLAYING'
   }
 }
+
+/** "Artist · Album" for a song; an episode's podcast stands in for both, so it's named once */
+export const songByline = (song: SongItem): string =>
+  (song.kind === 'Episode' ? song.artistName : `${song.artistName} · ${song.albumName}`)

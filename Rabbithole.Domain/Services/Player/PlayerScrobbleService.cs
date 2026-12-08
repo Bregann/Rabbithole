@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.DTOs.Player.Requests;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
@@ -15,6 +16,12 @@ namespace Rabbithole.Domain.Services.Player
     {
         public async Task<Result> Scrobble(ScrobbleRequest request)
         {
+            // Episodes aren't music: their progress is saved instead (PodcastProgressService)
+            if (request.SongId.IsEpisodeMediaId())
+            {
+                return Result.Ok();
+            }
+
             var credentials = await currentUserHelper.GetCredentials();
 
             if (!await navidromeClient.Scrobble(credentials, request.SongId, request.Submission))

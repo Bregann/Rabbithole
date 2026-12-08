@@ -3,6 +3,7 @@ import IconButton from '@/components/common/IconButton'
 import MiniPlayerProgress from '@/components/player/MiniPlayerProgress'
 import PlayerSwipeArea from '@/components/player/PlayerSwipeArea'
 import { useTheme } from '@/context/themeContext'
+import { SKIP_BACK_SECONDS } from '@/helpers/ui/podcastHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { makePlayerStyles } from '@/styles/playerStyles'
@@ -15,12 +16,14 @@ interface MiniPlayerProps {
   onOpen: () => void
   onTogglePlay: () => void
   onToggleFavourite: () => void
+  /** Episodes show a 15 second skip back in the heart's place */
+  onSkipBack: () => void
   onNext: () => void
   onPrevious: () => void
 }
 
 /** The phone's floating player above the tab bar */
-export default function MiniPlayer({ song, isPlaying, bottom, onOpen, onTogglePlay, onToggleFavourite, onNext, onPrevious }: MiniPlayerProps) {
+export default function MiniPlayer({ song, isPlaying, bottom, onOpen, onTogglePlay, onToggleFavourite, onSkipBack, onNext, onPrevious }: MiniPlayerProps) {
   const styles = useThemedStyles(makePlayerStyles)
   const { theme } = useTheme()
 
@@ -35,13 +38,17 @@ export default function MiniPlayer({ song, isPlaying, bottom, onOpen, onTogglePl
           </View>
         </Pressable>
       </PlayerSwipeArea>
-      <IconButton
-        icon={song.isFavourite ? 'heart' : 'heartOutline'}
-        label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
-        onPress={onToggleFavourite}
-        size={44}
-        colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
-      />
+      {song.kind === 'Episode'
+        ? <IconButton icon="skipBack" label={`Back ${SKIP_BACK_SECONDS} seconds`} onPress={onSkipBack} size={44} colour={theme.colours.muted} />
+        : (
+          <IconButton
+            icon={song.isFavourite ? 'heart' : 'heartOutline'}
+            label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
+            onPress={onToggleFavourite}
+            size={44}
+            colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
+          />
+        )}
       <IconButton icon={isPlaying ? 'pause' : 'play'} label={isPlaying ? 'Pause' : 'Play'} onPress={onTogglePlay} size={44} iconSize={24} />
       <MiniPlayerProgress />
     </View>

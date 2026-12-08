@@ -2,11 +2,15 @@ using Microsoft.AspNetCore.DataProtection;
 using Moq;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Player;
+using Rabbithole.Domain.DTOs.Podcasts;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Player;
+using Rabbithole.Domain.Services.Podcasts;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
 
@@ -18,6 +22,7 @@ namespace Rabbithole.Tests.Services.Player
         private int _userId;
         private CastLinkProtector _castLinkProtector = null!;
         private Mock<INavidromeClient> _navidromeClient = null!;
+        private Mock<IPodcastMediaClient> _podcastMediaClient = null!;
         private PlayerCastStreamService _playerCastStreamService = null!;
 
         protected override async Task CustomSetUp()
@@ -25,7 +30,8 @@ namespace Rabbithole.Tests.Services.Player
             _userId = (await TestDatabaseSeedHelper.SeedTestUser(DbContext)).Id;
             _castLinkProtector = new CastLinkProtector(new EphemeralDataProtectionProvider());
             _navidromeClient = MockFactory.CreateNavidromeClient();
-            _playerCastStreamService = new PlayerCastStreamService(_castLinkProtector, MockFactory.CreateUserCredentialsHelper(_userId).Object, _navidromeClient.Object);
+            _podcastMediaClient = MockFactory.CreatePodcastMediaClient();
+            _playerCastStreamService = new PlayerCastStreamService(_castLinkProtector, MockFactory.CreateUserCredentialsHelper(_userId).Object, _navidromeClient.Object, new PodcastMediaService(DbContext, _podcastMediaClient.Object));
         }
 
         private string Token(CastLinkKind kind, string id, StreamQuality quality = StreamQuality.High, int? userId = null, int expiresInMinutes = 60)
@@ -174,6 +180,42 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.Unauthorized));
             Assert.That(result.Error, Is.EqualTo("This cast link has expired"));
+        }
+
+        [Test]
+        public async Task CastStream_ForAnEpisode_ShouldStreamItFromItsHost()
+        {
+            // Arrange
+            var podcast = await TestDatabaseSeedHelper.SeedPodcast(DbContext);
+            var episode = await TestDatabaseSeedHelper.SeedPodcastEpisode(DbContext, podcast.Id, "ep-1", DateTime.UtcNow);
+            _podcastMediaClient.Setup(x => x.GetAudio("https://media.example.com/ep-1.mp3", null))
+                .ReturnsAsync(() => new RemoteFile { Content = new MemoryStream([1, 2, 3]), ContentType = "audio/mpeg", ContentLength = 3 });
+
+            // Act
+            var result = await _playerCastStreamService.CastStream(Token(CastLinkKind.Stream, episode.Id.ToEpisodeMediaId()), null);
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.ContentType, Is.EqualTo("audio/mpeg"));
+            Assert.That(result.Value.ContentLength, Is.EqualTo(3));
+            await result.Value.Content.DisposeAsync();
+        }
+
+        [Test]
+        public async Task CastCoverArt_ForAPodcast_ShouldSendItsLargestArtwork()
+        {
+            // Arrange
+            var podcast = await TestDatabaseSeedHelper.SeedPodcast(DbContext);
+            await TestDatabaseSeedHelper.SeedPodcastImage(DbContext, podcast.Id, 160, [1]);
+            await TestDatabaseSeedHelper.SeedPodcastImage(DbContext, podcast.Id, 600, [6]);
+
+            // Act
+            var result = await _playerCastStreamService.CastCoverArt(Token(CastLinkKind.CoverArt, podcast.Id.ToPodcastCoverArtId()));
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(((MemoryStream)result.Value.Content).ToArray(), Is.EqualTo(new byte[] { 6 }));
+            _navidromeClient.Verify(x => x.GetCoverArt(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<int>()), Times.Never);
         }
     }
 }

@@ -34,6 +34,11 @@ export enum QueryKeys {
   Discover = 'discover',
   MadeForYouPlaylist = 'madeForYouPlaylist',
 
+  // ── Podcasts ──
+  Podcasts = 'podcasts',
+  Podcast = 'podcast',
+  PodcastSearch = 'podcastSearch',
+
   // ── Settings ──
   AccountSettings = 'accountSettings',
 }
