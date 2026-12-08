@@ -76,5 +76,19 @@ namespace Rabbithole.Tests.MockDeezer
             Assert.That(none, Is.Null);
             await preview.Content.DisposeAsync();
         }
+        [Test]
+        public async Task SearchTracks_ShouldFindATopTrackWithItsAlbum()
+        {
+            // Arrange
+            var artist = (await _client.SearchArtists("Ada Wren", 1)).Single();
+            var track = (await _client.GetTopTracks(artist.Id, 5))![0];
+
+            // Act
+            var result = await _client.SearchTracks("Ada Wren", track.Title, 5);
+
+            // Assert
+            Assert.That(result.First().Id, Is.EqualTo(track.Id));
+            Assert.That(result.First().Album!.Title, Is.Not.Empty);
+        }
     }
 }

@@ -13,7 +13,7 @@ interface RequestableArtistRowProps {
   onOpenLibraryArtist: (_artistId: string) => void
 }
 
-/** An artist Lidarr found: requesting one brings in their latest album */
+/** An artist Lidarr found: requesting one brings in everything by them, or the rest when the library has some */
 export default function RequestableArtistRow({ artist, canRequest, pending, onRequest, onOpenLibraryArtist }: RequestableArtistRowProps) {
   const styles = useThemedStyles(makeRequestStyles)
   const meta = [artist.artistType, artist.disambiguation].filter((part) => part !== null && part !== '').join(' · ')
@@ -28,9 +28,16 @@ export default function RequestableArtistRow({ artist, canRequest, pending, onRe
       {artist.libraryArtist !== null && (
         <Button label="In your library" icon="check" onPress={() => artist.libraryArtist !== null && onOpenLibraryArtist(artist.libraryArtist.id)} />
       )}
-      {artist.libraryArtist === null && artist.requestId !== null && <Text style={styles.badge}>REQUESTED</Text>}
-      {artist.libraryArtist === null && artist.requestId === null && (
-        <Button label="Request artist" icon="download" onPress={() => onRequest(artist)} disabled={!canRequest || pending} loading={pending} />
+      {artist.requestId !== null && <Text style={styles.badge}>REQUESTED</Text>}
+      {artist.requestId === null && (
+        <Button
+          label={artist.libraryArtist !== null ? 'Get the rest' : 'Request everything'}
+          variant={artist.libraryArtist !== null ? undefined : 'primary'}
+          icon="download"
+          onPress={() => onRequest(artist)}
+          disabled={!canRequest || pending}
+          loading={pending}
+        />
       )}
     </View>
   )

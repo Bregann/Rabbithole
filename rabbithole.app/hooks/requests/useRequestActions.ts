@@ -36,7 +36,7 @@ export function useRequestActions(onRequested?: () => void) {
   const requestArtist = useMutationPost<RequestArtistRequest, RequestArtistDto>({
     url: '/api/Requests/RequestArtist',
     invalidateQueries: invalidated,
-    successMessage: 'Requested. Lidarr will fetch their latest album',
+    successMessage: 'Requested. Lidarr will fetch every album by them',
   })
 
   const pendingId = requestAlbum.isPending

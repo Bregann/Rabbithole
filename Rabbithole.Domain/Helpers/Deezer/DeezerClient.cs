@@ -31,6 +31,14 @@ namespace Rabbithole.Domain.Helpers.Deezer
             return list ?? [];
         }
 
+        public async Task<DeezerTrack[]> SearchTracks(string artistName, string title, int limit)
+        {
+            // Deezer's advanced search: artist:"..." track:"..."
+            var query = $"artist:\"{artistName.Replace("\"", "")}\" track:\"{title.Replace("\"", "")}\"";
+            var list = await GetList<DeezerTrack>("track search", $"/search/track?q={Uri.EscapeDataString(query)}&limit={limit}");
+            return list ?? [];
+        }
+
         public async Task<DeezerArtist?> GetArtist(long artistId)
         {
             var body = await Get("artist", $"/artist/{artistId}");

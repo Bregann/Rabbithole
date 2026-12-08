@@ -30,6 +30,9 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Lidarr
         /// <summary>The albums Lidarr still has out of these ids, with their file counts</summary>
         Task<LidarrAlbum[]> GetAlbums(int[] albumIds);
 
+        /// <summary>Every album Lidarr knows for the artist (monitored or not, as its metadata profile allows), with their file counts</summary>
+        Task<LidarrAlbum[]> GetArtistAlbums(int artistId);
+
         /// <summary>Adds an artist (a lookup result with its profiles, root folder and add options) and returns Lidarr's copy</summary>
         Task<LidarrArtist> AddArtist(LidarrArtist artist);
 

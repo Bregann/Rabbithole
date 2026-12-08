@@ -105,11 +105,45 @@ namespace Rabbithole.Domain.MockLidarr
             }
         }
 
+        public Task<LidarrAlbum[]> GetArtistAlbums(int artistId)
+        {
+            lock (_lock)
+            {
+                var artist = _artists.FirstOrDefault(x => x.Id == artistId);
+
+                if (artist == null)
+                {
+                    return Task.FromResult<LidarrAlbum[]>([]);
+                }
+
+                // Lidarr knows all of an artist's albums once it has the artist, monitoring only the ones asked for
+                var catalogue = Artists.First(x => ArtistId(x) == artist.ForeignArtistId);
+
+                foreach (var album in catalogue.Albums.Where(album => !_albums.Any(x => x.Album.ForeignAlbumId == AlbumId(catalogue, album))))
+                {
+                    AddAlbumLocked(catalogue, album, artist).Album.Monitored = false;
+                }
+
+                return Task.FromResult<LidarrAlbum[]>([.. _albums.Where(x => x.Album.ArtistId == artistId).Select(Snapshot)]);
+            }
+        }
+
         public Task<LidarrArtist> AddArtist(LidarrArtist artist)
         {
             lock (_lock)
             {
                 var added = AddArtistLocked(artist);
+
+                // "all": monitor and search for everything they've made
+                if (artist.AddOptions?.Monitor == "all")
+                {
+                    var catalogue = Artists.First(x => ArtistId(x) == artist.ForeignArtistId);
+
+                    foreach (var album in catalogue.Albums.Where(album => !_albums.Any(x => x.Album.ForeignAlbumId == AlbumId(catalogue, album))))
+                    {
+                        StartAutomaticSearch(AddAlbumLocked(catalogue, album, added));
+                    }
+                }
 
                 // "latest": monitor and search for their newest album
                 if (artist.AddOptions?.Monitor == "latest")
@@ -400,8 +434,10 @@ namespace Rabbithole.Domain.MockLidarr
         private LidarrArtist WithStatistics(LidarrArtist artist)
         {
             Advance();
-            var files = _albums.Where(x => x.Album.ArtistId == artist.Id && x.Imported).Sum(x => FindCatalogueAlbum(x.Album.ForeignAlbumId).Album.TrackCount);
-            artist.Statistics = new LidarrArtistStatistics { AlbumCount = _albums.Count(x => x.Album.ArtistId == artist.Id), TrackFileCount = files };
+            var albums = _albums.Where(x => x.Album.ArtistId == artist.Id).ToArray();
+            var files = albums.Where(x => x.Imported).Sum(x => FindCatalogueAlbum(x.Album.ForeignAlbumId).Album.TrackCount);
+            var tracks = albums.Where(x => x.Album.Monitored).Sum(x => FindCatalogueAlbum(x.Album.ForeignAlbumId).Album.TrackCount);
+            artist.Statistics = new LidarrArtistStatistics { AlbumCount = albums.Length, TrackFileCount = files, TrackCount = tracks };
             return artist;
         }
 

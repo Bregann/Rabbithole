@@ -4,12 +4,16 @@ using Rabbithole.Domain.DTOs.Lidarr;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Requests.Responses;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Exceptions;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
+using Serilog;
+using System.Text.RegularExpressions;
 
 namespace Rabbithole.Domain.Services.Requests
 {
@@ -17,10 +21,11 @@ namespace Rabbithole.Domain.Services.Requests
     /// Looks the text up in MusicBrainz through Lidarr, then marks what the library already has (by normalised name) and
     /// what the household has already requested, so the app shows "In your library" or "Requested" instead of a button.
     /// </summary>
-    public class RequestSearchService(
+    public partial class RequestSearchService(
         AppDbContext context,
         ILidarrClient lidarrClient,
         INavidromeClient navidromeClient,
+        IDeezerClient deezerClient,
         ICurrentUserHelper currentUserHelper) : IRequestSearchService
     {
         private const int MaxArtists = 6;
@@ -94,6 +99,62 @@ namespace Rabbithole.Domain.Services.Requests
                 })]
             });
         }
+
+        public async Task<Result<SearchSongAlbumDto>> SearchSongAlbum(string artistName, string songTitle, string? albumTitle)
+        {
+            var album = string.IsNullOrWhiteSpace(albumTitle) ? await FindAlbumOnDeezer(artistName, songTitle) : albumTitle.Trim();
+
+            // Without "(Deluxe Edition)" and the like, which MusicBrainz names differently or not at all
+            var baseTitle = album == null ? null : BaseTitle(album);
+            var query = string.IsNullOrEmpty(baseTitle) ? artistName.Trim() : $"{artistName.Trim()} {baseTitle}";
+            var search = await Search(query);
+
+            if (!search.Success)
+            {
+                return Result.Fail<SearchSongAlbumDto>(search.Error);
+            }
+
+            var results = search.Value;
+
+            if (!string.IsNullOrEmpty(baseTitle))
+            {
+                var wanted = baseTitle.NormaliseTitle();
+                results.Albums = [.. results.Albums.OrderBy(x => BaseTitle(x.Title).NormaliseTitle() == wanted ? 0 : 1)];
+            }
+
+            return Result.Ok(new SearchSongAlbumDto { AlbumTitle = album, Query = query, Results = results });
+        }
+
+        /// <summary>The song's album on Deezer, or null when Deezer isn't set up, can't be reached or doesn't have it</summary>
+        private async Task<string?> FindAlbumOnDeezer(string artistName, string songTitle)
+        {
+            if (!deezerClient.IsConfigured)
+            {
+                return null;
+            }
+
+            try
+            {
+                var tracks = await deezerClient.SearchTracks(artistName, songTitle, 5);
+                var artist = artistName.NormaliseArtistName();
+                var title = songTitle.NormaliseTitle();
+                var match = tracks.FirstOrDefault(x => (x.Artist?.Name ?? "").NormaliseArtistName() == artist && x.Title.NormaliseTitle() == title)
+                    ?? tracks.FirstOrDefault(x => (x.Artist?.Name ?? "").NormaliseArtistName() == artist);
+
+                return string.IsNullOrWhiteSpace(match?.Album?.Title) ? null : match.Album.Title;
+            }
+            catch (ExternalServiceException ex)
+            {
+                // The album is only a head start: without it the search falls back to the artist
+                Log.Warning($"[Requests] Couldn't look up the album for {artistName} - {songTitle} on Deezer: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static string BaseTitle(string title) => BracketedSuffix().Replace(title, "").Trim();
+
+        [GeneratedRegex(@"\s*[\(\[][^\)\]]*[\)\]]")]
+        private static partial Regex BracketedSuffix();
 
         private static NavidromeAlbum? FindLibraryAlbum(NavidromeAlbum[] libraryAlbums, LidarrAlbum album)
         {

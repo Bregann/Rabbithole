@@ -1,7 +1,9 @@
 using Moq;
+using Rabbithole.Domain.DTOs.Deezer;
 using Rabbithole.Domain.DTOs.Lidarr;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Exceptions;
+using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
@@ -18,6 +20,7 @@ namespace Rabbithole.Tests.Services.Requests
 
         private Mock<ILidarrClient> _lidarrClient = null!;
         private Mock<INavidromeClient> _navidromeClient = null!;
+        private Mock<IDeezerClient> _deezerClient = null!;
         private RequestSearchService _requestSearchService = null!;
         private int _userId;
 
@@ -28,12 +31,13 @@ namespace Rabbithole.Tests.Services.Requests
             _navidromeClient = MockFactory.CreateNavidromeClient();
             _navidromeClient.Setup(x => x.Search(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()))
                 .ReturnsAsync(new NavidromeSearchResult());
+            _deezerClient = MockFactory.CreateDeezerClient();
             _requestSearchService = CreateService(_lidarrClient);
         }
 
         private RequestSearchService CreateService(Mock<ILidarrClient> lidarrClient)
         {
-            return new RequestSearchService(DbContext, lidarrClient.Object, _navidromeClient.Object, MockFactory.CreateCurrentUserHelper(_userId).Object);
+            return new RequestSearchService(DbContext, lidarrClient.Object, _navidromeClient.Object, _deezerClient.Object, MockFactory.CreateCurrentUserHelper(_userId).Object);
         }
 
         private static LidarrArtist Artist(string id, string name) => new() { ForeignArtistId = id, ArtistName = name, RemotePoster = $"https://art.test/{id}.jpg" };
@@ -160,6 +164,78 @@ namespace Rabbithole.Tests.Services.Requests
 
             // Act / Assert
             await Assert.ThrowsAsync<ExternalServiceException>(() => _requestSearchService.Search("cinder"));
+        }
+        [Test]
+        public async Task SearchSongAlbum_WhenTheAlbumIsKnown_ShouldSearchForItAndPutItFirst()
+        {
+            // Arrange
+            _lidarrClient.Setup(x => x.LookupAlbums("Cinder Coast Afterglow Avenue")).ReturnsAsync(
+            [
+                Album("other", "Afterglow Avenue Live", "Cinder Coast"),
+                Album("wanted", "Afterglow Avenue (Deluxe Edition)", "Cinder Coast")
+            ]);
+
+            // Act
+            var result = await _requestSearchService.SearchSongAlbum("Cinder Coast", "Night Bus", "Afterglow Avenue");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.AlbumTitle, Is.EqualTo("Afterglow Avenue"));
+            Assert.That(result.Value.Query, Is.EqualTo("Cinder Coast Afterglow Avenue"));
+            Assert.That(result.Value.Results.Albums.Select(x => x.ForeignAlbumId), Is.EqualTo(new[] { "wanted", "other" }));
+            _deezerClient.Verify(x => x.SearchTracks(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [Test]
+        public async Task SearchSongAlbum_WhenTheAlbumIsUnknown_ShouldFindItOnDeezer()
+        {
+            // Arrange
+            _deezerClient.Setup(x => x.SearchTracks("Cinder Coast", "Night Bus", 5)).ReturnsAsync(
+            [
+                new DeezerTrack { Title = "Night Bus (Remix)", Artist = new DeezerTrackArtist { Name = "Cinder Coast" }, Album = new DeezerTrackAlbum { Title = "Remixes" } },
+                new DeezerTrack { Title = "Night Bus", Artist = new DeezerTrackArtist { Name = "Cinder Coast" }, Album = new DeezerTrackAlbum { Title = "Afterglow Avenue" } }
+            ]);
+            _lidarrClient.Setup(x => x.LookupAlbums("Cinder Coast Afterglow Avenue")).ReturnsAsync([Album("wanted", "Afterglow Avenue", "Cinder Coast")]);
+
+            // Act
+            var result = await _requestSearchService.SearchSongAlbum("Cinder Coast", "Night Bus", null);
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.AlbumTitle, Is.EqualTo("Afterglow Avenue"));
+            Assert.That(result.Value.Results.Albums.Single().ForeignAlbumId, Is.EqualTo("wanted"));
+        }
+
+        [Test]
+        public async Task SearchSongAlbum_WhenDeezerCannotBeReached_ShouldSearchForTheArtist()
+        {
+            // Arrange
+            _deezerClient.Setup(x => x.SearchTracks(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>())).ThrowsAsync(new ExternalServiceException("Deezer is down"));
+            _lidarrClient.Setup(x => x.LookupArtists("Cinder Coast")).ReturnsAsync([Artist("cinder", "Cinder Coast")]);
+
+            // Act
+            var result = await _requestSearchService.SearchSongAlbum("Cinder Coast", "Night Bus", " ");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.AlbumTitle, Is.Null);
+            Assert.That(result.Value.Query, Is.EqualTo("Cinder Coast"));
+            Assert.That(result.Value.Results.Artists.Single().Name, Is.EqualTo("Cinder Coast"));
+        }
+
+        [Test]
+        public async Task SearchSongAlbum_WhenLidarrIsNotSetUp_ShouldFail()
+        {
+            // Arrange
+            var service = CreateService(MockFactory.CreateLidarrClient(isConfigured: false));
+
+            // Act
+            var result = await service.SearchSongAlbum("Cinder Coast", "Night Bus", "Afterglow Avenue");
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.BadRequest));
+            Assert.That(result.Error, Is.EqualTo("Requests aren't set up on this server"));
         }
     }
 }

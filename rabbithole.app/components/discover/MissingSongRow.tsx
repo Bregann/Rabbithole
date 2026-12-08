@@ -36,7 +36,7 @@ export default function MissingSongRow({ title, artistName, albumName, durationS
       {isDesktop && <View style={styles.missingButtonColumn} />}
       <Text style={commonStyles.trackDuration}>{durationSeconds !== null ? formatDuration(durationSeconds) : ''}</Text>
       {onRequest !== undefined
-        ? <IconButton icon="download" label={`Request ${albumName ?? title}`} onPress={onRequest} size={32} iconSize={18} />
+        ? <IconButton icon="download" label={albumName !== null ? `Request ${albumName}, the album with ${title}` : `Request the album with ${title}`} onPress={onRequest} size={32} iconSize={18} />
         : <View style={styles.missingButtonColumn} />}
     </View>
   )

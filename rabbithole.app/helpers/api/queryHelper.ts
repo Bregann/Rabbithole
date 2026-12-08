@@ -22,8 +22,10 @@ import { GetReleasesDto } from '@/interfaces/api/requests/GetReleasesDto'
 import { GetRequestsDto } from '@/interfaces/api/requests/GetRequestsDto'
 import { GetSoulseekStatusDto } from '@/interfaces/api/requests/GetSoulseekStatusDto'
 import { SearchRequestablesDto } from '@/interfaces/api/requests/SearchRequestablesDto'
+import { SearchSongAlbumDto } from '@/interfaces/api/requests/SearchSongAlbumDto'
 import { GetAccountSettingsDto } from '@/interfaces/api/settings/GetAccountSettingsDto'
 import { RadioSeed } from '@/interfaces/radio/RadioSeed'
+import { SongToRequest } from '@/interfaces/requests/SongToRequest'
 import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 
 /**
@@ -183,6 +185,15 @@ export const requestSearchQuery = (query: string) => queryOptions({
   queryKey: [QueryKeys.RequestSearch, query],
   queryFn: () => getData<SearchRequestablesDto>('/api/Requests/Search', { query }),
   placeholderData: keepPreviousData,
+})
+
+export const requestSongAlbumQuery = (song: SongToRequest) => queryOptions({
+  queryKey: [QueryKeys.RequestSongAlbum, song.artistName, song.title, song.albumName],
+  queryFn: () => getData<SearchSongAlbumDto>('/api/Requests/SearchSongAlbum', {
+    artistName: song.artistName,
+    songTitle: song.title,
+    ...(song.albumName !== null ? { albumTitle: song.albumName } : {}),
+  }),
 })
 
 // Lidarr waits for every indexer before it answers, which can take well over a minute

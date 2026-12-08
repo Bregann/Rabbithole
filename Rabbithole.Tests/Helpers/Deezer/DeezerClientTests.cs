@@ -274,5 +274,18 @@ namespace Rabbithole.Tests.Helpers.Deezer
             // Act / Assert
             await Assert.ThrowsAsync<ExternalServiceException>(() => client.GetPreview(9001));
         }
+        [Test]
+        public async Task SearchTracks_ShouldUseTheAdvancedSearchAndReadTheAlbum()
+        {
+            // Arrange
+            var client = CreateClient("""{"data":[{"id":1,"title":"Night Bus","artist":{"id":3,"name":"Harbour & Hill"},"album":{"id":2,"title":"Afterglow"}}]}""");
+
+            // Act
+            var result = await client.SearchTracks("Harbour & Hill", "Night \"Bus\"", 5);
+
+            // Assert
+            Assert.That(_requests.Single().RequestUri!.AbsoluteUri, Is.EqualTo("https://deezer.test/search/track?q=artist%3A%22Harbour%20%26%20Hill%22%20track%3A%22Night%20Bus%22&limit=5"));
+            Assert.That(result.Single().Album!.Title, Is.EqualTo("Afterglow"));
+        }
     }
 }

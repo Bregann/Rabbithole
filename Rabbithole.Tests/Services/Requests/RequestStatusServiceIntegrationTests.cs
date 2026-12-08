@@ -186,16 +186,30 @@ namespace Rabbithole.Tests.Services.Requests
         }
 
         [Test]
-        public async Task GetProgress_ForAnArtistWithFiles_ShouldBeImported()
+        public async Task GetProgress_ForAnArtistWithEveryTrack_ShouldBeImported()
         {
             // Arrange
-            _lidarrClient.Setup(x => x.GetArtist(8)).ReturnsAsync(new LidarrArtist { Id = 8, Statistics = new LidarrArtistStatistics { TrackFileCount = 12 } });
+            _lidarrClient.Setup(x => x.GetArtist(8)).ReturnsAsync(new LidarrArtist { Id = 8, Statistics = new LidarrArtistStatistics { TrackFileCount = 12, TrackCount = 12 } });
 
             // Act
             var result = await _requestStatusService.GetProgress([_artistRequest]);
 
             // Assert
             Assert.That(result[_artistRequest.Id].Status, Is.EqualTo(RequestStatus.Imported));
+        }
+
+        [Test]
+        public async Task GetProgress_ForAnArtistWithSomeTracks_ShouldBeRequestedWithHowManyAreIn()
+        {
+            // Arrange
+            _lidarrClient.Setup(x => x.GetArtist(8)).ReturnsAsync(new LidarrArtist { Id = 8, Statistics = new LidarrArtistStatistics { TrackFileCount = 12, TrackCount = 40 } });
+
+            // Act
+            var result = await _requestStatusService.GetProgress([_artistRequest]);
+
+            // Assert
+            Assert.That(result[_artistRequest.Id].Status, Is.EqualTo(RequestStatus.Requested));
+            Assert.That(result[_artistRequest.Id].Message, Is.EqualTo("12 of 40 tracks in so far"));
         }
 
         [Test]

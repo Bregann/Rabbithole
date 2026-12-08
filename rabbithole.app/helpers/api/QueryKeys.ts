@@ -40,6 +40,7 @@ export enum QueryKeys {
   // ── Requests ──
   Requests = 'requests',
   RequestSearch = 'requestSearch',
+  RequestSongAlbum = 'requestSongAlbum',
   Releases = 'releases',
   SoulseekStatus = 'soulseekStatus',
 

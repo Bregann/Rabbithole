@@ -68,6 +68,10 @@ export default function GraphScreen() {
         setPanelOpen(false)
         requestModal.openRequest(selected.name)
       }}
+      onRequestTrackAlbum={(track) => {
+        setPanelOpen(false)
+        requestModal.openSongRequest({ artistName: selected.name, title: track.title, albumName: track.albumTitle })
+      }}
       onOpenLibrary={(artistId) => router.push({ pathname: '/artist/[id]', params: { id: artistId } })}
       onCentre={() => centre(selected.deezerId)}
     />

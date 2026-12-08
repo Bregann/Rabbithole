@@ -12,6 +12,9 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Deezer
         bool IsConfigured { get; }
 
         Task<DeezerArtist[]> SearchArtists(string name, int limit);
+
+        /// <summary>Tracks matching an artist and title, best match first, each with its album</summary>
+        Task<DeezerTrack[]> SearchTracks(string artistName, string title, int limit);
         Task<DeezerArtist?> GetArtist(long artistId);
 
         /// <summary>Artists Deezer's listeners also like, closest first. Null for an unknown artist</summary>

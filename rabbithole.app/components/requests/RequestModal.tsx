@@ -9,21 +9,25 @@ import { ScrollView, Text, View } from 'react-native'
 
 interface RequestModalProps extends RequestSearchResultsProps {
   visible: boolean
+  title: string
+  /** Why what's shown is being offered, e.g. that a song comes as its whole album */
+  note: string | null
   text: string
   allowance: string | null
   onChangeText: (_text: string) => void
   onClose: () => void
 }
 
-/** Request something from wherever it turned up (the graph, a made-for-you playlist): Lidarr's results for a search */
-export default function RequestModal({ visible, text, allowance, onChangeText, onClose, ...results }: RequestModalProps) {
+/** Request something from wherever it turned up (the graph, a made-for-you playlist): Lidarr's results for a search or a song's album */
+export default function RequestModal({ visible, title, note, text, allowance, onChangeText, onClose, ...results }: RequestModalProps) {
   const commonStyles = useThemedStyles(makeCommonStyles)
   const styles = useThemedStyles(makeRequestStyles)
 
   return (
     <ModalSheet visible={visible} onClose={onClose} wide>
-      <Text style={commonStyles.modalTitle}>Request music</Text>
+      <Text style={commonStyles.modalTitle}>{title}</Text>
       {allowance !== null && <Text style={styles.allowance}>{allowance}</Text>}
+      {note !== null && <Text style={styles.note}>{note}</Text>}
       <TextField label="SEARCH MUSICBRAINZ" value={text} onChangeText={onChangeText} autoFocus />
       <ScrollView style={styles.modalSheet} keyboardShouldPersistTaps="handled">
         <RequestSearchResults {...results} />

@@ -19,6 +19,7 @@ interface GraphArtistPanelProps {
   isCentre: boolean
   onTogglePreview: (_trackId: number) => void
   onRequest: () => void
+  onRequestTrackAlbum: (_track: TopTrackItem) => void
   onOpenLibrary: (_artistId: string) => void
   onCentre: () => void
 }
@@ -54,7 +55,13 @@ export default function GraphArtistPanel(props: GraphArtistPanelProps) {
       {tracks !== undefined && (
         <View>
           {tracks.map((track) => (
-            <TopTrackRow key={track.deezerId} track={track} playing={playingTrackId === track.deezerId} onTogglePreview={() => props.onTogglePreview(track.deezerId)} />
+            <TopTrackRow
+              key={track.deezerId}
+              track={track}
+              playing={playingTrackId === track.deezerId}
+              onTogglePreview={() => props.onTogglePreview(track.deezerId)}
+              onRequestAlbum={requestsEnabled ? () => props.onRequestTrackAlbum(track) : undefined}
+            />
           ))}
         </View>
       )}

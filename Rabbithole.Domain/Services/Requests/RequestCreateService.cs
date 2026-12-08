@@ -16,8 +16,9 @@ using Serilog;
 namespace Rabbithole.Domain.Services.Requests
 {
     /// <summary>
-    /// Adds requests to Lidarr the way the brief settled on: a new artist is added monitoring nothing, so only the requested
-    /// album is monitored and searched for. Every request counts towards the requester's weekly limit.
+    /// Adds requests to Lidarr. Lidarr only downloads whole albums, so a song is requested as its album. An album request
+    /// adds a new artist monitoring nothing else; an artist request is their whole discography (every album Lidarr's
+    /// metadata profile allows). Every request counts once towards the requester's weekly limit.
     /// </summary>
     public class RequestCreateService(
         AppDbContext context,
@@ -116,22 +117,38 @@ namespace Rabbithole.Domain.Services.Requests
             }
 
             var existing = await lidarrClient.GetArtistByForeignId(request.ForeignArtistId);
+            LidarrArtist artist;
+            string? coverUrl;
 
             if (existing != null)
             {
-                return Result.ConflictFail<RequestArtistDto>($"Lidarr already has {existing.ArtistName}. Request one of their albums instead");
+                // Lidarr has some of them already: monitor the rest and look for whatever's missing
+                var albums = await lidarrClient.GetArtistAlbums(existing.Id);
+                var missing = albums.Where(x => !x.IsComplete()).Select(x => x.Id).ToArray();
+
+                if (missing.Length == 0)
+                {
+                    return Result.ConflictFail<RequestArtistDto>($"Lidarr already has everything by {existing.ArtistName}");
+                }
+
+                await lidarrClient.SetAlbumsMonitored([.. albums.Select(x => x.Id)], true);
+                await lidarrClient.SearchAlbums(missing);
+                artist = existing;
+                coverUrl = existing.GetPictureUrl();
             }
-
-            var lookup = (await lidarrClient.LookupArtists($"lidarr:{request.ForeignArtistId}"))
-                .FirstOrDefault(x => string.Equals(x.ForeignArtistId, request.ForeignArtistId, StringComparison.OrdinalIgnoreCase));
-
-            if (lookup == null)
+            else
             {
-                return Result.NotFoundFail<RequestArtistDto>("MusicBrainz doesn't know this artist");
-            }
+                var lookup = (await lidarrClient.LookupArtists($"lidarr:{request.ForeignArtistId}"))
+                    .FirstOrDefault(x => string.Equals(x.ForeignArtistId, request.ForeignArtistId, StringComparison.OrdinalIgnoreCase));
 
-            // Only their latest album, so one request can't pull in a whole discography
-            var artist = await lidarrClient.AddArtist(await PrepareArtist(lookup, "latest", searchForMissingAlbums: true));
+                if (lookup == null)
+                {
+                    return Result.NotFoundFail<RequestArtistDto>("MusicBrainz doesn't know this artist");
+                }
+
+                artist = await lidarrClient.AddArtist(await PrepareArtist(lookup, "all", searchForMissingAlbums: true));
+                coverUrl = lookup.GetPictureUrl();
+            }
 
             var saved = await Save(new MusicRequest
             {
@@ -140,11 +157,11 @@ namespace Rabbithole.Domain.Services.Requests
                 ArtistName = artist.ArtistName,
                 ForeignArtistId = artist.ForeignArtistId,
                 LidarrArtistId = artist.Id,
-                CoverUrl = lookup.GetPictureUrl(),
+                CoverUrl = coverUrl,
                 RequestedAt = timeProvider.GetUtcNow().UtcDateTime
             });
 
-            Log.Information($"[Requests] User {saved.UserId} requested the artist {saved.ArtistName}");
+            Log.Information($"[Requests] User {saved.UserId} requested everything by {saved.ArtistName}");
             return Result.Ok(new RequestArtistDto { RequestId = saved.Id });
         }
 

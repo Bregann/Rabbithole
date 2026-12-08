@@ -32,7 +32,7 @@ export const requestStatusTone = (status: RequestStatus): StatusTone => statusTo
 export const requestTitle = (request: RequestItem): string => request.albumTitle ?? request.artistName
 
 export const requestSubtitle = (request: RequestItem): string =>
-  request.kind === 'Album' ? request.artistName : 'Artist · their latest album'
+  request.kind === 'Album' ? request.artistName : 'Artist · everything by them'
 
 /** An album that isn't in yet can still have a release picked for it */
 export const canChooseRelease = (request: RequestItem): boolean =>
@@ -173,8 +173,11 @@ export const recommendationReasons = (release: ReleaseItem, expected: number | n
 }
 
 /** The search box on Requests is seeded from wherever it was opened: "Artist Album" for a missing song */
-export const requestQueryFor = (artistName: string, albumName: string | null): string =>
-  albumName === null ? artistName : `${artistName} ${albumName}`
+/** Why a song's request is its album: Lidarr only downloads whole albums */
+export const songAlbumNote = (songTitle: string, albumTitle: string | null | undefined): string =>
+  albumTitle !== null && albumTitle !== undefined
+    ? `“${songTitle}” is on ${albumTitle}. Lidarr downloads whole albums, so you'll get all of it.`
+    : `Lidarr downloads whole albums: request the one with “${songTitle}” on it.`
 
 /** Soulseek results can't download while slskd is down, whatever it was when the search ran */
 export const withSoulseekState = (releases: ReleaseItem[], state: SoulseekState | undefined): ReleaseItem[] => {

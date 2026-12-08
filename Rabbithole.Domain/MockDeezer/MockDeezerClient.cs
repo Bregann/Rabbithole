@@ -28,6 +28,17 @@ namespace Rabbithole.Domain.MockDeezer
             return Task.FromResult<DeezerArtist[]>([.. matches]);
         }
 
+        public Task<DeezerTrack[]> SearchTracks(string artistName, string title, int limit)
+        {
+            var artist = artistName.NormaliseArtistName();
+            var wanted = title.NormaliseTitle();
+            var matches = _data.TopTracks.Values.SelectMany(x => x)
+                .Where(x => (x.Artist?.Name ?? "").NormaliseArtistName() == artist && x.Title.NormaliseTitle().Contains(wanted))
+                .Take(limit);
+
+            return Task.FromResult<DeezerTrack[]>([.. matches]);
+        }
+
         public Task<DeezerArtist?> GetArtist(long artistId)
         {
             return Task.FromResult(_data.Artists.FirstOrDefault(x => x.Id == artistId));

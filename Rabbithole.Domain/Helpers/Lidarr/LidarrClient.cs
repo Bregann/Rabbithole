@@ -82,6 +82,11 @@ namespace Rabbithole.Domain.Helpers.Lidarr
                 ?? throw new ExternalServiceException("Lidarr add artist returned an empty response");
         }
 
+        public async Task<LidarrAlbum[]> GetArtistAlbums(int artistId)
+        {
+            return await Get<LidarrAlbum[]>("artist albums", $"/api/v1/album?artistId={artistId}") ?? [];
+        }
+
         public async Task<LidarrAlbum> AddAlbum(LidarrAlbum album)
         {
             return await Send<LidarrAlbum>("add album", HttpMethod.Post, "/api/v1/album", album)

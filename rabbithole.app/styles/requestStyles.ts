@@ -36,6 +36,12 @@ export const makeRequestStyles = (theme: Theme) => StyleSheet.create({
   allowanceUsed: {
     color: theme.colours.warning,
   },
+  note: {
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: theme.colours.muted,
+  },
 
   // Status pill: a dot and a mono label
   pill: {

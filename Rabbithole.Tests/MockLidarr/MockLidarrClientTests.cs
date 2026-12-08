@@ -1,4 +1,5 @@
 using Rabbithole.Domain.DTOs.Lidarr;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.MockLidarr;
 using Rabbithole.Tests.Infrastructure;
 
@@ -183,6 +184,38 @@ namespace Rabbithole.Tests.MockLidarr
             Assert.That((await _client.GetRootFolders()).Single().Path, Is.EqualTo("/music"));
             Assert.That(await _client.GetQualityProfiles(), Is.Not.Empty);
             Assert.That(await _client.GetMetadataProfiles(), Is.Not.Empty);
+        }
+        [Test]
+        public async Task AddArtist_WithAll_ShouldDownloadEveryAlbum()
+        {
+            // Arrange
+            var lookup = (await _client.LookupArtists("Mara Lune")).Single();
+            lookup.AddOptions = new LidarrArtistAddOptions { Monitor = "all", SearchForMissingAlbums = true };
+
+            // Act
+            var artist = await _client.AddArtist(lookup);
+            _timeProvider.Advance(TimeSpan.FromMinutes(2));
+
+            // Assert
+            var statistics = (await _client.GetArtist(artist.Id))!.Statistics!;
+            Assert.That(statistics.TrackCount, Is.EqualTo(14));
+            Assert.That(statistics.TrackFileCount, Is.EqualTo(14));
+            Assert.That((await _client.GetArtistAlbums(artist.Id)).Length, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task GetArtistAlbums_ForAnArtistInTheLibrary_ShouldIncludeTheAlbumsNotMonitored()
+        {
+            // Arrange
+            var artist = (await _client.GetArtistByForeignId((await _client.LookupArtists("The Lowlands")).Single().ForeignArtistId))!;
+
+            // Act
+            var albums = await _client.GetArtistAlbums(artist.Id);
+
+            // Assert
+            Assert.That(albums.Select(x => x.Title), Is.EquivalentTo(new[] { "Paper Moons", "Small Hours", "Tidewater EP" }));
+            Assert.That(albums.Single(x => x.Title == "Paper Moons").IsComplete(), Is.True);
+            Assert.That(albums.Where(x => x.Title != "Paper Moons").All(x => !x.Monitored && !x.IsComplete()), Is.True);
         }
     }
 }

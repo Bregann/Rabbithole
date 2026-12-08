@@ -29,6 +29,13 @@ namespace Rabbithole.Core.Controllers
             return result.ToActionResult();
         }
 
+        [HttpGet]
+        public async Task<ActionResult<SearchSongAlbumDto>> SearchSongAlbum([FromQuery] string artistName, [FromQuery] string songTitle, [FromQuery] string? albumTitle)
+        {
+            var result = await requestSearchService.SearchSongAlbum(artistName, songTitle, albumTitle);
+            return result.ToActionResult();
+        }
+
         [HttpPost]
         public async Task<ActionResult<RequestAlbumDto>> RequestAlbum([FromBody] RequestAlbumRequest request)
         {

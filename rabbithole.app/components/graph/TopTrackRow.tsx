@@ -10,10 +10,12 @@ interface TopTrackRowProps {
   track: TopTrackItem
   playing: boolean
   onTogglePreview: () => void
+  /** Request the track's album; absent when requests aren't set up */
+  onRequestAlbum?: () => void
 }
 
-/** One of an artist's top tracks on Deezer, with a 30 second preview */
-export default function TopTrackRow({ track, playing, onTogglePreview }: TopTrackRowProps) {
+/** One of an artist's top tracks on Deezer, with a 30 second preview and a request for its album */
+export default function TopTrackRow({ track, playing, onTogglePreview, onRequestAlbum }: TopTrackRowProps) {
   const styles = useThemedStyles(makeGraphStyles)
 
   return (
@@ -31,6 +33,15 @@ export default function TopTrackRow({ track, playing, onTogglePreview }: TopTrac
         <Text style={[styles.trackTitle, playing && styles.trackTitlePlaying]} numberOfLines={1}>{track.title}</Text>
         <Text style={styles.trackMeta} numberOfLines={1}>{track.hasPreview ? `${track.albumTitle ?? ''} · ${formatDuration(track.durationSeconds)}` : 'NO PREVIEW'}</Text>
       </View>
+      {onRequestAlbum !== undefined && (
+        <IconButton
+          icon="download"
+          label={track.albumTitle !== null ? `Request ${track.albumTitle}, the album with ${track.title}` : `Request the album with ${track.title}`}
+          onPress={onRequestAlbum}
+          size={34}
+          iconSize={16}
+        />
+      )}
     </View>
   )
 }

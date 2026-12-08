@@ -295,7 +295,7 @@ namespace Rabbithole.Tests.Services.Requests
         }
 
         [Test]
-        public async Task RequestArtist_ShouldAddThemMonitoringTheirLatestAlbumAndSaveTheRequest()
+        public async Task RequestArtist_ShouldAddThemMonitoringEveryAlbumAndSaveTheRequest()
         {
             // Arrange
             SetupArtistLookup();
@@ -307,7 +307,7 @@ namespace Rabbithole.Tests.Services.Requests
             Assert.That(result.Success, Is.True);
             _lidarrClient.Verify(x => x.AddArtist(It.Is<LidarrArtist>(artist =>
                 artist.RootFolderPath == "/music"
-                && artist.AddOptions!.Monitor == "latest"
+                && artist.AddOptions!.Monitor == "all"
                 && artist.AddOptions.SearchForMissingAlbums
                 && artist.MonitorNewItems == "none")), Times.Once);
 
@@ -365,10 +365,41 @@ namespace Rabbithole.Tests.Services.Requests
         }
 
         [Test]
-        public async Task RequestArtist_WhenLidarrAlreadyHasThem_ShouldConflict()
+        public async Task RequestArtist_WhenLidarrHasSomeOfTheirAlbums_ShouldMonitorEveryAlbumAndSearchForTheMissingOnes()
+        {
+            // Arrange
+            _lidarrClient.Setup(x => x.GetArtistByForeignId(ArtistId)).ReturnsAsync(new LidarrArtist { Id = 8, ArtistName = "Mara Lune", ForeignArtistId = ArtistId, RemotePoster = "https://art.test/mara.jpg" });
+            _lidarrClient.Setup(x => x.GetArtistAlbums(8)).ReturnsAsync(
+            [
+                new LidarrAlbum { Id = 1, Title = "Had", Statistics = new LidarrAlbumStatistics { TrackCount = 10, TrackFileCount = 10 } },
+                new LidarrAlbum { Id = 2, Title = "Missing", Statistics = new LidarrAlbumStatistics { TrackCount = 9, TrackFileCount = 0 } },
+                new LidarrAlbum { Id = 3, Title = "Half", Statistics = new LidarrAlbumStatistics { TrackCount = 8, TrackFileCount = 4 } }
+            ]);
+
+            // Act
+            var result = await _requestCreateService.RequestArtist(new RequestArtistRequest { ForeignArtistId = ArtistId });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _lidarrClient.Verify(x => x.SetAlbumsMonitored(It.Is<int[]>(ids => ids.SequenceEqual(new[] { 1, 2, 3 })), true), Times.Once);
+            _lidarrClient.Verify(x => x.SearchAlbums(It.Is<int[]>(ids => ids.SequenceEqual(new[] { 2, 3 }))), Times.Once);
+            _lidarrClient.Verify(x => x.AddArtist(It.IsAny<LidarrArtist>()), Times.Never);
+
+            var saved = await DbContext.MusicRequests.SingleAsync(x => x.Id == result.Value.RequestId);
+            Assert.That(saved.Kind, Is.EqualTo(RequestKind.Artist));
+            Assert.That(saved.LidarrArtistId, Is.EqualTo(8));
+            Assert.That(saved.CoverUrl, Is.EqualTo("https://art.test/mara.jpg"));
+        }
+
+        [Test]
+        public async Task RequestArtist_WhenLidarrHasEverythingByThem_ShouldConflict()
         {
             // Arrange
             _lidarrClient.Setup(x => x.GetArtistByForeignId(ArtistId)).ReturnsAsync(new LidarrArtist { Id = 8, ArtistName = "Mara Lune", ForeignArtistId = ArtistId });
+            _lidarrClient.Setup(x => x.GetArtistAlbums(8)).ReturnsAsync(
+            [
+                new LidarrAlbum { Id = 1, Title = "Had", Statistics = new LidarrAlbumStatistics { TrackCount = 10, TrackFileCount = 10 } }
+            ]);
 
             // Act
             var result = await _requestCreateService.RequestArtist(new RequestArtistRequest { ForeignArtistId = ArtistId });
@@ -376,7 +407,8 @@ namespace Rabbithole.Tests.Services.Requests
             // Assert
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.Conflict));
-            Assert.That(result.Error, Is.EqualTo("Lidarr already has Mara Lune. Request one of their albums instead"));
+            Assert.That(result.Error, Is.EqualTo("Lidarr already has everything by Mara Lune"));
+            Assert.That(await DbContext.MusicRequests.CountAsync(), Is.Zero);
         }
 
         [Test]

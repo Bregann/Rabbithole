@@ -434,5 +434,18 @@ namespace Rabbithole.Tests.Helpers.Lidarr
             Assert.That(_requests.Single().RequestUri!.AbsolutePath, Is.EqualTo("/api/v1/metadataprofile"));
             Assert.That(result.Single().Id, Is.EqualTo(1));
         }
+        [Test]
+        public async Task GetArtistAlbums_ShouldAskByArtistId()
+        {
+            // Arrange
+            var client = CreateClient("""[{"id":3,"title":"Afterglow Avenue","artistId":7},{"id":4,"title":"Ember Lines","artistId":7}]""");
+
+            // Act
+            var result = await client.GetArtistAlbums(7);
+
+            // Assert
+            Assert.That(_requests.Single().RequestUri!.AbsoluteUri, Is.EqualTo("http://lidarr.test:8686/api/v1/album?artistId=7"));
+            Assert.That(result.Select(x => x.Id), Is.EqualTo(new[] { 3, 4 }));
+        }
     }
 }

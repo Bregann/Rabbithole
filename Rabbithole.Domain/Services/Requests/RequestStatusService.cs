@@ -87,7 +87,19 @@ namespace Rabbithole.Domain.Services.Requests
                 return new RequestProgress { Status = RequestStatus.Failed, Message = "Removed from Lidarr" };
             }
 
-            return new RequestProgress { Status = artist.Statistics?.TrackFileCount > 0 ? RequestStatus.Imported : RequestStatus.Requested };
+            // Their whole discography: in once every monitored track has a file
+            var statistics = artist.Statistics;
+
+            if (statistics is { TrackCount: > 0 } && statistics.TrackFileCount >= statistics.TrackCount)
+            {
+                return new RequestProgress { Status = RequestStatus.Imported };
+            }
+
+            return new RequestProgress
+            {
+                Status = RequestStatus.Requested,
+                Message = statistics is { TrackFileCount: > 0, TrackCount: > 0 } ? $"{statistics.TrackFileCount} of {statistics.TrackCount} tracks in so far" : null
+            };
         }
 
         /// <summary>Downloading (with how far along) or failed, from the request's entries in Lidarr's queue; null when there are none</summary>

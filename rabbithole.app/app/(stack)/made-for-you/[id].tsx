@@ -13,7 +13,6 @@ import { ApiError } from '@/helpers/api/apiError'
 import { discoverFeaturesQuery, madeForYouPlaylistQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { libraryCoverageLabel, madeForYouCoverLabel, madeForYouCoverVariant, madeForYouSubtitle, savedPlaylistName } from '@/helpers/ui/discoverHelper'
-import { requestQueryFor } from '@/helpers/ui/requestHelper'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { useRequestModal } from '@/hooks/requests/useRequestModal'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
@@ -121,7 +120,7 @@ export default function MadeForYouScreen() {
                     albumName={song.albumName}
                     durationSeconds={song.durationSeconds}
                     coverUrl={song.coverUrl}
-                    onRequest={features?.requestsEnabled === true ? () => requestModal.openRequest(requestQueryFor(song.artistName, song.albumName)) : undefined}
+                    onRequest={features?.requestsEnabled === true ? () => requestModal.openSongRequest({ artistName: song.artistName, title: song.title, albumName: song.albumName }) : undefined}
                   />
                 ))}
               </View>
