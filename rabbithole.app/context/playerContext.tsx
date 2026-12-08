@@ -1,11 +1,12 @@
-import { cacheManager } from '@/cache/cacheManager'
+import { localAudio } from '@/cache/localAudio'
 import { useAuth } from '@/context/authContext'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
+import { downloadManager } from '@/downloads/downloadManager'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { keychainHelper } from '@/helpers/auth'
 import { coverArtUrl, streamUrl, withMediaToken } from '@/helpers/api/mediaUrls'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
-import { isSpokenWord } from '@/helpers/ui/playerHelper'
+import { isOnDevice, isSpokenWord } from '@/helpers/ui/playerHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { AudioEngine, AudioEngineEvents, AudioEngineTrack } from '@/interfaces/AudioEngine'
 import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
@@ -94,7 +95,9 @@ const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, qua
   title: entry.song.title,
   artist: entry.song.artistName,
   album: entry.song.albumName,
-  artworkUrl: entry.song.coverArtId !== null ? withMediaToken(coverArtUrl(entry.song.coverArtId, 600)) : null,
+  artworkUrl: entry.song.coverArtId !== null
+    ? downloadManager.coverUrl(entry.song.coverArtId) ?? withMediaToken(coverArtUrl(entry.song.coverArtId, 600))
+    : null,
   durationSeconds: entry.song.durationSeconds,
 })
 
@@ -241,10 +244,10 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
 
   // Rebuild the engine's tracks when one of them finishes downloading or the access token is refreshed
   const getCacheSignature = useCallback(
-    () => playlistWindow.entries.map((entry) => (cacheManager.getStatus(entry.song.id, quality) === 'cached' ? '1' : '0')).join(''),
+    () => playlistWindow.entries.map((entry) => (isOnDevice(localAudio.getStatus(entry.song.id, quality)) ? '1' : '0')).join(''),
     [playlistWindow, quality],
   )
-  const cacheSignature = useSyncExternalStore(cacheManager.subscribe, getCacheSignature, getCacheSignature)
+  const cacheSignature = useSyncExternalStore(localAudio.subscribe, getCacheSignature, getCacheSignature)
   const accessToken = useSyncExternalStore(keychainHelper.subscribe, keychainHelper.getCachedAccessToken, keychainHelper.getCachedAccessToken)
 
   // Wire up the events of the engine in use. Switching engines (casting starting or stopping) stops the old one
@@ -349,7 +352,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
         return
       }
 
-      const cachedUrls = await Promise.all(entries.map((entry) => cacheManager.getPlayableUrl(entry.song.id, quality)))
+      const cachedUrls = await Promise.all(entries.map((entry) => localAudio.getPlayableUrl(entry.song.id, quality)))
 
       if (cancelled) {
         return
@@ -406,7 +409,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     }
 
     const upcoming = queue.slice(index + 1, index + 1 + preloadCount).filter((song) => !isSpokenWord(song))
-    cacheManager.prefetch(upcoming.map((song) => ({ songId: song.id, url: streamUrl(song.id, quality) })), quality)
+    localAudio.prefetch(upcoming.map((song) => ({ songId: song.id, url: streamUrl(song.id, quality) })), quality)
   }, [queue, index, preloadCount, quality])
 
   // Save the queue to Navidrome so it follows the user to other devices

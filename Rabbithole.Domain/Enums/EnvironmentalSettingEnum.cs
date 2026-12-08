@@ -13,8 +13,34 @@ namespace Rabbithole.Domain.Enums
         // AudioMuse's API_TOKEN, when its authentication is on
         AudioMuseApiToken,
 
+        // Deezer's public API, for the artist graph, related artists and 30-second previews, e.g. https://api.deezer.com.
+        // Optional: leave it out to hide the graph, as looking an artist up sends their name to Deezer
+        DeezerUrl,
+        // The Discord application the desktop app shows what's playing as (its Application ID, from the Discord developer
+        // portal). Optional: without it the desktop app's Discord setting stays off
+        DiscordClientId,
+
         HangfireUsername,
         HangfirePassword,
+
+        // Lidarr, which fetches the artists and albums people request, e.g. http://192.168.1.100:8686. Optional: without it
+        // requests are hidden
+        LidarrUrl,
+
+        // Lidarr's API key (Settings > General)
+        LidarrApiKey,
+
+        // Lidarr's quality profile id for requested artists. Optional: the root folder's default, else Lidarr's first profile
+        LidarrQualityProfileId,
+
+        // Lidarr's metadata profile id for requested artists. Optional: the root folder's default, else Lidarr's first profile
+        LidarrMetadataProfileId,
+
+        // Where Lidarr puts requested artists, e.g. /music. Optional: Lidarr's first root folder
+        LidarrRootFolderPath,
+
+        // How many requests each person can make in any seven days. Optional: no limit when left out, empty or 0
+        LidarrWeeklyRequestLimit,
 
         // LRCLIB, where lyrics come from when Navidrome has none, e.g. https://lrclib.net. Leave it out to only use Navidrome's
         // lyrics: looking a song up sends its title, artist and album to LRCLIB
@@ -23,6 +49,12 @@ namespace Rabbithole.Domain.Enums
         // Navidrome server everyone signs in with and streams from, e.g. http://192.168.1.100:4533
         NavidromeUrl,
 
+        // slskd, the Soulseek client Lidarr downloads through (e.g. with Tubifarry), e.g. http://192.168.1.100:5030.
+        // Optional: without it Rabbithole can't show whether Soulseek is connected
+        SlskdUrl,
+
+        // An slskd API key. Any key shows the status; reconnecting needs slskd's primary key (SLSKD_API_KEY on its container)
+        SlskdApiKey,
         // Where podcast search goes, e.g. https://itunes.apple.com (Apple's free podcast directory). Leave it out to add podcasts
         // by their feed link only: searching sends what's typed to that directory
         PodcastSearchUrl,
@@ -32,6 +64,10 @@ namespace Rabbithole.Domain.Enums
 
         // The web app's address, the only browser origin allowed to call the API (with cookies), e.g. https://rabbithole.bregan.me.
         // Several are comma separated
-        WebAppUrl
+        WebAppUrl,
+
+        // Where YouTube downloads are saved inside the API container, e.g. /youtube: mount the folder Navidrome reads them
+        // from there (the one MeTube used). Optional: without it YouTube downloads are hidden
+        YouTubeDownloadPath
     }
 }

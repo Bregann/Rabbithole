@@ -21,11 +21,10 @@ let wasBuffering = false
 /** The track last reported through onTrackChange (or set by the app), so each change is reported once */
 let reportedKey: string | null = null
 /**
- * True while setTracks edits the playlist. The web player reports each edit straight away, while `tracks` still
- * holds the old list, so a removal before the current track would be read as a move to another song, and the
- * player would follow it there
+ * Set while setTracks edits the playlist. Each edit reports its status at once, when the index fits neither the old
+ * track list nor the new one, so a track change read then would send the player to the wrong song (and round again).
  */
-let applyingEdits = false
+let applyingTracks = false
 
 const keyOf = (track: AudioEngineTrack) => track.key
 // Any change to a waiting track's URL (newly cached, or a refreshed token) replaces it
@@ -63,7 +62,7 @@ const showOnLockScreen = (player: AudioPlaylist) => {
  * check too.
  */
 const reportCurrentTrack = (player: AudioPlaylist) => {
-  if (applyingEdits) {
+  if (applyingTracks) {
     return
   }
 
@@ -80,7 +79,7 @@ const reportCurrentTrack = (player: AudioPlaylist) => {
 
 const onStatus = (status: StatusWithError) => {
   // Mid-edit statuses describe a half-built playlist; the next one after the edits says where things stand
-  if (applyingEdits) {
+  if (applyingTracks) {
     return
   }
 
@@ -139,7 +138,7 @@ export const audioEngine: AudioEngine = {
   setTracks: (next, currentIndex) => {
     const player = getPlaylist()
     const plan = planPlaylistEdits({ current: tracks, currentIndex: player.currentIndex, next, nextIndex: currentIndex, keyOf, identityOf })
-    applyingEdits = true
+    applyingTracks = true
 
     try {
       if (plan.kind === 'rebuild') {
@@ -158,7 +157,7 @@ export const audioEngine: AudioEngine = {
         tracks = next
       }
     } finally {
-      applyingEdits = false
+      applyingTracks = false
     }
 
     // The app chose this track, so it doesn't need reporting back

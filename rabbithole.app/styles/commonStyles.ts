@@ -345,6 +345,9 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
     padding: 20,
     gap: 16,
   },
+  modalSheetWide: {
+    maxWidth: 640,
+  },
   modalTitle: {
     fontFamily: theme.fonts.heading,
     fontSize: 22,

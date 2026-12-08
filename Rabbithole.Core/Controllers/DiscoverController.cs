@@ -9,12 +9,18 @@ namespace Rabbithole.Core.Controllers
     [Route("api/[controller]/[action]")]
     [ApiController]
     [Authorize]
-    public class DiscoverController(IDiscoverService discoverService, IMadeForYouService madeForYouService) : ControllerBase
+    public class DiscoverController(IDiscoverService discoverService, IMadeForYouService madeForYouService, IDiscoverFeaturesService discoverFeaturesService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<GetDiscoverDto>> GetDiscover()
         {
             return Ok(await discoverService.GetDiscover());
+        }
+
+        [HttpGet]
+        public ActionResult<GetDiscoverFeaturesDto> GetFeatures()
+        {
+            return Ok(discoverFeaturesService.GetFeatures());
         }
 
         [HttpGet]
