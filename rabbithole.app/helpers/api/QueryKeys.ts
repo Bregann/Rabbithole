@@ -33,7 +33,28 @@ export enum QueryKeys {
   // ── Discover ──
   Discover = 'discover',
   MadeForYouPlaylist = 'madeForYouPlaylist',
+  DiscoverFeatures = 'discoverFeatures',
+  ArtistGraph = 'artistGraph',
+  TopTracks = 'topTracks',
+
+  // ── Requests ──
+  Requests = 'requests',
+  RequestSearch = 'requestSearch',
+  RequestSongAlbum = 'requestSongAlbum',
+  RequestArtist = 'requestArtist',
+  Releases = 'releases',
+  SoulseekStatus = 'soulseekStatus',
+  YouTubeInfo = 'youTubeInfo',
+  YouTubeDownloads = 'youTubeDownloads',
 
   // ── Settings ──
   AccountSettings = 'accountSettings',
+
+  // ── Discord ──
+  DiscordSettings = 'discordSettings',
+  PresenceCover = 'presenceCover',
+
+  // ── Downloads ──
+  /** Room left on the device; not from the API */
+  DownloadFreeSpace = 'downloadFreeSpace',
 }

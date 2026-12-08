@@ -1,18 +1,27 @@
+using Hangfire;
+using Hangfire.Common;
+using Hangfire.States;
 using Moq;
 using Moq.Protected;
 using Rabbithole.Domain.DTOs.AudioMuse;
 using Rabbithole.Domain.DTOs.Lrclib;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Remote.Responses;
+using Rabbithole.Domain.DTOs.Slskd;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Processes;
 using Rabbithole.Domain.Interfaces.Helpers.Remote;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
+using Rabbithole.Domain.Interfaces.Helpers.Slskd;
+using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using System.Net;
 using System.Text;
 
@@ -109,6 +118,54 @@ namespace Rabbithole.Tests.Infrastructure
         public static Mock<IListenBrainzClient> CreateListenBrainzClient()
         {
             return new Mock<IListenBrainzClient> { DefaultValue = DefaultValue.Empty };
+        }
+
+        /// <summary>A loose Lidarr client: anything not set up returns empty arrays, null objects or false</summary>
+        public static Mock<ILidarrClient> CreateLidarrClient(bool isConfigured = true)
+        {
+            var mock = new Mock<ILidarrClient> { DefaultValue = DefaultValue.Empty };
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            return mock;
+        }
+
+        /// <summary>A loose slskd client that reports a connected, logged-in server until a test sets it up otherwise</summary>
+        public static Mock<ISlskdClient> CreateSlskdClient(bool isConfigured = true)
+        {
+            var mock = new Mock<ISlskdClient> { DefaultValue = DefaultValue.Empty };
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            mock.Setup(x => x.GetServerState()).ReturnsAsync(new SlskdServerState { IsConnected = true, IsLoggedIn = true, Address = "server.slsknet.org:2271" });
+            return mock;
+        }
+
+        /// <summary>A loose Deezer client: anything not set up returns empty arrays, null objects or false</summary>
+        public static Mock<IDeezerClient> CreateDeezerClient(bool isConfigured = true)
+        {
+            var mock = new Mock<IDeezerClient> { DefaultValue = DefaultValue.Empty };
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            return mock;
+        }
+
+        /// <summary>A strict yt-dlp client: tests set up the calls they expect</summary>
+        public static Mock<IYtDlpClient> CreateYtDlpClient(bool isConfigured = true)
+        {
+            var mock = new Mock<IYtDlpClient>();
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            return mock;
+        }
+
+        public static Mock<IProcessRunner> CreateProcessRunner()
+        {
+            return new Mock<IProcessRunner>();
+        }
+
+        /// <summary>Hangfire's client, recording the jobs enqueued (Enqueue is an extension over Create)</summary>
+        public static Mock<IBackgroundJobClient> CreateBackgroundJobClient(List<Job>? jobs = null)
+        {
+            var mock = new Mock<IBackgroundJobClient>();
+            mock.Setup(x => x.Create(It.IsAny<Job>(), It.IsAny<IState>()))
+                .Callback((Job job, IState _) => jobs?.Add(job))
+                .Returns("job-1");
+            return mock;
         }
 
         /// <summary>The signed-in user, with plain test credentials</summary>
