@@ -9,12 +9,10 @@ namespace Rabbithole.Domain.Helpers.Requests
 {
     /// <summary>
     /// Counts someone's requests over the last seven days (a rolling week, so there's no Monday rush). The limit is the
-    /// LidarrWeeklyRequestLimit setting: 5 without it, and 0 turns it off.
+    /// LidarrWeeklyRequestLimit setting. There is no limit unless it's a positive number.
     /// </summary>
     public class RequestQuotaHelper(AppDbContext context, IEnvironmentalSettingHelper environmentalSettingHelper, TimeProvider timeProvider) : IRequestQuotaHelper
     {
-        public const int DefaultWeeklyLimit = 5;
-
         private static readonly TimeSpan _window = TimeSpan.FromDays(7);
 
         public async Task<RequestAllowance> GetAllowance(int userId)
@@ -46,15 +44,10 @@ namespace Rabbithole.Domain.Helpers.Requests
             }
             catch (KeyNotFoundException)
             {
-                return DefaultWeeklyLimit;
+                return null;
             }
 
-            if (!int.TryParse(value, out var limit) || limit < 0)
-            {
-                return DefaultWeeklyLimit;
-            }
-
-            return limit == 0 ? null : limit;
+            return int.TryParse(value, out var limit) && limit > 0 ? limit : null;
         }
     }
 }

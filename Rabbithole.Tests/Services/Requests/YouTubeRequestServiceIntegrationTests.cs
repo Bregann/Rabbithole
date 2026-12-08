@@ -16,7 +16,7 @@ namespace Rabbithole.Tests.Services.Requests
     [TestFixture]
     public class YouTubeRequestServiceIntegrationTests : DatabaseIntegrationTestBase
     {
-        private const string VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+        private const string VideoUrl = "https://www.youtube.com/watch?v=testVideo01";
         private const string PlaylistUrl = "https://music.youtube.com/playlist?list=OLAK5uy_abc";
 
         private Mock<IYtDlpClient> _ytDlpClient = null!;
@@ -43,12 +43,12 @@ namespace Rabbithole.Tests.Services.Requests
             _ytDlpClient.Setup(x => x.GetInfo(url)).ReturnsAsync(new YtDlpInfo
             {
                 Type = "video",
-                Id = "dQw4w9WgXcQ",
+                Id = "testVideo01",
                 Title = "Harbour Lights (Official Audio)",
                 Track = "Harbour Lights",
                 Channel = "The Lowlands - Topic",
                 Duration = 213.6,
-                Thumbnail = "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"
+                Thumbnail = "https://i.ytimg.com/vi/testVideo01/maxresdefault.jpg"
             });
 
         private void SetUpPlaylist(int count) =>

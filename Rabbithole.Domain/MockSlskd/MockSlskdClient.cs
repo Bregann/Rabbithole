@@ -26,7 +26,7 @@ namespace Rabbithole.Domain.MockSlskd
             var state = position < ConnectingFor
                 ? new SlskdServerState { IsConnecting = true, IsTransitioning = true }
                 : position < ConnectingFor + ConnectedFor
-                    ? new SlskdServerState { Address = "vps.slsknet.org:2271", IsConnected = true, IsLoggedIn = true }
+                    ? new SlskdServerState { Address = "mock-slskd:2271", IsConnected = true, IsLoggedIn = true }
                     : new SlskdServerState();
 
             return Task.FromResult(state);

@@ -42,7 +42,7 @@ namespace Rabbithole.Tests.Extensions
         public void FirstError_ShouldDropThePrefixAndTheVideoId()
         {
             // Arrange
-            const string error = "WARNING: something\nERROR: [youtube] dQw4w9WgXcQ: Video unavailable. This video is private\nERROR: second";
+            const string error = "WARNING: something\nERROR: [youtube] testVideo01: Video unavailable. This video is private\nERROR: second";
 
             // Act & Assert
             Assert.That(error.FirstError(), Is.EqualTo("Video unavailable. This video is private"));

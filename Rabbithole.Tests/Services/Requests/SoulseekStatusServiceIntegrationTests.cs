@@ -141,7 +141,7 @@ namespace Rabbithole.Tests.Services.Requests
             // Assert
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.BadRequest));
-            Assert.That(result.Error, Is.EqualTo("slskd's API key isn't allowed to reconnect it. Give the key the readwrite role"));
+            Assert.That(result.Error, Is.EqualTo("slskd's API key isn't allowed to reconnect it. Use slskd's primary key (SLSKD_API_KEY on the slskd container)"));
         }
 
         [Test]

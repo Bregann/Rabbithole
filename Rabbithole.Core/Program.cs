@@ -84,6 +84,12 @@ using Testcontainers.PostgreSql;
 using Hangfire.PostgreSql;
 #endif
 
+#if DEBUG
+// Local settings (NAVIDROME_URL, LIDARR_URL, ...) from the nearest .env file, searching up from where the API starts.
+// Its values win over launchSettings.json; .env.example lists them all
+DotNetEnv.Env.TraversePath().Load();
+#endif
+
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Async(x => x.File("/app/Logs/log.log", retainedFileCountLimit: 7, rollingInterval: RollingInterval.Day))
     .WriteTo.Console()

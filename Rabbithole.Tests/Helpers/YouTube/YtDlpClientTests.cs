@@ -11,12 +11,12 @@ namespace Rabbithole.Tests.Helpers.YouTube
     [TestFixture]
     public class YtDlpClientTests
     {
-        private const string VideoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+        private const string VideoUrl = "https://www.youtube.com/watch?v=testVideo01";
 
         // Trimmed from yt-dlp --dump-single-json for a YouTube Music video, and with --flat-playlist for a playlist
         private const string VideoJson = """
-            {"_type":"video","id":"dQw4w9WgXcQ","title":"Harbour Lights (Official Audio)","track":"Harbour Lights","artist":"The Lowlands",
-             "channel":"The Lowlands - Topic","uploader":"The Lowlands - Topic","duration":214.0,"thumbnail":"https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg"}
+            {"_type":"video","id":"testVideo01","title":"Harbour Lights (Official Audio)","track":"Harbour Lights","artist":"The Lowlands",
+             "channel":"The Lowlands - Topic","uploader":"The Lowlands - Topic","duration":214.0,"thumbnail":"https://i.ytimg.com/vi/testVideo01/maxresdefault.jpg"}
             """;
 
         private const string PlaylistJson = """
@@ -116,8 +116,8 @@ namespace Rabbithole.Tests.Helpers.YouTube
             Assert.That(info.Thumbnails.Last().Url, Is.EqualTo("https://i.ytimg.com/large.jpg"));
         }
 
-        [TestCase("ERROR: [youtube] dQw4w9WgXcQ: Video unavailable")]
-        [TestCase("ERROR: [youtube] dQw4w9WgXcQ: Private video. Sign in if you've been granted access to this video")]
+        [TestCase("ERROR: [youtube] testVideo01: Video unavailable")]
+        [TestCase("ERROR: [youtube] testVideo01: Private video. Sign in if you've been granted access to this video")]
         [TestCase("ERROR: [youtube:tab] PL123: The playlist does not exist.")]
         public async Task GetInfo_WhenThereIsNothingThere_ShouldReturnNull(string error)
         {
@@ -132,7 +132,7 @@ namespace Rabbithole.Tests.Helpers.YouTube
         public async System.Threading.Tasks.Task GetInfo_WhenYtDlpFails_ShouldThrowExternalServiceException()
         {
             // Arrange
-            SetUpRun(1, error: "ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm you're not a bot");
+            SetUpRun(1, error: "ERROR: [youtube] testVideo01: Sign in to confirm you're not a bot");
 
             // Act & Assert
             var ex = await Assert.ThrowsAsync<ExternalServiceException>(() => CreateClient().GetInfo(VideoUrl));

@@ -1,6 +1,6 @@
 namespace Rabbithole.Domain.DTOs.Slskd
 {
-    /// <summary>slskd's connection to the Soulseek server (GET /api/v0/server)</summary>
+    /// <summary>slskd's connection to the Soulseek server (the server part of GET /api/v0/application)</summary>
     public class SlskdServerState
     {
         public string? Address { get; set; }

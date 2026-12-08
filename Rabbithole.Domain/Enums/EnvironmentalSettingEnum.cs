@@ -35,7 +35,7 @@ namespace Rabbithole.Domain.Enums
         // Where Lidarr puts requested artists, e.g. /music. Optional: Lidarr's first root folder
         LidarrRootFolderPath,
 
-        // How many requests each person can make in any seven days. Optional: 5 when left out, 0 for no limit
+        // How many requests each person can make in any seven days. Optional: no limit when left out, empty or 0
         LidarrWeeklyRequestLimit,
 
         // LRCLIB, where lyrics come from when Navidrome has none, e.g. https://lrclib.net. Leave it out to only use Navidrome's
@@ -49,7 +49,7 @@ namespace Rabbithole.Domain.Enums
         // Optional: without it Rabbithole can't show whether Soulseek is connected
         SlskdUrl,
 
-        // An slskd API key (its web.authentication.api_keys). Reconnecting needs a read-write key
+        // An slskd API key. Any key shows the status; reconnecting needs slskd's primary key (SLSKD_API_KEY on its container)
         SlskdApiKey,
 
         // Key for reporting to Project Monitor (copy it from its Manage projects page)

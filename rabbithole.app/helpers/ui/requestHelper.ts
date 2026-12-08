@@ -41,10 +41,10 @@ export const canChooseRelease = (request: RequestItem): boolean =>
 const shortDay = (iso: string): string =>
   new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
-/** "2 of 5 requests used this week", or why there are none left */
-export const allowanceLabel = (weeklyLimit: number | null, used: number, nextFreeAt: string | null): string => {
+/** "2 of 5 requests used this week", or why there are none left; null when there's no limit, so nothing is shown */
+export const allowanceLabel = (weeklyLimit: number | null, used: number, nextFreeAt: string | null): string | null => {
   if (weeklyLimit === null) {
-    return `${pluralise(used, 'request')} this week · no limit`.toUpperCase()
+    return null
   }
 
   if (used >= weeklyLimit && nextFreeAt !== null) {

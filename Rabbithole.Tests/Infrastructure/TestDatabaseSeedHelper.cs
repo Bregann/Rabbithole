@@ -85,7 +85,7 @@ namespace Rabbithole.Tests.Infrastructure
         public static async Task<YouTubeDownload> SeedYouTubeDownload(
             AppDbContext context,
             int userId,
-            string url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            string url = "https://www.youtube.com/watch?v=testVideo01",
             YouTubeDownloadStatus status = YouTubeDownloadStatus.Queued,
             int itemCount = 1,
             DateTime? requestedAt = null,

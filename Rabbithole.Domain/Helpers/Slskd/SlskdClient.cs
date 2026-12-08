@@ -10,8 +10,8 @@ using System.Text.Json;
 namespace Rabbithole.Domain.Helpers.Slskd
 {
     /// <summary>
-    /// slskd's API. Does nothing until the SlskdUrl and SlskdApiKey settings are added. Connecting needs a key with the
-    /// readwrite or administrator role; a readonly key gets 403.
+    /// slskd's API. Does nothing until the SlskdUrl and SlskdApiKey settings are added. Any key can read the state, but
+    /// connecting needs slskd's primary key (SLSKD_API_KEY, an administrator key); the read-only keys in slskd.yml get 403.
     /// </summary>
     public class SlskdClient(HttpClient httpClient, IEnvironmentalSettingHelper environmentalSettingHelper) : ISlskdClient
     {
@@ -23,32 +23,32 @@ namespace Rabbithole.Domain.Helpers.Slskd
 
         public async Task<SlskdServerState> GetServerState()
         {
-            var (status, body) = await Exchange("server", HttpMethod.Get);
+            // The status is polled while it's on screen, so a failure is only thrown: the caller logs it once
+            var (status, body) = await Exchange("application", HttpMethod.Get);
 
             if (status != HttpStatusCode.OK)
             {
-                Log.Warning($"[Slskd] server returned HTTP {(int)status}: {body}");
-                throw new ExternalServiceException($"slskd server returned HTTP {(int)status}");
+                throw new ExternalServiceException($"slskd application returned HTTP {(int)status}");
             }
 
             try
             {
-                return JsonSerializer.Deserialize<SlskdServerState>(body, _jsonOptions)
-                    ?? throw new ExternalServiceException("slskd server returned an empty response");
+                return JsonSerializer.Deserialize<SlskdApplicationState>(body, _jsonOptions)?.Server
+                    ?? throw new ExternalServiceException("slskd application returned no server state");
             }
             catch (JsonException ex)
             {
-                throw new ExternalServiceException("slskd server returned something that isn't its server state", ex);
+                throw new ExternalServiceException("slskd application returned something that isn't its state", ex);
             }
         }
 
         public async Task<bool> Connect()
         {
-            var (status, body) = await Exchange("connect", HttpMethod.Put);
+            var (status, body) = await Exchange("server", HttpMethod.Put);
 
             if (status == HttpStatusCode.Forbidden)
             {
-                Log.Warning("[Slskd] The API key can't reconnect slskd: it needs the readwrite role");
+                Log.Warning("[Slskd] The API key can't reconnect slskd: it needs slskd's primary key (SLSKD_API_KEY)");
                 return false;
             }
 
@@ -71,7 +71,7 @@ namespace Rabbithole.Domain.Helpers.Slskd
                 throw new InvalidOperationException("slskd isn't set up: add the SlskdUrl and SlskdApiKey settings");
             }
 
-            using var request = new HttpRequestMessage(method, $"{baseUrl.TrimEnd('/')}/api/v0/server");
+            using var request = new HttpRequestMessage(method, $"{baseUrl.TrimEnd('/')}/api/v0/{endpoint}");
             request.Headers.Add("X-API-Key", GetSetting(EnvironmentalSettingEnum.SlskdApiKey) ?? "");
 
             if (method == HttpMethod.Put)

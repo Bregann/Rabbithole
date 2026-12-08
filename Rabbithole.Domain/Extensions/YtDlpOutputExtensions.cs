@@ -56,7 +56,7 @@ namespace Rabbithole.Domain.Extensions
 
             var message = line["ERROR:".Length..].Trim();
 
-            // "[youtube] dQw4w9WgXcQ: Video unavailable" → "Video unavailable"
+            // "[youtube] testVideo01: Video unavailable" → "Video unavailable"
             if (message.StartsWith('[') && message.IndexOf("]", StringComparison.Ordinal) is var end and > 0)
             {
                 var rest = message[(end + 1)..].Trim();

@@ -130,16 +130,19 @@ namespace Rabbithole.Tests.Helpers.Requests
         [TestCase("")]
         [TestCase("lots")]
         [TestCase("-1")]
-        public async Task GetAllowance_WhenTheSettingIsMissingOrInvalid_ShouldUseTheDefault(string? limit)
+        public async Task GetAllowance_WhenTheSettingIsMissingOrInvalid_ShouldHaveNoLimit(string? limit)
         {
             // Arrange
+            await SeedRequests(_userId, 1, 2, 3, 4, 5, 6);
             var helper = CreateHelper(limit);
 
             // Act
             var result = await helper.GetAllowance(_userId);
 
             // Assert
-            Assert.That(result.WeeklyLimit, Is.EqualTo(RequestQuotaHelper.DefaultWeeklyLimit));
+            Assert.That(result.WeeklyLimit, Is.Null);
+            Assert.That(result.HasRequestsLeft, Is.True);
+            Assert.That(result.NextFreeAt, Is.Null);
         }
     }
 }

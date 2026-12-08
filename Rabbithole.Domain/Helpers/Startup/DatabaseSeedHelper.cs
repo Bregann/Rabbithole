@@ -57,7 +57,7 @@ namespace Rabbithole.Domain.Helpers.Startup
             await AddSetting(context, EnvironmentalSettingEnum.LidarrQualityProfileId, "");
             await AddSetting(context, EnvironmentalSettingEnum.LidarrMetadataProfileId, "");
             await AddSetting(context, EnvironmentalSettingEnum.LidarrRootFolderPath, "");
-            await AddSetting(context, EnvironmentalSettingEnum.LidarrWeeklyRequestLimit, "5");
+            await AddSetting(context, EnvironmentalSettingEnum.LidarrWeeklyRequestLimit, "");
 
             // Set SLSKD_URL and SLSKD_API_KEY to show a real slskd's Soulseek connection; without them the mock flaps
             await AddSetting(context, EnvironmentalSettingEnum.SlskdUrl, Environment.GetEnvironmentVariable("SLSKD_URL") ?? "");

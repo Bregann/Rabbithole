@@ -44,6 +44,7 @@ export default function RequestsScreen() {
 
   const data = requests.data
   const canRequest = data !== undefined && hasRequestsLeft(data.weeklyLimit, data.usedThisWeek)
+  const allowance = data?.enabled === true ? allowanceLabel(data.weeklyLimit, data.usedThisWeek, data.nextFreeAt) : null
   const section = isDesktop ? styles.section : styles.sectionCompact
   const openReleases = (requestId: number) => router.push({ pathname: '/releases/[id]', params: { id: String(requestId) } })
 
@@ -52,10 +53,8 @@ export default function RequestsScreen() {
       <BackButton />
       <View style={requestStyles.header}>
         <Text style={[styles.title, !isDesktop && styles.titleCompact]} accessibilityRole="header">Requests</Text>
-        {data?.enabled === true && (
-          <Text style={[requestStyles.allowance, !canRequest && requestStyles.allowanceUsed]}>
-            {allowanceLabel(data.weeklyLimit, data.usedThisWeek, data.nextFreeAt)}
-          </Text>
+        {allowance !== null && (
+          <Text style={[requestStyles.allowance, !canRequest && requestStyles.allowanceUsed]}>{allowance}</Text>
         )}
       </View>
 

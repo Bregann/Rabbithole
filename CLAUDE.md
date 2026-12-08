@@ -88,7 +88,7 @@ Features (use these names for folders across Domain, Tests and the app; never na
 - **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome), the artist graph
-  (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with a weekly cap, interactive release
+  (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, interactive release
   search and Soulseek status from slskd).
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
@@ -141,7 +141,9 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   (singleton, loaded at startup). That includes `NavidromeUrl`. Production rows are added to the table by hand; never add a new env var
   or `launchSettings.json` entry for an app setting.
 - In DEBUG, the env vars above come from `Properties/launchSettings.json`, and `DatabaseSeedHelper` seeds the settings table
-  (`NavidromeUrl` from the `NAVIDROME_URL` shell variable, as ShutterStream seeds `GEMINI_API_KEY`).
+  from a local, gitignored `.env` file (`NavidromeUrl` from `NAVIDROME_URL`, as ShutterStream seeds `GEMINI_API_KEY`).
+  `Program.cs` loads the nearest `.env` with DotNetEnv before anything else, and its values win over `launchSettings.json`.
+  `.env.example` lists every variable: a new seeded setting gets its line there.
 - **Mock Navidrome in DEBUG.** A real Navidrome is the normal dev setup. If the `NavidromeUrl` setting is empty in a DEBUG build, a DEBUG-only
   `INavidromeClient` factory in `Program.cs` hands out `MockNavidromeClient` (`Domain/MockNavidrome`) instead, so the app runs with no server
   (settings load after the container is built, so this has to be decided when the client is resolved, not when it's registered). It accepts any
@@ -228,7 +230,7 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 | `IDeezerClient` | Public API, no key: artist search, related artists, top tracks, previews. Off until the `DeezerUrl` setting exists | graph |
 | `IListenBrainzClient` | Public API, no key: user check, made-for-you playlists (JSPF), top artist stats | discovery |
 | `ILidarrClient` | v1 API with `X-Api-Key`: lookup, add, monitor, search, interactive search (`release`) and grab, queue, history. Off until `LidarrUrl` + `LidarrApiKey` exist | requests |
-| `ISlskdClient` | slskd `/api/v0/server` with `X-API-Key`: Soulseek connection state, reconnect (the key needs the readwrite role). Off until `SlskdUrl` + `SlskdApiKey` exist | requests |
+| `ISlskdClient` | slskd with `X-API-Key`: Soulseek connection state (`/api/v0/application`, any key), reconnect (`PUT /api/v0/server`, needs slskd's primary key). Off until `SlskdUrl` + `SlskdApiKey` exist | requests |
 | `IAudioMuseClient` | Sonic similarity (`/api/similar_tracks`). Optional: off until the `AudioMuseUrl` setting exists | radio |
 | `IYtDlpClient` | Not HTTP: runs yt-dlp in the container through `IProcessRunner` (arguments, never a shell) to read a link and save it as m4a into `YouTubeDownloadPath`. Only YouTube links reach it (`IsYouTubeUrl()`). Off until that setting exists | requests |
 

@@ -5,14 +5,14 @@ namespace Rabbithole.Tests.Extensions
     [TestFixture]
     public class YouTubeUrlExtensionsTests
     {
-        [TestCase("https://www.youtube.com/watch?v=dQw4w9WgXcQ")]
-        [TestCase("https://youtube.com/watch?v=dQw4w9WgXcQ&list=PL123")]
-        [TestCase("https://m.youtube.com/watch?v=dQw4w9WgXcQ")]
-        [TestCase("https://music.youtube.com/watch?v=dQw4w9WgXcQ")]
+        [TestCase("https://www.youtube.com/watch?v=testVideo01")]
+        [TestCase("https://youtube.com/watch?v=testVideo01&list=PL123")]
+        [TestCase("https://m.youtube.com/watch?v=testVideo01")]
+        [TestCase("https://music.youtube.com/watch?v=testVideo01")]
         [TestCase("https://music.youtube.com/playlist?list=OLAK5uy_abc")]
-        [TestCase("https://youtu.be/dQw4w9WgXcQ")]
-        [TestCase("  https://youtu.be/dQw4w9WgXcQ  ")]
-        [TestCase("http://www.youtube.com/watch?v=dQw4w9WgXcQ")]
+        [TestCase("https://youtu.be/testVideo01")]
+        [TestCase("  https://youtu.be/testVideo01  ")]
+        [TestCase("http://www.youtube.com/watch?v=testVideo01")]
         public void IsYouTubeUrl_ForYouTubeLinks_ShouldBeTrue(string url)
         {
             // Act & Assert

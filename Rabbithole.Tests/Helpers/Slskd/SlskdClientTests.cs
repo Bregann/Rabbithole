@@ -9,10 +9,11 @@ namespace Rabbithole.Tests.Helpers.Slskd
     [TestFixture]
     public class SlskdClientTests
     {
-        // A copy of slskd's GET /api/v0/server reply
+        // A trimmed copy of slskd 0.26's GET /api/v0/application reply
         private const string Connected = """
-            {"address":"vps.slsknet.org:2271","ipEndPoint":"208.76.170.59:2271","state":"Connected, LoggedIn",
-             "isConnected":true,"isLoggedIn":true,"isConnecting":false,"isLoggingIn":false,"isTransitioning":false}
+            {"version":{"full":"0.26.2.0","current":"0.26.2.0"},
+             "server":{"address":"vps.slsknet.org","ipEndPoint":"208.76.170.59:2271","state":"Connected, LoggedIn",
+             "isConnected":true,"isConnecting":false,"isLoggedIn":true,"isLoggingIn":false,"isTransitioning":false}}
             """;
 
         private HttpClient _httpClient = null!;
@@ -73,9 +74,10 @@ namespace Rabbithole.Tests.Helpers.Slskd
 
             // Assert
             var request = _requests.Single();
-            Assert.That(request.RequestUri!.AbsoluteUri, Is.EqualTo("http://slskd.test:5030/api/v0/server"));
+            Assert.That(request.Method, Is.EqualTo(HttpMethod.Get));
+            Assert.That(request.RequestUri!.AbsoluteUri, Is.EqualTo("http://slskd.test:5030/api/v0/application"));
             Assert.That(request.Headers.GetValues("X-API-Key").Single(), Is.EqualTo("slskd-key"));
-            Assert.That(result.Address, Is.EqualTo("vps.slsknet.org:2271"));
+            Assert.That(result.Address, Is.EqualTo("vps.slsknet.org"));
             Assert.That(result.IsConnected, Is.True);
             Assert.That(result.IsLoggedIn, Is.True);
             Assert.That(result.IsTransitioning, Is.False);
@@ -96,6 +98,16 @@ namespace Rabbithole.Tests.Helpers.Slskd
         {
             // Arrange
             var client = CreateClient("", HttpStatusCode.Unauthorized);
+
+            // Act / Assert
+            await Assert.ThrowsAsync<ExternalServiceException>(() => client.GetServerState());
+        }
+
+        [Test]
+        public async Task GetServerState_WhenTheReplyHasNoServer_ShouldThrowExternalServiceException()
+        {
+            // Arrange
+            var client = CreateClient("""{"version":{"full":"0.26.2.0"}}""");
 
             // Act / Assert
             await Assert.ThrowsAsync<ExternalServiceException>(() => client.GetServerState());

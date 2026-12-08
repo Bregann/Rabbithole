@@ -118,7 +118,10 @@ export default function SettingsScreen() {
           {features.requestsEnabled && (
             <SettingRow
               label="Lidarr"
-              hint={requests !== undefined ? `Request albums and artists you don't have. ${allowanceLabel(requests.weeklyLimit, requests.usedThisWeek, requests.nextFreeAt).toLowerCase()}` : "Request albums and artists you don't have"}
+              hint={[
+                "Request albums and artists you don't have",
+                requests !== undefined ? allowanceLabel(requests.weeklyLimit, requests.usedThisWeek, requests.nextFreeAt)?.toLowerCase() : undefined,
+              ].filter(Boolean).join('. ')}
               inline
             >
               <Button label="Open requests" icon="download" onPress={() => router.push('/requests')} />
