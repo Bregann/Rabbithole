@@ -1,7 +1,7 @@
 import { downloadManager } from '@/downloads/downloadManager'
 import { albumDownload, likedDownload, playlistDownload } from '@/downloads/downloadedCollections'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { albumQuery, likedSongsQuery, playlistQuery } from '@/helpers/api/queryHelper'
+import { albumQuery, fetchQueryData, likedSongsQuery, playlistQuery } from '@/helpers/api/queryHelper'
 import { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
@@ -9,17 +9,23 @@ import { DownloadedCollection } from '@/interfaces/downloads/DownloadedCollectio
 import { QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
-/** Fetches a download's page again; the cache listener below passes the fresh data on */
-const fetchFresh = (queryClient: QueryClient, collection: DownloadedCollection) => {
+const loadCollection = (queryClient: QueryClient, collection: DownloadedCollection): Promise<unknown> => {
   switch (collection.kind) {
     case 'album':
-      return queryClient.prefetchQuery(albumQuery(collection.id))
+      return fetchQueryData(queryClient, albumQuery(collection.id))
     case 'playlist':
-      return queryClient.prefetchQuery(playlistQuery(collection.id))
+      return fetchQueryData(queryClient, playlistQuery(collection.id))
     case 'liked':
-      return queryClient.prefetchQuery(likedSongsQuery())
+      return fetchQueryData(queryClient, likedSongsQuery())
   }
 }
+
+/**
+ * Fetches a download's page again; the cache listener below passes the fresh data on. A failed fetch (no connection)
+ * is ignored so the rest still sync and the download stays as it is.
+ */
+const fetchFresh = (queryClient: QueryClient, collection: DownloadedCollection) =>
+  loadCollection(queryClient, collection).catch(() => undefined)
 
 /**
  * Keeps downloads in step with Navidrome for the signed-in user: on start each one's page is fetched again, and any
