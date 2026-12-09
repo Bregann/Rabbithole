@@ -1,4 +1,5 @@
 using Rabbithole.Domain.DTOs.Rss;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using System.Globalization;
 using System.Net;
@@ -162,7 +163,7 @@ namespace Rabbithole.Domain.Helpers.Podcasts
                 return null;
             }
 
-            return text.Length > MaxDescriptionLength ? text[..MaxDescriptionLength] : text;
+            return text.Truncate(MaxDescriptionLength);
         }
 
         private static string? Clean(string? value)

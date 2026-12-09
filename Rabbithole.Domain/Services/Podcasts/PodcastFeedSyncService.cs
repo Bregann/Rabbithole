@@ -3,6 +3,7 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.DTOs.Rss;
 using Rabbithole.Domain.Exceptions;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Podcasts;
 using Rabbithole.Domain.Interfaces.Helpers.Images;
 using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
@@ -98,8 +99,8 @@ namespace Rabbithole.Domain.Services.Podcasts
 
         private static void ApplyDetails(PodcastFeed feed, RssFeed rss)
         {
-            feed.Title = Truncate(rss.Title, 500);
-            feed.Author = rss.Author == null ? null : Truncate(rss.Author, 500);
+            feed.Title = rss.Title.Truncate(500);
+            feed.Author = rss.Author.Truncate(500);
             feed.Description = rss.Description;
             feed.WebsiteUrl = rss.WebsiteUrl?.Length > MaxUrlLength ? null : rss.WebsiteUrl;
             feed.ImageUrl = rss.ImageUrl?.Length > MaxUrlLength ? null : rss.ImageUrl;
@@ -118,7 +119,7 @@ namespace Rabbithole.Domain.Services.Podcasts
             {
                 if (existing.TryGetValue(item.Guid, out var episode))
                 {
-                    episode.Title = Truncate(item.Title, MaxTitleLength);
+                    episode.Title = item.Title.Truncate(MaxTitleLength);
                     episode.Description = item.Description;
                     episode.AudioUrl = item.AudioUrl;
                     episode.ContentType = item.ContentType?.Length > 100 ? null : item.ContentType;
@@ -131,7 +132,7 @@ namespace Rabbithole.Domain.Services.Podcasts
                 {
                     PodcastFeedId = feedId,
                     Guid = item.Guid,
-                    Title = Truncate(item.Title, MaxTitleLength),
+                    Title = item.Title.Truncate(MaxTitleLength),
                     Description = item.Description,
                     AudioUrl = item.AudioUrl,
                     ContentType = item.ContentType?.Length > 100 ? null : item.ContentType,
@@ -185,7 +186,5 @@ namespace Rabbithole.Domain.Services.Podcasts
                 Log.Warning($"[Podcasts] Couldn't fetch the artwork for {feed.Title}: {ex.Message}");
             }
         }
-
-        private static string Truncate(string value, int length) => value.Length > length ? value[..length] : value;
     }
 }

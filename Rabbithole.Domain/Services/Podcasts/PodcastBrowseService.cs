@@ -136,7 +136,7 @@ namespace Rabbithole.Domain.Services.Podcasts
                 PodcastId = x.PodcastFeedId,
                 PodcastTitle = x.PodcastTitle,
                 Title = x.Title,
-                Summary = Shorten(x.Summary),
+                Summary = x.Summary.TruncateAtWord(SummaryLength),
                 PublishedAt = DateTime.SpecifyKind(x.PublishedAt, DateTimeKind.Utc),
                 DurationSeconds = x.DurationSeconds,
                 CoverArtId = x.HasImage ? x.PodcastFeedId.ToPodcastCoverArtId() : null,
@@ -144,19 +144,6 @@ namespace Rabbithole.Domain.Services.Podcasts
                 PositionSeconds = x.Progress?.PositionSeconds ?? 0,
                 IsPlayed = x.Progress?.IsPlayed ?? false
             })];
-        }
-
-        /// <summary>Cut at a word, with an ellipsis, when the description is longer than the summary</summary>
-        private static string? Shorten(string? text)
-        {
-            if (text == null || text.Length <= SummaryLength)
-            {
-                return text;
-            }
-
-            var cut = text[..SummaryLength];
-            var lastSpace = cut.LastIndexOf(' ');
-            return $"{(lastSpace > SummaryLength / 2 ? cut[..lastSpace] : cut).TrimEnd(',', '.', ';', ':', ' ')}…";
         }
     }
 }
