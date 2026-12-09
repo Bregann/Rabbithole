@@ -30,9 +30,13 @@ interface TrackRowProps {
   onOpenAlbum?: () => void
   /** The "..." button (no anchor), right-click on desktop (anchored at the pointer) or long-press on Android */
   onMore?: (_anchor: MenuAnchor | null) => void
+  /** A "+" button, e.g. to add a suggested song to the playlist it was suggested for */
+  onAdd?: () => void
+  addLabel?: string
+  addDisabled?: boolean
 }
 
-export default function TrackRow({ song, number, bigNumber, showCover, showAlbum, trailingLabel, isCurrent, onPress, onToggleFavourite, onOpenArtist, onOpenAlbum, onMore }: TrackRowProps) {
+export default function TrackRow({ song, number, bigNumber, showCover, showAlbum, trailingLabel, isCurrent, onPress, onToggleFavourite, onOpenArtist, onOpenAlbum, onMore, onAdd, addLabel = 'Add', addDisabled }: TrackRowProps) {
   const styles = useThemedStyles(makeCommonStyles)
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
@@ -75,6 +79,9 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
       {trailingLabel !== undefined
         ? <Text style={styles.trackMono}>{trailingLabel}</Text>
         : <Text style={styles.trackDuration}>{formatDuration(song.durationSeconds)}</Text>}
+      {onAdd !== undefined && (
+        <IconButton icon="plus" label={addLabel} onPress={onAdd} disabled={addDisabled} size={32} iconSize={18} colour={theme.colours.accent} />
+      )}
       {onMore !== undefined && (
         <IconButton icon="more" label="More options" onPress={() => onMore(null)} size={32} iconSize={18} colour={theme.colours.muted} />
       )}

@@ -319,8 +319,8 @@ resumption when the car connects, and the browse tree Android Auto shows), which
 ## Later (v2+)
 
 1. Pinned offline downloads ("keep this album/playlist on the device").
-2. Discovery: ListenBrainz private weekly playlist, AudioMuse "songs that fit this playlist", "not for me". (The Rabbithole graph,
-   Deezer previews and Lidarr requests with a weekly cap and Soulseek status are built.)
+2. Discovery: ListenBrainz private weekly playlist, "not for me". (The Rabbithole graph, Deezer previews, Lidarr requests with a
+   weekly cap and Soulseek status, and AudioMuse "songs that fit this playlist" under your own playlists, with one-tap add, are built.)
 3. Podcasts (subscriptions, refresh job, progress, same queue as songs).
 4. Lyrics (OpenSubsonic `getLyricsBySongId`, LRCLIB fallback), remote control between devices, household Jam, yearly wrap-up.
 
