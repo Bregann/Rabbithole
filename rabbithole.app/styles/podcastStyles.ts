@@ -34,6 +34,9 @@ export const makePodcastStyles = (theme: Theme) => StyleSheet.create({
   episodeTitlePlayed: {
     color: theme.colours.muted,
   },
+  episodePlayed: {
+    opacity: 0.5,
+  },
   episodeTitleCurrent: {
     color: theme.colours.accent,
   },
@@ -82,6 +85,24 @@ export const makePodcastStyles = (theme: Theme) => StyleSheet.create({
     alignItems: 'flex-start',
     paddingTop: 8,
   },
+  episodeToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingBottom: 12,
+  },
+  episodeFilters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  episodeSortButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -97,6 +118,16 @@ export const makePodcastStyles = (theme: Theme) => StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: 1,
     borderTopColor: theme.colours.raised,
+  },
+  searchResultMain: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  searchResultMainPressed: {
+    opacity: 0.6,
   },
   searchResultTitle: {
     fontFamily: theme.fonts.bodySemiBold,

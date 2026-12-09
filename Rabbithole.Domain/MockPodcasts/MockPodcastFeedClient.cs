@@ -39,7 +39,9 @@ namespace Rabbithole.Domain.MockPodcasts
                         PublishedAt = today.AddDays(-7 * i - (podcast.Slug.Length % 5)),
                         DurationSeconds = MockPodcastData.EpisodeSeconds(podcast.Slug, number),
                         AudioUrl = podcast.AudioUrl(number),
-                        ContentType = "audio/wav"
+                        ContentType = "audio/wav",
+                        // Kitchen Table doesn't number its episodes, so the page's episode sort can be seen missing
+                        EpisodeNumber = podcast.Slug == "kitchen-table" ? null : number
                     };
                 })]
             });

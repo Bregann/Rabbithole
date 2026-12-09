@@ -122,6 +122,8 @@ namespace Rabbithole.Domain.Services.Podcasts
                     x.PublishedAt,
                     x.DurationSeconds,
                     x.ContentType,
+                    x.SeasonNumber,
+                    x.EpisodeNumber,
                     HasImage = context.PodcastFeedImages.Any(i => i.PodcastFeedId == x.PodcastFeedId),
                     Progress = context.PodcastEpisodeProgress
                         .Where(p => p.UserId == userId && p.PodcastEpisodeId == x.Id)
@@ -141,6 +143,8 @@ namespace Rabbithole.Domain.Services.Podcasts
                 DurationSeconds = x.DurationSeconds,
                 CoverArtId = x.HasImage ? x.PodcastFeedId.ToPodcastCoverArtId() : null,
                 ContentType = x.ContentType,
+                SeasonNumber = x.SeasonNumber,
+                EpisodeNumber = x.EpisodeNumber,
                 PositionSeconds = x.Progress?.PositionSeconds ?? 0,
                 IsPlayed = x.Progress?.IsPlayed ?? false
             })];

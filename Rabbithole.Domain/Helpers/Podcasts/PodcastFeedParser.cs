@@ -91,8 +91,16 @@ namespace Rabbithole.Domain.Helpers.Podcasts
                 PublishedAt = ParseDate(item.Element("pubDate")?.Value),
                 DurationSeconds = ParseDuration(item.Element(_itunes + "duration")?.Value),
                 AudioUrl = audioUrl,
-                ContentType = Clean(enclosure?.Attribute("type")?.Value)
+                ContentType = Clean(enclosure?.Attribute("type")?.Value),
+                SeasonNumber = ParseNumber(item.Element(_itunes + "season")?.Value),
+                EpisodeNumber = ParseNumber(item.Element(_itunes + "episode")?.Value)
             };
+        }
+
+        /// <summary>A season or episode number: a whole number above 0, or null</summary>
+        public static int? ParseNumber(string? value)
+        {
+            return int.TryParse(value?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0 ? number : null;
         }
 
         /// <summary>"1:02:03", "62:03" or plain seconds ("3723", "3723.5"); 0 when it's anything else</summary>

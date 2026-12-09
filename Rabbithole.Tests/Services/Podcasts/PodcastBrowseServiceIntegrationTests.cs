@@ -117,6 +117,24 @@ namespace Rabbithole.Tests.Services.Podcasts
         }
 
         [Test]
+        public async Task GetPodcast_ShouldReturnSeasonAndEpisodeNumbers()
+        {
+            // Arrange
+            var podcast = await TestDatabaseSeedHelper.SeedPodcast(DbContext);
+            var episode = await TestDatabaseSeedHelper.SeedPodcastEpisode(DbContext, podcast.Id, "e-1", _day);
+            episode.SeasonNumber = 3;
+            episode.EpisodeNumber = 12;
+            await DbContext.SaveChangesAsync();
+
+            // Act
+            var result = await CreateService().GetPodcast(podcast.Id);
+
+            // Assert
+            Assert.That(result.Value.Episodes[0].SeasonNumber, Is.EqualTo(3));
+            Assert.That(result.Value.Episodes[0].EpisodeNumber, Is.EqualTo(12));
+        }
+
+        [Test]
         public async Task GetPodcast_ShouldShortenLongDescriptionsAtAWord()
         {
             // Arrange

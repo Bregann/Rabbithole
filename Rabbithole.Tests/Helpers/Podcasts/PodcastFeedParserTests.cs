@@ -21,6 +21,8 @@ namespace Rabbithole.Tests.Helpers.Podcasts
                   <pubDate>Tue, 02 Dec 2025 10:00:00 +0000</pubDate>
                   <enclosure url="https://cdn.example.com/42.mp3" length="1234" type="audio/mpeg"/>
                   <itunes:duration>1:02:03</itunes:duration>
+                  <itunes:season>2</itunes:season>
+                  <itunes:episode>42</itunes:episode>
                   <content:encoded><![CDATA[<p>Why they wear out.</p><br/>And what to do&nbsp;about it.]]></content:encoded>
                 </item>
                 <item>
@@ -76,6 +78,19 @@ namespace Rabbithole.Tests.Helpers.Podcasts
             Assert.That(episodes[0].AudioUrl, Is.EqualTo("https://cdn.example.com/42.mp3"));
             Assert.That(episodes[0].ContentType, Is.EqualTo("audio/mpeg"));
             Assert.That(episodes[0].Description, Is.EqualTo("Why they wear out.\n\nAnd what to do about it."));
+        }
+
+        [Test]
+        public void Parse_ShouldReadSeasonAndEpisodeNumbersWhenTheFeedHasThem()
+        {
+            // Act
+            var episodes = _parser.Parse(Feed)!.Episodes;
+
+            // Assert
+            Assert.That(episodes[0].SeasonNumber, Is.EqualTo(2));
+            Assert.That(episodes[0].EpisodeNumber, Is.EqualTo(42));
+            Assert.That(episodes[1].SeasonNumber, Is.Null);
+            Assert.That(episodes[1].EpisodeNumber, Is.Null);
         }
 
         [Test]
@@ -152,6 +167,20 @@ namespace Rabbithole.Tests.Helpers.Podcasts
 
             // Assert
             Assert.That(seconds, Is.EqualTo(expected));
+        }
+
+        [TestCase("42", 42)]
+        [TestCase(" 7 ", 7)]
+        [TestCase("0", null)]
+        [TestCase("-3", null)]
+        [TestCase("1.5", null)]
+        [TestCase("Bonus", null)]
+        [TestCase("", null)]
+        [TestCase(null, null)]
+        public void ParseNumber_ShouldOnlyReadWholeNumbersAboveZero(string? value, int? expected)
+        {
+            // Act & Assert
+            Assert.That(PodcastFeedParser.ParseNumber(value), Is.EqualTo(expected));
         }
 
         [TestCase("Tue, 02 Dec 2025 10:00:00 +0000", "2025-12-02T10:00:00")]

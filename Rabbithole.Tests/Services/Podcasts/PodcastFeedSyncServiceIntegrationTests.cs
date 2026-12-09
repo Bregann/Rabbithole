@@ -190,6 +190,28 @@ namespace Rabbithole.Tests.Services.Podcasts
         }
 
         [Test]
+        public async Task RefreshFeed_ShouldStoreAndUpdateSeasonAndEpisodeNumbers()
+        {
+            // Arrange
+            var podcast = await TestDatabaseSeedHelper.SeedPodcast(DbContext, feedUrl: FeedUrl);
+            await TestDatabaseSeedHelper.SeedPodcastEpisode(DbContext, podcast.Id, "kt-1", new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+            var renumbered = Episode("kt-1");
+            renumbered.SeasonNumber = 1;
+            renumbered.EpisodeNumber = 1;
+            var added = Episode("kt-2");
+            added.SeasonNumber = 1;
+            added.EpisodeNumber = 2;
+            SetUpFeed(null, added, renumbered);
+
+            // Act
+            await _podcastFeedSyncService.RefreshFeed(podcast.Id);
+
+            // Assert
+            var episodes = await DbContext.PodcastEpisodes.AsNoTracking().OrderBy(x => x.Guid).ToArrayAsync();
+            Assert.That(episodes.Select(x => (x.SeasonNumber, x.EpisodeNumber)), Is.EqualTo(new (int?, int?)[] { (1, 1), (1, 2) }));
+        }
+
+        [Test]
         public async Task RefreshFeed_WhenTheArtworkChanged_ShouldReplaceIt()
         {
             // Arrange

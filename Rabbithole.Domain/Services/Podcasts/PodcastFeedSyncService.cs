@@ -125,6 +125,8 @@ namespace Rabbithole.Domain.Services.Podcasts
                     episode.ContentType = item.ContentType?.Length > 100 ? null : item.ContentType;
                     episode.DurationSeconds = item.DurationSeconds > 0 ? item.DurationSeconds : episode.DurationSeconds;
                     episode.PublishedAt = item.PublishedAt ?? episode.PublishedAt;
+                    episode.SeasonNumber = item.SeasonNumber;
+                    episode.EpisodeNumber = item.EpisodeNumber;
                     continue;
                 }
 
@@ -137,6 +139,8 @@ namespace Rabbithole.Domain.Services.Podcasts
                     AudioUrl = item.AudioUrl,
                     ContentType = item.ContentType?.Length > 100 ? null : item.ContentType,
                     DurationSeconds = item.DurationSeconds,
+                    SeasonNumber = item.SeasonNumber,
+                    EpisodeNumber = item.EpisodeNumber,
                     PublishedAt = item.PublishedAt ?? now
                 });
 

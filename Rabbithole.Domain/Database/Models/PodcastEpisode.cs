@@ -44,5 +44,11 @@ namespace Rabbithole.Domain.Database.Models
 
         [MaxLength(100)]
         public string? ContentType { get; set; }
+
+        /// <summary>The feed's itunes:season, when it numbers its seasons</summary>
+        public int? SeasonNumber { get; set; }
+
+        /// <summary>The feed's itunes:episode, when it numbers its episodes</summary>
+        public int? EpisodeNumber { get; set; }
     }
 }

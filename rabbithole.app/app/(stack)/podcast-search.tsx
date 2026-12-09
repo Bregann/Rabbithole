@@ -11,6 +11,9 @@ import { useDebouncedValue } from '@/hooks/ui/useDebouncedValue'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
+import { OpenPodcastDto } from '@/interfaces/api/podcasts/OpenPodcastDto'
+import { OpenPodcastRequest } from '@/interfaces/api/podcasts/OpenPodcastRequest'
+import { PodcastSearchResultItem } from '@/interfaces/api/podcasts/SearchPodcastsDto'
 import { SubscribePodcastDto } from '@/interfaces/api/podcasts/SubscribePodcastDto'
 import { SubscribePodcastRequest } from '@/interfaces/api/podcasts/SubscribePodcastRequest'
 import { makePageStyles } from '@/styles/pageStyles'
@@ -30,6 +33,8 @@ export default function PodcastSearchScreen() {
   const [feedLink, setFeedLink] = useState('')
   // The feed being followed, so only its button spins
   const [followingUrl, setFollowingUrl] = useState<string | null>(null)
+  // The feed being fetched to open its page
+  const [openingUrl, setOpeningUrl] = useState<string | null>(null)
   const debouncedQuery = useDebouncedValue(query.trim(), 400)
   const section = isDesktop ? styles.section : styles.sectionCompact
 
@@ -56,10 +61,27 @@ export default function PodcastSearchScreen() {
     follow.mutate({ feedUrl })
   }
 
-  const openPodcast = (podcastId: number | null) => {
-    if (podcastId !== null) {
-      router.push({ pathname: '/podcast/[id]', params: { id: String(podcastId) } })
+  // Opening a podcast Rabbithole doesn't have yet stores it (without following it) so its page can show the episodes
+  const open = useMutationPost<OpenPodcastRequest, OpenPodcastDto>({
+    url: '/api/Podcasts/OpenPodcast',
+    invalidateQueries: [[QueryKeys.PodcastSearch]],
+    onSuccess: (data) => {
+      setOpeningUrl(null)
+      if (data !== undefined) {
+        router.push({ pathname: '/podcast/[id]', params: { id: String(data.podcastId) } })
+      }
+    },
+    onError: () => setOpeningUrl(null),
+  })
+
+  const openPodcast = (result: PodcastSearchResultItem) => {
+    if (result.podcastId !== null) {
+      router.push({ pathname: '/podcast/[id]', params: { id: String(result.podcastId) } })
+      return
     }
+
+    setOpeningUrl(result.feedUrl)
+    open.mutate({ feedUrl: result.feedUrl })
   }
 
   return (
@@ -82,7 +104,8 @@ export default function PodcastSearchScreen() {
                   key={result.feedUrl}
                   result={result}
                   busy={followingUrl === result.feedUrl}
-                  onOpen={() => openPodcast(result.podcastId)}
+                  opening={openingUrl === result.feedUrl}
+                  onOpen={() => openPodcast(result)}
                   onFollow={() => followFeed(result.feedUrl)}
                 />
               ))}
