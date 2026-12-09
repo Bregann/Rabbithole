@@ -11,12 +11,12 @@ namespace Rabbithole.Domain.Extensions
     {
         public static string? GetCoverUrl(this LidarrAlbum album)
         {
-            return NonEmpty(album.RemoteCover) ?? RemoteImage(album.Images, "cover");
+            return album.RemoteCover.TrimToNull() ?? RemoteImage(album.Images, "cover");
         }
 
         public static string? GetPictureUrl(this LidarrArtist artist)
         {
-            return NonEmpty(artist.RemotePoster) ?? RemoteImage(artist.Images, "poster") ?? RemoteImage(artist.Images, "fanart");
+            return artist.RemotePoster.TrimToNull() ?? RemoteImage(artist.Images, "poster") ?? RemoteImage(artist.Images, "fanart");
         }
 
         /// <summary>The wide backdrop picture, for the top of an artist's page</summary>
@@ -50,9 +50,7 @@ namespace Rabbithole.Domain.Extensions
         private static string? RemoteImage(LidarrImage[] images, string coverType)
         {
             var image = images.FirstOrDefault(x => string.Equals(x.CoverType, coverType, StringComparison.OrdinalIgnoreCase));
-            return NonEmpty(image?.RemoteUrl) ?? (image?.Url?.StartsWith("http", StringComparison.OrdinalIgnoreCase) == true ? image.Url : null);
+            return image?.RemoteUrl.TrimToNull() ?? (image?.Url?.StartsWith("http", StringComparison.OrdinalIgnoreCase) == true ? image.Url : null);
         }
-
-        private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
     }
 }

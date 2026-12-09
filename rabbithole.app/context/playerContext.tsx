@@ -102,14 +102,16 @@ const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, qua
 })
 
 /** Posts the place in an episode or an audiobook part; resolves with the pages to refresh once it's saved */
-const postSpokenProgress = (mediaId: string, kind: SpokenProgressTracker['kind'], positionSeconds: number): Promise<QueryKeys[]> => {
+const postSpokenProgress = async (mediaId: string, kind: SpokenProgressTracker['kind'], positionSeconds: number): Promise<QueryKeys[]> => {
   if (kind === 'AudiobookPart') {
     const request: SaveAudiobookProgressRequest = { partId: mediaId, positionSeconds }
-    return authApiClient.post('/api/Audiobooks/SaveProgress', request).then(() => [QueryKeys.Audiobooks, QueryKeys.Audiobook])
+    await authApiClient.post('/api/Audiobooks/SaveProgress', request)
+    return [QueryKeys.Audiobooks, QueryKeys.Audiobook]
   }
 
   const request: SaveEpisodeProgressRequest = { episodeId: mediaId, positionSeconds }
-  return authApiClient.post('/api/Podcasts/SaveEpisodeProgress', request).then(() => [QueryKeys.Podcasts, QueryKeys.Podcast])
+  await authApiClient.post('/api/Podcasts/SaveEpisodeProgress', request)
+  return [QueryKeys.Podcasts, QueryKeys.Podcast]
 }
 
 /**

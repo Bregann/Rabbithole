@@ -73,10 +73,10 @@ namespace Rabbithole.Domain.Services.Requests
             {
                 ForeignArtistId = artist.ForeignArtistId,
                 Name = artist.ArtistName,
-                Disambiguation = string.IsNullOrWhiteSpace(artist.Disambiguation) ? null : artist.Disambiguation,
+                Disambiguation = artist.Disambiguation.TrimToNull(),
                 ArtistType = artist.ArtistType,
                 Status = artist.Status,
-                Overview = string.IsNullOrWhiteSpace(artist.Overview) ? null : artist.Overview.Trim(),
+                Overview = artist.Overview.TrimToNull(),
                 Genres = artist.Genres,
                 ImageUrl = artist.GetPictureUrl(),
                 FanartUrl = artist.GetFanartUrl(),

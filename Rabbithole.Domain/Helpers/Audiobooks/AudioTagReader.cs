@@ -1,5 +1,6 @@
 using ATL;
 using Rabbithole.Domain.DTOs.AudioTags;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Helpers.Audiobooks;
 using Serilog;
 
@@ -39,22 +40,20 @@ namespace Rabbithole.Domain.Helpers.Audiobooks
 
             return new AudioFileTags
             {
-                Title = Clean(track.Title),
-                Album = Clean(track.Album),
-                Artist = Clean(track.Artist),
-                AlbumArtist = Clean(track.AlbumArtist),
-                Composer = Clean(track.Composer),
-                Description = Clean(track.Description) ?? Clean(track.Comment),
+                Title = track.Title.TrimToNull(),
+                Album = track.Album.TrimToNull(),
+                Artist = track.Artist.TrimToNull(),
+                AlbumArtist = track.AlbumArtist.TrimToNull(),
+                Composer = track.Composer.TrimToNull(),
+                Description = track.Description.TrimToNull() ?? track.Comment.TrimToNull(),
                 Year = track.Year is > 0 ? track.Year : null,
                 DurationSeconds = track.DurationMs / 1000,
                 Chapters = track.Chapters
                     .OrderBy(x => x.StartTime)
-                    .Select(x => new AudioFileChapter { Title = Clean(x.Title), StartSeconds = x.StartTime / 1000.0 })
+                    .Select(x => new AudioFileChapter { Title = x.Title.TrimToNull(), StartSeconds = x.StartTime / 1000.0 })
                     .ToArray(),
                 Picture = picture?.PictureData
             };
         }
-
-        private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 }

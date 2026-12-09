@@ -55,10 +55,10 @@ namespace Rabbithole.Domain.Helpers.Audiobooks
         /// <summary>A book is known by its folder, or by its file when it's one of several .m4b books in a folder</summary>
         private static AudiobookFolder ToBook(string rootPath, string bookPath, FileInfo[] files, string? coverImagePath) => new()
         {
-            RelativePath = RelativePath(rootPath, bookPath),
+            RelativePath = bookPath.ToRelativePath(rootPath),
             Files = files.Select(x => new AudiobookFolderFile
             {
-                RelativePath = RelativePath(rootPath, x.FullName),
+                RelativePath = x.FullName.ToRelativePath(rootPath),
                 FullPath = x.FullName,
                 SizeBytes = x.Length,
                 ModifiedAt = x.LastWriteTimeUtc
@@ -100,7 +100,5 @@ namespace Rabbithole.Domain.Helpers.Audiobooks
                 return [];
             }
         }
-
-        private static string RelativePath(string rootPath, string fullPath) => Path.GetRelativePath(rootPath, fullPath).Replace('\\', '/');
     }
 }

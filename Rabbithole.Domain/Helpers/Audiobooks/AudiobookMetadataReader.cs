@@ -86,9 +86,10 @@ namespace Rabbithole.Domain.Helpers.Audiobooks
         private static string UntaggedTitle(string bookPath, string filePath)
         {
             var name = Path.GetFileNameWithoutExtension(filePath);
-            var folder = Path.GetDirectoryName(Path.GetRelativePath(bookPath, filePath))?.Replace('\\', '/');
+            var relative = filePath.ToRelativePath(bookPath);
+            var lastSlash = relative.LastIndexOf('/');
 
-            return string.IsNullOrEmpty(folder) ? name : $"{folder.Replace("/", " · ")} · {name}";
+            return lastSlash < 0 ? name : $"{relative[..lastSlash].Replace("/", " · ")} · {name}";
         }
 
         private static byte[]? ReadCoverImage(string? path)

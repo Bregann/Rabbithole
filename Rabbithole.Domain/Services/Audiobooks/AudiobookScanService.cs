@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.DTOs.Audiobooks;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Audiobooks;
 using Rabbithole.Domain.Interfaces.Helpers.Audiobooks;
 using Rabbithole.Domain.Interfaces.Helpers.Images;
@@ -105,9 +106,9 @@ namespace Rabbithole.Domain.Services.Audiobooks
                 await context.AudiobookCovers.Where(x => x.AudiobookId == book.Id).ExecuteDeleteAsync();
             }
 
-            book.Title = Truncate(metadata.Title, 500)!;
-            book.Author = Truncate(metadata.Author, 500);
-            book.Narrator = Truncate(metadata.Narrator, 500);
+            book.Title = metadata.Title.Truncate(500);
+            book.Author = metadata.Author.Truncate(500);
+            book.Narrator = metadata.Narrator.Truncate(500);
             book.Description = metadata.Description;
             book.Year = metadata.Year;
             book.DurationSeconds = metadata.Files.Sum(x => x.DurationSeconds);
@@ -128,7 +129,7 @@ namespace Rabbithole.Domain.Services.Audiobooks
                 }
 
                 file.RelativePath = source.RelativePath;
-                file.Title = Truncate(source.Title, 500)!;
+                file.Title = source.Title.Truncate(500);
                 file.DurationSeconds = source.DurationSeconds;
                 file.ContentType = source.ContentType;
                 file.SizeBytes = source.SizeBytes;
@@ -142,7 +143,7 @@ namespace Rabbithole.Domain.Services.Audiobooks
             book.Chapters = metadata.Chapters.Select((x, i) => new AudiobookChapter
             {
                 Index = i,
-                Title = Truncate(x.Title, 500)!,
+                Title = x.Title.Truncate(500),
                 FileIndex = x.FileIndex,
                 StartSeconds = x.StartSeconds,
                 DurationSeconds = x.DurationSeconds
@@ -184,7 +185,5 @@ namespace Rabbithole.Domain.Services.Audiobooks
 
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
         }
-
-        private static string? Truncate(string? value, int length) => value == null || value.Length <= length ? value : value[..length];
     }
 }
