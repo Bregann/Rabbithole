@@ -1,18 +1,26 @@
 using Rabbithole.Domain.DTOs.Library;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Library;
+using Rabbithole.Domain.Interfaces.Api.Podcasts;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Library
 {
-    public class LibraryCoverArtService(INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : ILibraryCoverArtService
+    /// <summary>Navidrome's covers, and podcasts' artwork (stored by Rabbithole), behind one endpoint</summary>
+    public class LibraryCoverArtService(INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper, IPodcastMediaService podcastMediaService) : ILibraryCoverArtService
     {
         // Covers are only ever shown at a few sizes; snapping to them keeps the browser cache effective
         private static readonly int[] _sizes = [64, 160, 300, 600];
 
         public async Task<Result<CoverArtResult>> GetCoverArt(string coverArtId, int size)
         {
+            if (coverArtId.TryGetPodcastCoverId(out var podcastId))
+            {
+                return await podcastMediaService.GetPodcastImage(podcastId, size);
+            }
+
             var credentials = await currentUserHelper.GetCredentials();
             var snappedSize = _sizes.FirstOrDefault(x => x >= size, _sizes[^1]);
             var cover = await navidromeClient.GetCoverArt(credentials, coverArtId, snappedSize);

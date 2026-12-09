@@ -51,6 +51,9 @@ namespace Rabbithole.Domain.Enums
 
         // An slskd API key. Any key shows the status; reconnecting needs slskd's primary key (SLSKD_API_KEY on its container)
         SlskdApiKey,
+        // Where podcast search goes, e.g. https://itunes.apple.com (Apple's free podcast directory). Leave it out to add podcasts
+        // by their feed link only: searching sends what's typed to that directory
+        PodcastSearchUrl,
 
         // Key for reporting to Project Monitor (copy it from its Manage projects page)
         ProjectMonitorApiKey,

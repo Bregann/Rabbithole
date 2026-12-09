@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import Svg, { Circle, Path, Rect } from 'react-native-svg'
+import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg'
 
 export type IconName =
   | 'home' | 'search' | 'discover' | 'library' | 'playlists' | 'settings'
@@ -7,6 +7,7 @@ export type IconName =
   | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
   | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'download' | 'downloaded' | 'graph' | 'refresh' | 'stop'
+  | 'podcast' | 'skipBack' | 'skipForward' | 'link'
 
 interface IconProps {
   name: IconName
@@ -68,7 +69,14 @@ const shapes: Record<IconName, ReactNode> = {
   graph: <><Circle cx={12} cy={12} r={2.5} /><Circle cx={5} cy={6} r={2} /><Circle cx={19} cy={6} r={2} /><Circle cx={6} cy={19} r={2} /><Circle cx={19} cy={17} r={2} /><Path d="M6.6 7.3 10 10.4M17.4 7.3 14 10.4M7.4 17.6l2.8-3.8M17.2 15.9l-3-2.4" /></>,
   refresh: <Path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
   stop: <Rect x={6} y={6} width={12} height={12} rx={1.5} />,
+  podcast: <><Circle cx={12} cy={11} r={2} /><Path d="M8.5 14.5a5 5 0 1 1 7 0M5.6 17.4a9 9 0 1 1 12.8 0M12 13v8" /></>,
+  skipBack: <Path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5" />,
+  skipForward: <Path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5" />,
+  link: <Path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />,
 }
+
+// The seconds a skip button jumps, drawn inside its arrow
+const skipSeconds: Partial<Record<IconName, string>> = { skipBack: '15', skipForward: '30' }
 
 export default function Icon({ name, size = 22, colour }: IconProps) {
   const isFilled = filled.includes(name)
@@ -85,6 +93,11 @@ export default function Icon({ name, size = 22, colour }: IconProps) {
       strokeLinejoin="round"
     >
       {shapes[name]}
+      {skipSeconds[name] !== undefined && (
+        <SvgText x={12} y={15} fontSize={7.5} fontWeight="700" textAnchor="middle" fill={colour} stroke="none">
+          {skipSeconds[name]}
+        </SvgText>
+      )}
     </Svg>
   )
 }

@@ -1,3 +1,5 @@
+import { MediaKind } from '@/interfaces/api/enums/MediaKind'
+
 export interface SongItem {
   id: string
   title: string
@@ -5,6 +7,8 @@ export interface SongItem {
   artistId: string | null
   albumName: string
   albumId: string | null
+  /** Set for an episode: the podcast its name links to, in place of an artist or album */
+  podcastId: number | null
   coverArtId: string | null
   /** The original file's MIME type, e.g. audio/flac */
   contentType: string | null
@@ -12,4 +16,6 @@ export interface SongItem {
   trackNumber: number | null
   isFavourite: boolean
   playCount: number
+  /** Podcast episodes play through the same queue as songs */
+  kind: MediaKind
 }

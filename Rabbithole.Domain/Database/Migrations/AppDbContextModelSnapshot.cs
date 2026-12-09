@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208125552_AddYouTubeDownloads";
+    public override string LastMigrationId => "20261209201458_AddPodcastEpisodeNumbers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -150,6 +150,201 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("PlaylistPlays");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastEpisode", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AudioUrl")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("ContentType")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("EpisodeNumber")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Guid")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<int>("PodcastFeedId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("PublishedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("SeasonNumber")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PodcastFeedId", "Guid")
+                    .IsUnique();
+
+                b.HasIndex("PodcastFeedId", "PublishedAt");
+
+                b.ToTable("PodcastEpisodes");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastEpisodeProgress", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("IsPlayed")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("PodcastEpisodeId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PositionSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PodcastEpisodeId");
+
+                b.HasIndex("UserId", "PodcastEpisodeId")
+                    .IsUnique();
+
+                b.HasIndex("UserId", "UpdatedAt");
+
+                b.ToTable("PodcastEpisodeProgress");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastFeed", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Author")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<string>("FeedUrl")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<DateTime>("LastRefreshedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("WebsiteUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FeedUrl")
+                    .IsUnique();
+
+                b.ToTable("PodcastFeeds");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastFeedImage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<byte[]>("Data")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<int>("PodcastFeedId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Size")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PodcastFeedId", "Size")
+                    .IsUnique();
+
+                b.ToTable("PodcastFeedImages");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastSubscription", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("PodcastFeedId")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("SubscribedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PodcastFeedId");
+
+                b.HasIndex("UserId", "PodcastFeedId")
+                    .IsUnique();
+
+                b.ToTable("PodcastSubscriptions");
             });
 
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.User", b =>
@@ -293,6 +488,66 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastEpisode", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.PodcastFeed", "PodcastFeed")
+                    .WithMany("Episodes")
+                    .HasForeignKey("PodcastFeedId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("PodcastFeed");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastEpisodeProgress", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.PodcastEpisode", "PodcastEpisode")
+                    .WithMany()
+                    .HasForeignKey("PodcastEpisodeId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("PodcastEpisode");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastFeedImage", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.PodcastFeed", "PodcastFeed")
+                    .WithMany()
+                    .HasForeignKey("PodcastFeedId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("PodcastFeed");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastSubscription", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.PodcastFeed", "PodcastFeed")
+                    .WithMany()
+                    .HasForeignKey("PodcastFeedId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("PodcastFeed");
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.UserRefreshToken", b =>
             {
                 b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
@@ -313,6 +568,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastFeed", b =>
+            {
+                b.Navigation("Episodes");
             });
 #pragma warning restore 612, 618
     }

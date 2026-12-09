@@ -46,11 +46,12 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Discord, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, YouTube
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Discord, Http, Images, Lidarr, ListenBrainz, Lrclib, Navidrome, Podcasts, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, YouTube
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
 │   ├── MockListenBrainz/            # DEBUG-only stand-in ListenBrainz, used alongside the mock Navidrome
+│   ├── MockPodcasts/                # DEBUG-only podcast feeds, directory search and episode audio, used alongside the mock Navidrome
 │   ├── MockAudioMuse/               # DEBUG-only stand-in AudioMuse, used alongside the mock Navidrome
 │   ├── MockLidarr/                  # DEBUG-only stand-in Lidarr (catalogue, releases, downloads), when LidarrUrl is empty
 │   ├── MockSlskd/                   # DEBUG-only stand-in slskd that drops its Soulseek connection now and then
@@ -65,6 +66,7 @@ Rabbithole.sln
 │   ├── Helpers/<Area>/              # Helper and client tests (e.g. NavidromeClientTests with a mocked HttpMessageHandler)
 │   ├── MockNavidrome/               # MockNavidromeClientTests
 │   ├── MockListenBrainz/            # MockListenBrainzClientTests
+│   ├── MockPodcasts/                # MockPodcastClientsTests
 │   ├── MockAudioMuse/               # MockAudioMuseClientTests
 │   ├── MockLidarr/, MockSlskd/, MockDeezer/
 │   ├── MockLrclib/                  # MockLrclibClientTests
@@ -91,9 +93,11 @@ Features (use these names for folders across Domain, Tests and the app; never na
   (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, artist pages like Lidarr's that add an artist unmonitored when opened and never remove or unmonitor anything, interactive release
   search and Soulseek status from slskd). "Songs that fit this playlist" (`PlaylistSuggestionsService`, under `Playlists`)
   reuses radio's similar songs, seeded from songs spread through the playlist.
-- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
+- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
+  `Podcasts` (Rabbithole's own: Navidrome has none. Follow by directory search or feed link, hourly refresh job, per-user progress,
+  episodes in the same queue as songs).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
-- **Later:** `Feedback` (blocklist), `Podcasts`.
+- **Later:** `Feedback` (blocklist).
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
 
@@ -165,6 +169,8 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   nothing there with "unavailable"), and its downloads take ten seconds and save nothing ("fail" in the link fails half way).
   DEBUG seeds those settings from `LIDARR_URL`, `LIDARR_API_KEY`, `SLSKD_URL`, `SLSKD_API_KEY`, `DEEZER_URL` and
   `YOUTUBE_DOWNLOAD_PATH` (empty = mock).
+  The podcast clients are `MockPodcasts` too: four made-up feeds at `https://feeds.mock.rabbithole/<slug>.xml`, a directory search
+  ("podcast" finds them all), generated artwork and short generated episode audio.
 
 ### Controllers (`Rabbithole.Core/Controllers`)
 - Thin. One service call per action. **No business logic, no try/catch, no DbContext.**
@@ -234,6 +240,9 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 | `ISlskdClient` | slskd with `X-API-Key`: Soulseek connection state (`/api/v0/application`, any key), reconnect (`PUT /api/v0/server`, needs slskd's primary key). Off until `SlskdUrl` + `SlskdApiKey` exist | requests |
 | `IAudioMuseClient` | Sonic similarity (`/api/similar_tracks`). Optional: off until the `AudioMuseUrl` setting exists | radio |
 | `IYtDlpClient` | Not HTTP: runs yt-dlp in the container through `IProcessRunner` (arguments, never a shell) to read a link and save it as m4a into `YouTubeDownloadPath`. Only YouTube links reach it (`IsYouTubeUrl()`). Off until that setting exists | requests |
+| `IPodcastFeedClient` | Any podcast's RSS feed (parsed by `IPodcastFeedParser`). Through `PublicNetworkHandler`: never home network addresses | podcasts |
+| `IPodcastSearchClient` | The iTunes Search API, no key. Optional: off until the `PodcastSearchUrl` setting exists (then podcasts are added by link only) | podcasts |
+| `IPodcastMediaClient` | Episode audio (Range passed through) and podcast artwork from the podcast's own hosts, through `PublicNetworkHandler` | podcasts |
 
 - Clients only translate HTTP ↔ `DTOs/<Upstream>` types. No business rules in clients.
 - Typed `HttpClient` with an explicit timeout.
@@ -257,8 +266,9 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 - Updates and deletes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`; check the affected row count and return `Result.NotFoundFail(...)` when it's 0.
 - Store all times as UTC.
 - Migrations live in `Database/Migrations`. **Ben creates them with `dotnet ef`; never hand-write or edit a migration.**
-- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings. Library data, playlists,
-  stars and the play queue stay in Navidrome.
+- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, and podcasts (feeds,
+  episodes, resized artwork, who follows what and each user's place in each episode). Library data, playlists, stars and the play
+  queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
 - Requests: `DTOs/<Feature>/Requests/<Action>Request.cs`, namespace `...DTOs.<Feature>.Requests`.
@@ -402,6 +412,10 @@ rabbithole.app/
 - Playback is **expo-audio** on every platform. The engine holds a small playlist (the current song, one before, three after) so the
   next song starts natively with the screen off, and gives lock-screen, notification and media-key controls (Media Session on the web).
   The player context owns the queue and keeps that playlist in step with it. Background playback on Android needs a development build.
+- **Episodes are queue items too.** A podcast episode is a `SongItem` with `kind: 'Episode'` and media id `episode-<id>` (its podcast's
+  cover is `podcast-<id>`), so it streams, casts and shows its artwork through the song endpoints. The player doesn't scrobble or
+  prefetch episodes, saves their place (`player/episodeProgressTracker.ts`: every 15 s, on pause and when moving on), plays them at the
+  device's spoken-word speed, and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
   Write single quotes, no semicolons. No `setState` inside `useEffect` to sync from props: seed state from props and remount with a `key`.
 

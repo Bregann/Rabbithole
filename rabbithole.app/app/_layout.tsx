@@ -112,6 +112,9 @@ function RootNavigator() {
               <Stack.Screen name="(stack)/requests" />
               <Stack.Screen name="(stack)/request-artist/[id]" />
               <Stack.Screen name="(stack)/releases/[id]" />
+              <Stack.Screen name="(stack)/podcasts" />
+              <Stack.Screen name="(stack)/podcast/[id]" />
+              <Stack.Screen name="(stack)/podcast-search" />
               <Stack.Screen name="(stack)/settings" />
               <Stack.Screen
                 name="(stack)/now-playing"

@@ -79,8 +79,8 @@ namespace Rabbithole.Domain.Services.Requests
             {
                 UserId = currentUserHelper.UserId,
                 Url = url,
-                Title = Truncate(TitleOf(info.Value), 512),
-                Channel = ChannelOf(info.Value) is { } channel ? Truncate(channel, 512) : null,
+                Title = TitleOf(info.Value).Truncate(512),
+                Channel = ChannelOf(info.Value).Truncate(512),
                 ThumbnailUrl = ThumbnailOf(info.Value) is { Length: <= 2048 } thumbnail ? thumbnail : null,
                 ItemCount = isPlaylist ? Math.Min(info.Value.PlaylistCount ?? info.Value.Entries.Length, MaxPlaylistItems) : 1,
                 Status = YouTubeDownloadStatus.Queued,
@@ -169,7 +169,5 @@ namespace Rabbithole.Domain.Services.Requests
             info.Thumbnail
             ?? info.Thumbnails.LastOrDefault(x => x.Url != null)?.Url
             ?? info.Entries.FirstOrDefault()?.Thumbnails.LastOrDefault(x => x.Url != null)?.Url;
-
-        private static string Truncate(string value, int length) => value.Length <= length ? value : value[..length];
     }
 }

@@ -1,5 +1,6 @@
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { CacheStatus } from '@/interfaces/player/CacheStatus'
+import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 
 export const qualityLabels: Record<StreamQuality, string> = {
@@ -34,6 +35,8 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'PLAYING RADIO'
     case 'suggestions':
       return 'PLAYING SUGGESTIONS'
+    case 'podcast':
+      return 'PLAYING PODCAST'
     default:
       return 'NOW PLAYING'
   }
@@ -41,3 +44,7 @@ export const playSourceLabel = (source: PlaySource | null): string => {
 
 /** Saved on the device, downloaded or cached: it plays without the network */
 export const isOnDevice = (status: CacheStatus): boolean => status === 'downloaded' || status === 'cached'
+
+/** "Artist · Album" for a song; an episode's podcast stands in for both, so it's named once */
+export const songByline = (song: SongItem): string =>
+  (song.kind === 'Episode' ? song.artistName : `${song.artistName} · ${song.albumName}`)

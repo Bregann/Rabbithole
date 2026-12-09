@@ -1,5 +1,6 @@
 import ActionsMenu from '@/components/menus/ActionsMenu'
 import MenuItem from '@/components/menus/MenuItem'
+import { songByline } from '@/helpers/ui/playerHelper'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { MenuAnchor } from '@/interfaces/MenuAnchor'
 
@@ -15,6 +16,7 @@ interface SongActionsModalProps {
   onGoToRadio: () => void
   onGoToAlbum: () => void
   onGoToArtist: () => void
+  onGoToPodcast: () => void
   onRemoveFromPlaylist: () => void
   onRemoveFromQueue: () => void
   onClose: () => void
@@ -22,12 +24,14 @@ interface SongActionsModalProps {
 
 export default function SongActionsModal(props: SongActionsModalProps) {
   const { song } = props
+  // Episodes aren't in Navidrome, so playlists and radio can't take them
+  const isSong = song.kind === 'Song'
 
   return (
     <ActionsMenu
       anchor={props.anchor}
       title={song.title}
-      subtitle={`${song.artistName} · ${song.albumName}`}
+      subtitle={songByline(song)}
       coverArtId={song.coverArtId}
       onClose={props.onClose}
     >
@@ -35,9 +39,14 @@ export default function SongActionsModal(props: SongActionsModalProps) {
         <>
           <MenuItem compact={compact} icon="playNext" label="Play next" onPress={props.onPlayNext} />
           <MenuItem compact={compact} icon="addToQueue" label="Add to queue" onPress={props.onAddToQueue} />
-          <MenuItem compact={compact} icon="playlists" label="Add to playlist" onPress={props.onAddToPlaylist} />
-          <MenuItem compact={compact} icon="radio" label="Start radio" onPress={props.onStartRadio} />
-          <MenuItem compact={compact} icon="queue" label="Go to radio" onPress={props.onGoToRadio} />
+          {isSong && (
+            <>
+              <MenuItem compact={compact} icon="playlists" label="Add to playlist" onPress={props.onAddToPlaylist} />
+              <MenuItem compact={compact} icon="radio" label="Start radio" onPress={props.onStartRadio} />
+              <MenuItem compact={compact} icon="queue" label="Go to radio" onPress={props.onGoToRadio} />
+            </>
+          )}
+          {song.podcastId !== null && <MenuItem compact={compact} icon="podcast" label="Go to podcast" onPress={props.onGoToPodcast} />}
           {song.albumId !== null && <MenuItem compact={compact} icon="disc" label="Go to album" onPress={props.onGoToAlbum} />}
           {song.artistId !== null && <MenuItem compact={compact} icon="person" label="Go to artist" onPress={props.onGoToArtist} />}
           {props.canRemoveFromQueue && (

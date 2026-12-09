@@ -41,17 +41,19 @@ export default function NowPlayingInfo({ song, onOpenNowPlaying, onOpenArtist, o
         <Pressable onPress={onOpenNowPlaying} accessibilityRole="link" {...contextMenu}>
           <Text style={styles.songTitle} numberOfLines={1}>{song.title}</Text>
         </Pressable>
-        <Pressable onPress={onOpenArtist} accessibilityRole="link" disabled={song.artistId === null}>
+        <Pressable onPress={onOpenArtist} accessibilityRole="link" disabled={song.artistId === null && song.podcastId === null}>
           <Text style={styles.songArtist} numberOfLines={1}>{song.artistName}</Text>
         </Pressable>
       </View>
-      <IconButton
-        icon={song.isFavourite ? 'heart' : 'heartOutline'}
-        label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
-        onPress={onToggleFavourite}
-        iconSize={18}
-        colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
-      />
+      {song.kind === 'Song' && (
+        <IconButton
+          icon={song.isFavourite ? 'heart' : 'heartOutline'}
+          label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
+          onPress={onToggleFavourite}
+          iconSize={18}
+          colour={song.isFavourite ? theme.colours.accent : theme.colours.muted}
+        />
+      )}
     </View>
   )
 }

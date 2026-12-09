@@ -1,13 +1,15 @@
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { useRouter } from 'expo-router'
 
-/** Opens a song's artist or album page, for the clickable names in track rows */
+/** Opens a song's artist or album page, for the clickable names in track rows. An episode's "artist" is its podcast */
 export function useSongLinks() {
   const router = useRouter()
 
   return {
     openArtist: (song: SongItem) => {
-      if (song.artistId !== null) {
+      if (song.podcastId !== null) {
+        router.push({ pathname: '/podcast/[id]', params: { id: String(song.podcastId) } })
+      } else if (song.artistId !== null) {
         router.push({ pathname: '/artist/[id]', params: { id: song.artistId } })
       }
     },

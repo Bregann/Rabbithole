@@ -48,6 +48,11 @@ export enum QueryKeys {
   YouTubeInfo = 'youTubeInfo',
   YouTubeDownloads = 'youTubeDownloads',
 
+  // ── Podcasts ──
+  Podcasts = 'podcasts',
+  Podcast = 'podcast',
+  PodcastSearch = 'podcastSearch',
+
   // ── Settings ──
   AccountSettings = 'accountSettings',
 

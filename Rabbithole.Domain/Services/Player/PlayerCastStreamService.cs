@@ -4,13 +4,15 @@ using Rabbithole.Domain.DTOs.Player;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Player;
+using Rabbithole.Domain.Interfaces.Api.Podcasts;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Player
 {
-    public class PlayerCastStreamService(ICastLinkProtector castLinkProtector, IUserCredentialsHelper userCredentialsHelper, INavidromeClient navidromeClient) : IPlayerCastStreamService
+    public class PlayerCastStreamService(ICastLinkProtector castLinkProtector, IUserCredentialsHelper userCredentialsHelper, INavidromeClient navidromeClient,
+        IPodcastMediaService podcastMediaService) : IPlayerCastStreamService
     {
         private const string ExpiredError = "This cast link has expired";
 
@@ -24,6 +26,11 @@ namespace Rabbithole.Domain.Services.Player
             if (link == null || credentials == null)
             {
                 return Result.UnauthorizedFail<StreamResult>(ExpiredError);
+            }
+
+            if (link.Id.TryGetEpisodeId(out var episodeId))
+            {
+                return await podcastMediaService.StreamEpisode(episodeId, range);
             }
 
             var stream = await navidromeClient.Stream(credentials, link.Id, link.Quality.ToMaxBitRate(), link.Quality.ToTranscodeFormat(), range);
@@ -51,6 +58,11 @@ namespace Rabbithole.Domain.Services.Player
             if (link == null || credentials == null)
             {
                 return Result.UnauthorizedFail<CoverArtResult>(ExpiredError);
+            }
+
+            if (link.Id.TryGetPodcastCoverId(out var podcastId))
+            {
+                return await podcastMediaService.GetPodcastImage(podcastId, CoverArtSize);
             }
 
             var cover = await navidromeClient.GetCoverArt(credentials, link.Id, CoverArtSize);

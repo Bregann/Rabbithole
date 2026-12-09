@@ -41,7 +41,7 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
   const contextMenu = useContextMenuProps(onMore)
-  const artistLink = isDesktop && song.artistId !== null ? onOpenArtist : undefined
+  const artistLink = isDesktop && (song.artistId !== null || song.podcastId !== null) ? onOpenArtist : undefined
   const albumLink = isDesktop && song.albumId !== null ? onOpenAlbum : undefined
 
   return (
@@ -66,7 +66,7 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
           <TrackLink label={song.albumName} textStyle={styles.trackArtist} onPress={albumLink} />
         </View>
       )}
-      {onToggleFavourite !== undefined && (isDesktop || song.isFavourite) && (
+      {onToggleFavourite !== undefined && song.kind === 'Song' && (isDesktop || song.isFavourite) && (
         <IconButton
           icon={song.isFavourite ? 'heart' : 'heartOutline'}
           label={song.isFavourite ? 'Unfavourite' : 'Favourite'}

@@ -177,6 +177,7 @@ export function createSonosEngine(network: LocalNetwork, coordinator: SonosCoord
     },
     // The group's own volume (the Sonos app, its buttons), not the app's volume for this device
     setVolume: () => {},
+    setRate: () => {},
     stop: () => {
       wanted = []
       queued = []
