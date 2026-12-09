@@ -37,6 +37,8 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'PLAYING SUGGESTIONS'
     case 'podcast':
       return 'PLAYING PODCAST'
+    case 'audiobook':
+      return 'PLAYING AUDIOBOOK'
     default:
       return 'NOW PLAYING'
   }
@@ -45,6 +47,13 @@ export const playSourceLabel = (source: PlaySource | null): string => {
 /** Saved on the device, downloaded or cached: it plays without the network */
 export const isOnDevice = (status: CacheStatus): boolean => status === 'downloaded' || status === 'cached'
 
-/** "Artist · Album" for a song; an episode's podcast stands in for both, so it's named once */
+/** "Artist · Album" for a song, "Author · Book" for an audiobook; an episode's podcast stands in for both, so it's named once */
 export const songByline = (song: SongItem): string =>
   (song.kind === 'Episode' ? song.artistName : `${song.artistName} · ${song.albumName}`)
+
+/** Episodes and audiobooks: they get skip and speed controls, keep their place, and aren't scrobbled */
+export const isSpokenWord = (song: SongItem | null): boolean => song !== null && song.kind !== 'Song'
+
+/** Whether the song's byline goes somewhere: its artist, or the podcast or audiobook it's from */
+export const hasBylineLink = (song: SongItem): boolean =>
+  song.artistId !== null || song.podcastId !== null || song.audiobookId !== null

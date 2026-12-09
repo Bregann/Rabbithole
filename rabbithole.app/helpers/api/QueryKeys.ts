@@ -53,6 +53,10 @@ export enum QueryKeys {
   Podcast = 'podcast',
   PodcastSearch = 'podcastSearch',
 
+  // ── Audiobooks ──
+  Audiobooks = 'audiobooks',
+  Audiobook = 'audiobook',
+
   // ── Settings ──
   AccountSettings = 'accountSettings',
 

@@ -2,6 +2,10 @@ namespace Rabbithole.Domain.Enums
 {
     public enum EnvironmentalSettingEnum
     {
+        // The audiobooks folder as the rabbitholeapi container sees it, e.g. /audiobooks (mount it read-only). One folder per book,
+        // e.g. /audiobooks/Author/Title/*.m4b. Leave it out to hide audiobooks
+        AudiobooksPath,
+
         // AudioMuse-AI, which finds songs that sound alike for radio, e.g. http://192.168.1.100:8000. Optional: without it
         // radio uses Navidrome's similar songs
         AudioMuseUrl,

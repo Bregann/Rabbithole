@@ -62,6 +62,9 @@ export default function AppShell({ children }: AppShellProps) {
       case 'podcasts':
         router.navigate('/podcasts')
         break
+      case 'audiobooks':
+        router.navigate('/audiobooks')
+        break
       case 'settings':
         router.navigate('/settings')
         break

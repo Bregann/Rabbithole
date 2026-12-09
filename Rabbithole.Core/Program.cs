@@ -13,6 +13,7 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.AudioMuse;
+using Rabbithole.Domain.Helpers.Audiobooks;
 using Rabbithole.Domain.Helpers.Deezer;
 using Rabbithole.Domain.Helpers.Discord;
 using Rabbithole.Domain.Helpers.Http;
@@ -29,6 +30,7 @@ using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Slskd;
 using Rabbithole.Domain.Helpers.Startup;
 using Rabbithole.Domain.Helpers.YouTube;
+using Rabbithole.Domain.Interfaces.Api.Audiobooks;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discord;
 using Rabbithole.Domain.Interfaces.Api.Discover;
@@ -43,6 +45,7 @@ using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
+using Rabbithole.Domain.Interfaces.Helpers.Audiobooks;
 using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Discord;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
@@ -58,6 +61,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Requests;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
+using Rabbithole.Domain.Services.Audiobooks;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discord;
 using Rabbithole.Domain.Services.Discover;
@@ -133,6 +137,13 @@ builder.Services.AddSingleton<IPresenceCoverStore, PresenceCoverStore>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
 builder.Services.AddSingleton<IImageResizeHelper, ImageResizeHelper>();
 builder.Services.AddSingleton<IPodcastFeedParser, PodcastFeedParser>();
+builder.Services.AddSingleton<ILocalFileStreamer, LocalFileStreamer>();
+builder.Services.AddSingleton<IAudioTagReader, AudioTagReader>();
+builder.Services.AddSingleton<IAudiobookPathHelper, AudiobookPathHelper>();
+builder.Services.AddSingleton<IAudiobookFolderScanner, AudiobookFolderScanner>();
+builder.Services.AddSingleton<IAudiobookMetadataReader, AudiobookMetadataReader>();
+builder.Services.AddSingleton<IAudiobookUploadStore, AudiobookUploadStore>();
+builder.Services.AddSingleton<IAudiobookUploadVerifier, AudiobookUploadVerifier>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
 builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
@@ -265,6 +276,16 @@ builder.Services.AddScoped<IPodcastSearchService, PodcastSearchService>();
 builder.Services.AddScoped<IPodcastProgressService, PodcastProgressService>();
 builder.Services.AddScoped<IPodcastRefreshService, PodcastRefreshService>();
 builder.Services.AddScoped<IPodcastMediaService, PodcastMediaService>();
+
+// Audiobooks: read from the folder in the AudiobooksPath setting
+builder.Services.AddScoped<IAudiobookScanService, AudiobookScanService>();
+builder.Services.AddScoped<IAudiobookBrowseService, AudiobookBrowseService>();
+builder.Services.AddScoped<IAudiobookProgressService, AudiobookProgressService>();
+builder.Services.AddScoped<IAudiobookMediaService, AudiobookMediaService>();
+// Uploads go into the same folder, which then has to be mounted read-write
+builder.Services.AddScoped<IAudiobookUploadService, AudiobookUploadService>();
+builder.Services.AddScoped<IAudiobookUploadCompleteService, AudiobookUploadCompleteService>();
+builder.Services.AddScoped<IAudiobookUploadCleanupService, AudiobookUploadCleanupService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
@@ -516,5 +537,8 @@ app.MapHangfireDashboard("/hangfire", new DashboardOptions
 #if !DEBUG
 HangfireJobSetup.SetupRecurringJobs();
 #endif
+
+// Pick up books added while the API was down (quick when nothing changed)
+BackgroundJob.Enqueue<IAudiobookScanService>(service => service.ScanLibrary());
 
 app.Run();

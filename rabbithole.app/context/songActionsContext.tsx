@@ -125,6 +125,12 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
               router.push({ pathname: '/podcast/[id]', params: { id: String(target.song.podcastId) } })
             }
           }}
+          onGoToAudiobook={() => {
+            close()
+            if (target.song.audiobookId !== null) {
+              router.push({ pathname: '/audiobook/[id]', params: { id: String(target.song.audiobookId) } })
+            }
+          }}
           onRemoveFromPlaylist={() => {
             if (target.playlist !== undefined) {
               removeSong.mutate({ playlistId: target.playlist.id, songIndex: target.playlist.songIndex })

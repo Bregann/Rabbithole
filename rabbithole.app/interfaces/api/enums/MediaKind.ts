@@ -1,1 +1,1 @@
-export type MediaKind = 'Song' | 'Episode'
+export type MediaKind = 'Song' | 'Episode' | 'AudiobookPart'

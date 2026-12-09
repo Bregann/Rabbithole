@@ -17,6 +17,7 @@ export const episodeToSong = (episode: PodcastEpisodeItem): SongItem => ({
   albumName: episode.podcastTitle,
   albumId: null,
   podcastId: episode.podcastId,
+  audiobookId: null,
   coverArtId: episode.coverArtId,
   contentType: episode.contentType,
   durationSeconds: episode.durationSeconds,
@@ -25,8 +26,6 @@ export const episodeToSong = (episode: PodcastEpisodeItem): SongItem => ({
   playCount: 0,
   kind: 'Episode',
 })
-
-export const isEpisode = (song: SongItem | null): boolean => song?.kind === 'Episode'
 
 /** Where to start an episode: where the listener left it, or the start once it's been played */
 export const resumeSeconds = (episode: PodcastEpisodeItem): number => (episode.isPlayed ? 0 : episode.positionSeconds)

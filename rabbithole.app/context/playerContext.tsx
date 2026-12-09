@@ -6,8 +6,7 @@ import { authApiClient } from '@/helpers/api/apiClient'
 import { keychainHelper } from '@/helpers/auth'
 import { coverArtUrl, streamUrl, withMediaToken } from '@/helpers/api/mediaUrls'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
-import { isOnDevice } from '@/helpers/ui/playerHelper'
-import { isEpisode } from '@/helpers/ui/podcastHelper'
+import { isOnDevice, isSpokenWord } from '@/helpers/ui/playerHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { AudioEngine, AudioEngineEvents, AudioEngineTrack } from '@/interfaces/AudioEngine'
 import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
@@ -15,19 +14,20 @@ import { RecordPlaylistPlayRequest } from '@/interfaces/api/player/RecordPlaylis
 import { SavePlayQueueRequest } from '@/interfaces/api/player/SavePlayQueueRequest'
 import { ScrobbleRequest } from '@/interfaces/api/player/ScrobbleRequest'
 import { SaveEpisodeProgressRequest } from '@/interfaces/api/podcasts/SaveEpisodeProgressRequest'
+import { SaveAudiobookProgressRequest } from '@/interfaces/api/audiobooks/SaveAudiobookProgressRequest'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
 import { activeEngine } from '@/player/activeEngine'
-import {
-  EpisodeProgressTracker, advanceEpisodeTracker, emptyEpisodeTracker, hasUnsavedProgress, moveEpisodeTracker, startEpisodeTracker,
-} from '@/player/episodeProgressTracker'
 import { playerReducer } from '@/player/playerReducer'
 import { initialPlayerState } from '@/player/playerState'
 import { buildPlaylistWindow, PlaylistWindowEntry } from '@/player/playlistWindow'
 import { advanceTracker, emptyTracker, startTracker } from '@/player/scrobbleTracker'
 import { newShuffleSeed } from '@/player/shuffleHelper'
+import {
+  SpokenProgressTracker, advanceSpokenTracker, emptySpokenTracker, hasUnsavedProgress, moveSpokenTracker, startSpokenTracker,
+} from '@/player/spokenProgressTracker'
 import { QueryClient, useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 
@@ -101,23 +101,32 @@ const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, qua
   durationSeconds: entry.song.durationSeconds,
 })
 
+/** Posts the place in an episode or an audiobook part; resolves with the pages to refresh once it's saved */
+const postSpokenProgress = async (mediaId: string, kind: SpokenProgressTracker['kind'], positionSeconds: number): Promise<QueryKeys[]> => {
+  if (kind === 'AudiobookPart') {
+    const request: SaveAudiobookProgressRequest = { partId: mediaId, positionSeconds }
+    await authApiClient.post('/api/Audiobooks/SaveProgress', request)
+    return [QueryKeys.Audiobooks, QueryKeys.Audiobook]
+  }
+
+  const request: SaveEpisodeProgressRequest = { episodeId: mediaId, positionSeconds }
+  await authApiClient.post('/api/Podcasts/SaveEpisodeProgress', request)
+  return [QueryKeys.Podcasts, QueryKeys.Podcast]
+}
+
 /**
- * Saves the episode's place if it's moved since the last save. A queryClient refreshes the podcast pages once it's
- * saved: given when the listener stops or moves on, not for the saves made while it plays.
+ * Saves the place in the episode or audiobook if it's moved since the last save. A queryClient refreshes their pages
+ * once it's saved: given when the listener stops or moves on, not for the saves made while it plays.
  */
-const saveEpisodeProgress = (tracker: EpisodeProgressTracker, queryClient: QueryClient | null) => {
-  if (!hasUnsavedProgress(tracker) || tracker.episodeId === null) {
+const saveSpokenProgress = (tracker: SpokenProgressTracker, queryClient: QueryClient | null) => {
+  if (!hasUnsavedProgress(tracker) || tracker.mediaId === null) {
     return
   }
 
   tracker.savedPosition = tracker.position
-  const request: SaveEpisodeProgressRequest = { episodeId: tracker.episodeId, positionSeconds: Math.floor(tracker.position) }
 
-  authApiClient.post('/api/Podcasts/SaveEpisodeProgress', request)
-    .then(() => {
-      queryClient?.invalidateQueries({ queryKey: [QueryKeys.Podcasts] })
-      queryClient?.invalidateQueries({ queryKey: [QueryKeys.Podcast] })
-    })
+  postSpokenProgress(tracker.mediaId, tracker.kind, Math.floor(tracker.position))
+    .then((keys) => keys.forEach((key) => queryClient?.invalidateQueries({ queryKey: [key] })))
     .catch(() => {})
 }
 
@@ -153,8 +162,8 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   const qualityRef = useRef(quality)
   const progressRef = useRef(EMPTY_PROGRESS)
   const scrobbleRef = useRef(emptyTracker())
-  const episodeRef = useRef(emptyEpisodeTracker())
-  // The song the scrobble and episode trackers follow, so a song the engine moved on to by itself is noticed
+  const spokenRef = useRef(emptySpokenTracker())
+  // The song the scrobble and spoken-word trackers follow, so a song the engine moved on to by itself is noticed
   const trackedSongId = useRef<string | null>(null)
   const appliedLoadToken = useRef(0)
 
@@ -175,7 +184,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       engineRef.current.seek(target)
       // A seek isn't listening time
       scrobbleRef.current.lastPosition = target
-      moveEpisodeTracker(episodeRef.current, target)
+      moveSpokenTracker(spokenRef.current, target)
       progressRef.current = { ...progressRef.current, position: target }
       setProgress(progressRef.current)
     }
@@ -282,15 +291,15 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
           sendNowPlaying()
         }
 
-        if (advanceEpisodeTracker(episodeRef.current, position)) {
-          saveEpisodeProgress(episodeRef.current, null)
+        if (advanceSpokenTracker(spokenRef.current, position)) {
+          saveSpokenProgress(spokenRef.current, null)
         }
       },
       onStateChange: (isPlaying, isBuffering) => {
         dispatch({ type: 'playbackState', isPlaying, isBuffering })
 
         if (!isPlaying && !isBuffering) {
-          saveEpisodeProgress(episodeRef.current, queryClient)
+          saveSpokenProgress(spokenRef.current, queryClient)
         }
 
         if (isPlaying) {
@@ -318,25 +327,26 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     let cancelled = false
     const { entries, currentIndex } = playlistWindow
 
-    // Points the scrobble and episode trackers at the song now playing, saving the place in the episode it leaves
+    // Points the scrobble and spoken-word trackers at the song now playing, saving the place in the episode or book it leaves
     const followSong = (song: SongItem, startSeconds: number) => {
-      if (episodeRef.current.episodeId !== song.id) {
-        saveEpisodeProgress(episodeRef.current, queryClient)
+      if (spokenRef.current.mediaId !== song.id) {
+        saveSpokenProgress(spokenRef.current, queryClient)
       }
 
       trackedSongId.current = song.id
-      // Episodes aren't scrobbled: they aren't music, and Navidrome doesn't know them
-      scrobbleRef.current = isEpisode(song) ? emptyTracker() : startTracker(song.id, song.durationSeconds, startSeconds)
-      episodeRef.current = isEpisode(song) ? startEpisodeTracker(song.id, startSeconds) : emptyEpisodeTracker()
+      // Episodes and audiobooks aren't scrobbled: they aren't music, and Navidrome doesn't know them
+      const spoken = isSpokenWord(song)
+      scrobbleRef.current = spoken ? emptyTracker() : startTracker(song.id, song.durationSeconds, startSeconds)
+      spokenRef.current = spoken ? startSpokenTracker(song.id, song.kind, startSeconds) : emptySpokenTracker()
     }
 
     const sync = async () => {
       if (entries.length === 0) {
         appliedLoadToken.current = loadRequest.token
-        saveEpisodeProgress(episodeRef.current, queryClient)
+        saveSpokenProgress(spokenRef.current, queryClient)
         trackedSongId.current = null
         scrobbleRef.current = emptyTracker()
-        episodeRef.current = emptyEpisodeTracker()
+        spokenRef.current = emptySpokenTracker()
         windowRef.current = playlistWindow
         engine.stop()
         progressRef.current = EMPTY_PROGRESS
@@ -389,18 +399,18 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
 
   // Spoken word plays at the speed chosen for it; music always at normal speed
   const { queue, index } = state
-  const playingEpisode = index >= 0 && isEpisode(queue[index] ?? null)
+  const playingSpokenWord = index >= 0 && isSpokenWord(queue[index] ?? null)
   useEffect(() => {
-    engine.setRate(playingEpisode ? spokenSpeed : 1)
-  }, [engine, playingEpisode, spokenSpeed])
+    engine.setRate(playingSpokenWord ? spokenSpeed : 1)
+  }, [engine, playingSpokenWord, spokenSpeed])
 
-  // Download the next few songs ahead of time. Not episodes: they're long, and played once
+  // Download the next few songs ahead of time. Not episodes or audiobooks: they're long, and played once
   useEffect(() => {
     if (preloadCount === 0 || index < 0) {
       return
     }
 
-    const upcoming = queue.slice(index + 1, index + 1 + preloadCount).filter((song) => !isEpisode(song))
+    const upcoming = queue.slice(index + 1, index + 1 + preloadCount).filter((song) => !isSpokenWord(song))
     localAudio.prefetch(upcoming.map((song) => ({ songId: song.id, url: streamUrl(song.id, quality) })), quality)
   }, [queue, index, preloadCount, quality])
 

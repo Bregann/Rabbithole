@@ -16,8 +16,8 @@ namespace Rabbithole.Domain.Services.Player
     {
         public async Task<Result> Scrobble(ScrobbleRequest request)
         {
-            // Episodes aren't music: their progress is saved instead (PodcastProgressService)
-            if (request.SongId.IsEpisodeMediaId())
+            // Episodes and audiobooks aren't music: their progress is saved instead (PodcastProgressService, AudiobookProgressService)
+            if (request.SongId.IsSpokenWordMediaId())
             {
                 return Result.Ok();
             }

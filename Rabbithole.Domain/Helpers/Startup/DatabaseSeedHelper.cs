@@ -1,6 +1,7 @@
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.MockAudiobooks;
 
 namespace Rabbithole.Domain.Helpers.Startup
 {
@@ -21,6 +22,15 @@ namespace Rabbithole.Domain.Helpers.Startup
             {
                 Key = EnvironmentalSettingEnum.HangfirePassword.ToString(),
                 Value = "password"
+            });
+
+            // Set AUDIOBOOKS_PATH to use a real audiobooks folder; otherwise (or left empty in .env) a small generated one is
+            // written to the temp folder
+            var audiobooksPath = Environment.GetEnvironmentVariable("AUDIOBOOKS_PATH");
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.AudiobooksPath.ToString(),
+                Value = string.IsNullOrWhiteSpace(audiobooksPath) ? MockAudiobookLibrary.Create() : audiobooksPath
             });
 
             // Set NAVIDROME_URL before starting the API to use a real Navidrome locally

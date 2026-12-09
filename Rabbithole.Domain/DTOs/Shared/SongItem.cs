@@ -2,7 +2,7 @@ using Rabbithole.Domain.Enums;
 
 namespace Rabbithole.Domain.DTOs.Shared
 {
-    /// <summary>Anything the player can queue: a Navidrome song, or a podcast episode (see MediaIdExtensions)</summary>
+    /// <summary>Anything the player can queue: a Navidrome song, a podcast episode or a part of an audiobook (see MediaIdExtensions)</summary>
     public class SongItem
     {
         public MediaKind Kind { get; set; } = MediaKind.Song;
@@ -15,6 +15,9 @@ namespace Rabbithole.Domain.DTOs.Shared
 
         /// <summary>Set for an episode: the podcast its name links to, in place of an artist or album</summary>
         public int? PodcastId { get; set; }
+
+        /// <summary>Set for a part of an audiobook: the book its name links to</summary>
+        public int? AudiobookId { get; set; }
 
         public string? CoverArtId { get; set; }
 

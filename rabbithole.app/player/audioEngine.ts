@@ -78,6 +78,11 @@ const reportCurrentTrack = (player: AudioPlaylist) => {
 }
 
 const onStatus = (status: StatusWithError) => {
+  // Mid-edit statuses describe a half-built playlist; the next one after the edits says where things stand
+  if (applyingTracks) {
+    return
+  }
+
   events?.onProgress(status.currentTime, status.duration > 0 ? status.duration : tracks[status.currentIndex]?.durationSeconds ?? 0)
 
   if (status.playing !== wasPlaying || status.isBuffering !== wasBuffering) {

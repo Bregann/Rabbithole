@@ -3,9 +3,11 @@ using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Podcasts;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
+using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Results;
+using Rabbithole.Domain.Services.Audiobooks;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Podcasts;
 using Rabbithole.Tests.Infrastructure;
@@ -18,6 +20,7 @@ namespace Rabbithole.Tests.Services.Player
     {
         private Mock<INavidromeClient> _navidromeClient = null!;
         private Mock<IPodcastMediaClient> _podcastMediaClient = null!;
+        private TestAudioFolder _audiobooks = null!;
         private PlayerStreamService _playerStreamService = null!;
 
         protected override async Task CustomSetUp()
@@ -25,7 +28,15 @@ namespace Rabbithole.Tests.Services.Player
             await TestDatabaseSeedHelper.SeedTestUser(DbContext);
             _navidromeClient = MockFactory.CreateNavidromeClient();
             _podcastMediaClient = MockFactory.CreatePodcastMediaClient();
-            _playerStreamService = new PlayerStreamService(_navidromeClient.Object, MockFactory.CreateCurrentUserHelper().Object, new PodcastMediaService(DbContext, _podcastMediaClient.Object));
+            _audiobooks = new TestAudioFolder();
+            _playerStreamService = new PlayerStreamService(_navidromeClient.Object, MockFactory.CreateCurrentUserHelper().Object, new PodcastMediaService(DbContext, _podcastMediaClient.Object),
+                new AudiobookMediaService(DbContext, MockFactory.CreateAudiobookPathHelper(_audiobooks.Root), new LocalFileStreamer()));
+        }
+
+        [TearDown]
+        public void DisposeAudioFolder()
+        {
+            _audiobooks.Dispose();
         }
 
         [TestCase(StreamQuality.High, 320, "mp3")]
@@ -118,6 +129,37 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
             Assert.That(result.Error, Is.EqualTo("Episode not found"));
+        }
+
+        [Test]
+        public async Task Stream_ForAnAudiobookPart_ShouldStreamItFromTheFolderUntranscoded()
+        {
+            // Arrange
+            var book = await TestDatabaseSeedHelper.SeedAudiobook(DbContext);
+            var file = book.Files.Single();
+            _audiobooks.WriteFile(file.RelativePath, [1, 2, 3, 4, 5]);
+
+            // Act
+            var result = await _playerStreamService.Stream(file.Id.ToAudiobookPartMediaId(), StreamQuality.Low, "bytes=2-");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.ContentType, Is.EqualTo("audio/mpeg"));
+            Assert.That(result.Value.ContentRange, Is.EqualTo("bytes 2-4/5"));
+            await result.Value.Content.DisposeAsync();
+            _navidromeClient.Verify(x => x.Stream(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<string?>()), Times.Never);
+        }
+
+        [Test]
+        public async Task Stream_ForAnAudiobookPartNotInTheDatabase_ShouldReturnNotFound()
+        {
+            // Act
+            var result = await _playerStreamService.Stream(999.ToAudiobookPartMediaId(), StreamQuality.Original, null);
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
+            Assert.That(result.Error, Is.EqualTo("Audiobook not found"));
         }
     }
 }

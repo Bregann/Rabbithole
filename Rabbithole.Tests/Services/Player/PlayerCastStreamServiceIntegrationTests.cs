@@ -6,9 +6,11 @@ using Rabbithole.Domain.DTOs.Podcasts;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Helpers.Auth;
+using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Results;
+using Rabbithole.Domain.Services.Audiobooks;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Podcasts;
 using Rabbithole.Tests.Infrastructure;
@@ -23,6 +25,7 @@ namespace Rabbithole.Tests.Services.Player
         private CastLinkProtector _castLinkProtector = null!;
         private Mock<INavidromeClient> _navidromeClient = null!;
         private Mock<IPodcastMediaClient> _podcastMediaClient = null!;
+        private TestAudioFolder _audiobooks = null!;
         private PlayerCastStreamService _playerCastStreamService = null!;
 
         protected override async Task CustomSetUp()
@@ -31,7 +34,15 @@ namespace Rabbithole.Tests.Services.Player
             _castLinkProtector = new CastLinkProtector(new EphemeralDataProtectionProvider());
             _navidromeClient = MockFactory.CreateNavidromeClient();
             _podcastMediaClient = MockFactory.CreatePodcastMediaClient();
-            _playerCastStreamService = new PlayerCastStreamService(_castLinkProtector, MockFactory.CreateUserCredentialsHelper(_userId).Object, _navidromeClient.Object, new PodcastMediaService(DbContext, _podcastMediaClient.Object));
+            _audiobooks = new TestAudioFolder();
+            _playerCastStreamService = new PlayerCastStreamService(_castLinkProtector, MockFactory.CreateUserCredentialsHelper(_userId).Object, _navidromeClient.Object, new PodcastMediaService(DbContext, _podcastMediaClient.Object),
+                new AudiobookMediaService(DbContext, MockFactory.CreateAudiobookPathHelper(_audiobooks.Root), new LocalFileStreamer()));
+        }
+
+        [TearDown]
+        public void DisposeAudioFolder()
+        {
+            _audiobooks.Dispose();
         }
 
         private string Token(CastLinkKind kind, string id, StreamQuality quality = StreamQuality.High, int? userId = null, int expiresInMinutes = 60)
@@ -211,6 +222,41 @@ namespace Rabbithole.Tests.Services.Player
 
             // Act
             var result = await _playerCastStreamService.CastCoverArt(Token(CastLinkKind.CoverArt, podcast.Id.ToPodcastCoverArtId()));
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(((MemoryStream)result.Value.Content).ToArray(), Is.EqualTo(new byte[] { 6 }));
+            _navidromeClient.Verify(x => x.GetCoverArt(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [Test]
+        public async Task CastStream_ForAnAudiobookPart_ShouldStreamItFromTheFolder()
+        {
+            // Arrange
+            var book = await TestDatabaseSeedHelper.SeedAudiobook(DbContext);
+            var file = book.Files.Single();
+            _audiobooks.WriteFile(file.RelativePath, [1, 2, 3]);
+
+            // Act
+            var result = await _playerCastStreamService.CastStream(Token(CastLinkKind.Stream, file.Id.ToAudiobookPartMediaId()), null);
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.ContentType, Is.EqualTo("audio/mpeg"));
+            Assert.That(result.Value.ContentLength, Is.EqualTo(3));
+            await result.Value.Content.DisposeAsync();
+        }
+
+        [Test]
+        public async Task CastCoverArt_ForAnAudiobook_ShouldSendItsLargestCover()
+        {
+            // Arrange
+            var book = await TestDatabaseSeedHelper.SeedAudiobook(DbContext);
+            await TestDatabaseSeedHelper.SeedAudiobookCover(DbContext, book.Id, 160, [1]);
+            await TestDatabaseSeedHelper.SeedAudiobookCover(DbContext, book.Id, 600, [6]);
+
+            // Act
+            var result = await _playerCastStreamService.CastCoverArt(Token(CastLinkKind.CoverArt, book.Id.ToAudiobookCoverArtId()));
 
             // Assert
             Assert.That(result.Success, Is.True);
