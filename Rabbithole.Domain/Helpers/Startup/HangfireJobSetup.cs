@@ -14,6 +14,7 @@ namespace Rabbithole.Domain.Helpers.Startup
             RecurringJob.AddOrUpdate<IPodcastRefreshService>("PodcastRefresh", service => service.RefreshAllFeeds(), Cron.Hourly);
             // Books added to the folder show up within six hours, or straight away with "Scan now" on the Audiobooks page
             RecurringJob.AddOrUpdate<IAudiobookScanService>("AudiobookScan", service => service.ScanLibrary(), Cron.HourInterval(6));
+            RecurringJob.AddOrUpdate<IAudiobookUploadCleanupService>("AudiobookUploadCleanup", service => service.CleanUpAbandonedUploads(), Cron.Hourly);
 
             // YouTube changes often and old yt-dlp versions stop working, so it updates itself each night
             RecurringJob.AddOrUpdate<IYouTubeDownloadService>("UpdateYtDlp", service => service.UpdateYtDlp(), Cron.Daily(4));

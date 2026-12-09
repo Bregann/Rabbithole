@@ -34,6 +34,51 @@ export const makeAudiobookStyles = (theme: Theme) => StyleSheet.create({
     color: theme.colours.muted,
   },
 
+  // Upload
+  uploadForm: {
+    gap: 16,
+    maxWidth: 560,
+  },
+  uploadHint: {
+    maxWidth: 560,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+    color: theme.colours.muted,
+  },
+  uploadFileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: theme.colours.raised,
+  },
+  uploadFileSize: {
+    fontFamily: theme.fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    color: theme.colours.muted,
+  },
+  uploadActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  uploadChooseButton: {
+    alignSelf: 'flex-start',
+  },
+  uploadProblem: {
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    color: theme.colours.muted,
+  },
+  uploadProgress: {
+    gap: 8,
+    maxWidth: 560,
+  },
+
   // Chapters
   chapterRow: {
     flexDirection: 'row',

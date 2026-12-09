@@ -97,8 +97,8 @@ Features (use these names for folders across Domain, Tests and the app; never na
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
   `Podcasts` (Rabbithole's own: Navidrome has none. Follow by directory search or feed link, hourly refresh job, per-user progress,
   episodes in the same queue as songs),
-  `Audiobooks` (Rabbithole's own, from a read-only folder mounted into the API: a scan job, chapters from tags or files, per-user
-  progress, parts in the same queue as songs).
+  `Audiobooks` (Rabbithole's own, from a folder mounted into the API: a scan job, chapters from tags or files, per-user
+  progress, parts in the same queue as songs, and uploads from the app).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 - **Later:** `Feedback` (blocklist).
 
@@ -256,6 +256,12 @@ and `Part 3` folders join the book above; differently named `.m4b` files in one 
 and chapter marks with ATL.NET, `IAudiobookMetadataReader` turns them into a book (tags first, then the Author/Title folders), and
 `Helpers/Http/ILocalFileStreamer` serves a file with Range support. The scan job runs at start and every 6 hours; an unchanged book
 (same files, sizes and times) isn't reread, and a missing or empty folder removes nothing, as it's more likely an unmounted share.
+Anyone signed in can upload a book (`AudiobookUploadsController`): start it with the title, author and file list, send each file in
+8 MB chunks (`PUT UploadChunk`, the raw body, in order), then complete it. `IAudiobookUploadStore` stages files in the hidden
+`.uploads` folder inside the audiobooks folder (the scan skips hidden folders), named by index so an uploaded name never touches the
+disk unchecked. Completing reads every file (`IAudiobookUploadVerifier`: real audio with a length, a cover that decodes), discards the
+whole upload if one fails, moves the book into `Author/Title` (`ToSafeFileName()`) and scans so it's there straight away. There's no
+admin approval: the checks are the vetting. Unfinished uploads untouched for a day are cleared by `AudiobookUploadCleanup` (hourly).
 
 - Clients only translate HTTP ↔ `DTOs/<Upstream>` types. No business rules in clients.
 - Typed `HttpClient` with an explicit timeout.
@@ -281,7 +287,8 @@ and chapter marks with ATL.NET, `IAudiobookMetadataReader` turns them into a boo
 - Migrations live in `Database/Migrations`. **Ben creates them with `dotnet ef`; never hand-write or edit a migration.**
 - Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, podcasts (feeds,
   episodes, resized artwork, who follows what and each user's place in each episode) and audiobooks (what the scan found: books,
-  files, chapters, resized covers, and each user's place as a file index and position, so it survives a rescan). Library data, playlists, stars and the play
+  files, chapters, resized covers, and each user's place as a file index and position, so it survives a rescan, plus who uploaded which
+  book). Library data, playlists, stars and the play
   queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)

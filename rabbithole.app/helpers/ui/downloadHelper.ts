@@ -1,4 +1,4 @@
-import { formatCount, pluralise } from '@/helpers/ui/formatHelper'
+import { formatBytes, formatCount, pluralise } from '@/helpers/ui/formatHelper'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { CollectionDownloadStatus } from '@/interfaces/downloads/CollectionDownloadStatus'
@@ -13,19 +13,6 @@ const bytesPerSecond: Record<StreamQuality, number> = {
 
 // Bigger than this asks first
 export const LARGE_DOWNLOAD_BYTES = 1_000_000_000
-
-/** 84_200_000 → "84 MB", 1_240_000_000 → "1.2 GB" */
-export const formatBytes = (bytes: number): string => {
-  if (bytes >= 1_000_000_000) {
-    return `${(bytes / 1_000_000_000).toFixed(1)} GB`
-  }
-
-  if (bytes >= 1_000_000) {
-    return `${Math.round(bytes / 1_000_000)} MB`
-  }
-
-  return `${Math.max(1, Math.round(bytes / 1_000))} KB`
-}
 
 export const estimateDownloadBytes = (songs: SongItem[], quality: StreamQuality): number =>
   songs.reduce((total, song) => total + song.durationSeconds, 0) * bytesPerSecond[quality]

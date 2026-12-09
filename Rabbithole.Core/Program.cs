@@ -142,6 +142,8 @@ builder.Services.AddSingleton<IAudioTagReader, AudioTagReader>();
 builder.Services.AddSingleton<IAudiobookPathHelper, AudiobookPathHelper>();
 builder.Services.AddSingleton<IAudiobookFolderScanner, AudiobookFolderScanner>();
 builder.Services.AddSingleton<IAudiobookMetadataReader, AudiobookMetadataReader>();
+builder.Services.AddSingleton<IAudiobookUploadStore, AudiobookUploadStore>();
+builder.Services.AddSingleton<IAudiobookUploadVerifier, AudiobookUploadVerifier>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
 builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
@@ -280,6 +282,10 @@ builder.Services.AddScoped<IAudiobookScanService, AudiobookScanService>();
 builder.Services.AddScoped<IAudiobookBrowseService, AudiobookBrowseService>();
 builder.Services.AddScoped<IAudiobookProgressService, AudiobookProgressService>();
 builder.Services.AddScoped<IAudiobookMediaService, AudiobookMediaService>();
+// Uploads go into the same folder, which then has to be mounted read-write
+builder.Services.AddScoped<IAudiobookUploadService, AudiobookUploadService>();
+builder.Services.AddScoped<IAudiobookUploadCompleteService, AudiobookUploadCompleteService>();
+builder.Services.AddScoped<IAudiobookUploadCleanupService, AudiobookUploadCleanupService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();

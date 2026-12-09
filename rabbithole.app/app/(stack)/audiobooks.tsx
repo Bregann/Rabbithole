@@ -58,7 +58,12 @@ export default function AudiobooksScreen() {
       {!isDesktop && <BackButton />}
       <View style={styles.titleRow}>
         <Text style={[styles.title, !isDesktop && styles.titleCompact, styles.titleFlex]} accessibilityRole="header">Audiobooks</Text>
-        {data?.isEnabled === true && <Button label="Scan now" icon="repeat" loading={scan.isPending} onPress={() => scan.mutate()} />}
+        {data?.isEnabled === true && (
+          <View style={styles.titleActions}>
+            <Button label="Upload" icon="arrowUp" onPress={() => router.push('/audiobook-upload')} />
+            <Button label="Scan now" icon="repeat" loading={scan.isPending} onPress={() => scan.mutate()} />
+          </View>
+        )}
       </View>
 
       {isLoading && <StateView kind="loading" />}
@@ -76,7 +81,7 @@ export default function AudiobooksScreen() {
         <StateView
           kind="empty"
           title="No audiobooks yet"
-          message="Put each book in its own folder (Author/Title) in the audiobooks folder, then scan it."
+          message="Upload a book, or put each book in its own folder (Author/Title) in the audiobooks folder and scan it."
         />
       )}
 

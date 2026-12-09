@@ -16,6 +16,7 @@ export const privacyPolicySections: PolicySection[] = [
       'Your Navidrome username and password. You sign in with your Navidrome account, and the Rabbithole server keeps your password encrypted so it can talk to Navidrome for you. It is never stored in plain text.',
       'Sign-in tokens, so you stay signed in. On Android they are kept in the device\'s secure storage; on the web they are cookies the page itself can\'t read.',
       'When you signed up and last signed in, whether you are a Navidrome admin, and which playlists you played and when (for "recently played" on the home page).',
+      'Audiobooks you upload: the files you choose, with the title and author you give them, are saved in the household\'s audiobooks folder for everyone in the household to listen to, along with who uploaded them. Rabbithole only reads the files you pick, nothing else on your device.',
       'Your library, playlists, favourites, play counts and play queue stay in Navidrome, not in Rabbithole.',
     ],
   },

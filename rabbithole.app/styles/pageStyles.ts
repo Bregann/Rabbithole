@@ -38,6 +38,13 @@ export const makePageStyles = (theme: Theme) => StyleSheet.create({
   titleFlex: {
     flex: 1,
   },
+  /** Buttons beside a page title, e.g. Upload and Scan now */
+  titleActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   backRow: {
     flexDirection: 'row',
     alignItems: 'center',

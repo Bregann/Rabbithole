@@ -17,8 +17,9 @@ services:
       JwtValidAudience: "rabbithole"
     volumes:
       - ./logs:/app/Logs
-      # Optional: audiobooks, read-only. Add an AudiobooksPath setting of /audiobooks to use them
-      - ./audiobooks:/audiobooks:ro
+      # Optional: audiobooks. Add an AudiobooksPath setting of /audiobooks to use them. Read-write, since books
+      # uploaded in the app are saved here as Author/Title
+      - ./audiobooks:/audiobooks
       # Optional: YouTube downloads (set the YouTubeDownloadPath setting to /youtube). Navidrome must read this folder too
       - ./music/youtube:/youtube
     depends_on:
