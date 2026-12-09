@@ -222,6 +222,7 @@ builder.Services.AddScoped<ILibraryCoverArtService, LibraryCoverArtService>();
 // Playlists
 builder.Services.AddScoped<IPlaylistsService, PlaylistsService>();
 builder.Services.AddScoped<IPlaylistEditService, PlaylistEditService>();
+builder.Services.AddScoped<IPlaylistSuggestionsService, PlaylistSuggestionsService>();
 
 // Lyrics
 builder.Services.AddScoped<ILyricsService, LyricsService>();
