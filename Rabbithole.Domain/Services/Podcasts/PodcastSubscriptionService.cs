@@ -13,16 +13,36 @@ namespace Rabbithole.Domain.Services.Podcasts
     public class PodcastSubscriptionService(AppDbContext context, IPodcastFeedSyncService podcastFeedSyncService, IUserContextHelper userContextHelper,
         TimeProvider timeProvider) : IPodcastSubscriptionService
     {
-        public async Task<Result<SubscribePodcastDto>> Subscribe(SubscribePodcastRequest request)
-        {
-            var feedUrl = NormaliseFeedUrl(request.FeedUrl);
+        /// <summary>A podcast unfollowed for this long is refreshed when it's opened</summary>
+        public static readonly TimeSpan UnfollowedRefreshAfter = TimeSpan.FromHours(1);
 
-            if (feedUrl == null)
+        /// <summary>
+        /// Stores the podcast without following it, so its episodes can be looked through before deciding. Nobody
+        /// following it means the scheduled refresh skips it, so one opened a while ago is refreshed first
+        /// </summary>
+        public async Task<Result<OpenPodcastDto>> OpenPodcast(OpenPodcastRequest request)
+        {
+            var feed = await AddFeed(request.FeedUrl);
+
+            if (!feed.Success)
             {
-                return Result.Fail<SubscribePodcastDto>("That doesn't look like a link");
+                return Result.Fail<OpenPodcastDto>(feed.Error!);
             }
 
-            var feed = await podcastFeedSyncService.AddFeed(feedUrl);
+            var cutoff = timeProvider.GetUtcNow().UtcDateTime - UnfollowedRefreshAfter;
+            var stale = await context.PodcastFeeds.AnyAsync(x => x.Id == feed.Value && x.LastRefreshedAt < cutoff && !context.PodcastSubscriptions.Any(s => s.PodcastFeedId == x.Id));
+
+            if (stale)
+            {
+                await podcastFeedSyncService.RefreshFeed(feed.Value);
+            }
+
+            return Result.Ok(new OpenPodcastDto { PodcastId = feed.Value });
+        }
+
+        public async Task<Result<SubscribePodcastDto>> Subscribe(SubscribePodcastRequest request)
+        {
+            var feed = await AddFeed(request.FeedUrl);
 
             if (!feed.Success)
             {
@@ -49,6 +69,16 @@ namespace Rabbithole.Domain.Services.Podcasts
             var removed = await context.PodcastSubscriptions.Where(x => x.UserId == userId && x.PodcastFeedId == request.PodcastId).ExecuteDeleteAsync();
 
             return removed == 0 ? Result.NotFoundFail("Podcast not found") : Result.Ok();
+        }
+
+        /// <summary>The podcast's id, adding it from its feed when Rabbithole doesn't have it yet</summary>
+        private async Task<Result<int>> AddFeed(string link)
+        {
+            var feedUrl = NormaliseFeedUrl(link);
+
+            return feedUrl == null
+                ? Result.Fail<int>("That doesn't look like a link")
+                : await podcastFeedSyncService.AddFeed(feedUrl);
         }
 
         /// <summary>

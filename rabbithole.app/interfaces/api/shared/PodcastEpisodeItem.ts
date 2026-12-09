@@ -9,6 +9,9 @@ export interface PodcastEpisodeItem {
   durationSeconds: number
   coverArtId: string | null
   contentType: string | null
+  /** From the feed, when it numbers its seasons and episodes */
+  seasonNumber: number | null
+  episodeNumber: number | null
   positionSeconds: number
   isPlayed: boolean
 }

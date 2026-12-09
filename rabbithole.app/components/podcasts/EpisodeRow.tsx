@@ -2,7 +2,7 @@ import Cover from '@/components/common/Cover'
 import IconButton from '@/components/common/IconButton'
 import EpisodeProgress from '@/components/podcasts/EpisodeProgress'
 import { useTheme } from '@/context/themeContext'
-import { episodeProgressFraction, episodeProgressLabel, formatEpisodeDate } from '@/helpers/ui/podcastHelper'
+import { episodeKicker, episodeProgressFraction, episodeProgressLabel } from '@/helpers/ui/podcastHelper'
 import { useContextMenuProps } from '@/hooks/ui/useContextMenuProps'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -27,9 +27,8 @@ export default function EpisodeRow({ episode, showPodcast, isCurrent, onPlay, on
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
   const contextMenu = useContextMenuProps(onMore)
-  const kicker = showPodcast
-    ? `${formatEpisodeDate(episode.publishedAt)} · ${episode.podcastTitle.toUpperCase()}`
-    : formatEpisodeDate(episode.publishedAt)
+  // Played episodes fade back so the ones left to hear stand out; the buttons stay clear to unmark them
+  const played = episode.isPlayed && !isCurrent
 
   return (
     // No button role: the buttons inside can't nest in a <button> on the web
@@ -39,9 +38,13 @@ export default function EpisodeRow({ episode, showPodcast, isCurrent, onPlay, on
       style={({ pressed }) => [styles.episodeRow, pressed && styles.episodeRowPressed]}
       {...contextMenu}
     >
-      {showPodcast && <Cover coverArtId={episode.coverArtId} size={isDesktop ? 64 : 52} radius={4} fallbackIcon="podcast" />}
-      <View style={styles.episodeText}>
-        <Text style={styles.episodeKicker} numberOfLines={1}>{kicker}</Text>
+      {showPodcast && (
+        <View style={played && styles.episodePlayed}>
+          <Cover coverArtId={episode.coverArtId} size={isDesktop ? 64 : 52} radius={4} fallbackIcon="podcast" />
+        </View>
+      )}
+      <View style={[styles.episodeText, played && styles.episodePlayed]}>
+        <Text style={styles.episodeKicker} numberOfLines={1}>{episodeKicker(episode, showPodcast)}</Text>
         <Text
           style={[styles.episodeTitle, episode.isPlayed && styles.episodeTitlePlayed, isCurrent && styles.episodeTitleCurrent]}
           numberOfLines={2}

@@ -8,27 +8,36 @@ import { Pressable, Text, View } from 'react-native'
 
 interface PodcastSearchResultRowProps {
   result: PodcastSearchResultItem
+  /** Being followed */
   busy: boolean
-  /** Opens the podcast's page; only for feeds Rabbithole already has */
+  /** Being fetched to open its page */
+  opening: boolean
+  /** Opens the podcast's page, to look through its episodes before following */
   onOpen: () => void
   onFollow: () => void
 }
 
 /** A podcast from the directory, with its artwork from the directory until it's followed */
-export default function PodcastSearchResultRow({ result, busy, onOpen, onFollow }: PodcastSearchResultRowProps) {
+export default function PodcastSearchResultRow({ result, busy, opening, onOpen, onFollow }: PodcastSearchResultRowProps) {
   const styles = useThemedStyles(makePodcastStyles)
   const commonStyles = useThemedStyles(makeCommonStyles)
-  const known = result.podcastId !== null
 
   return (
     <View style={styles.searchResultRow}>
-      <Pressable onPress={onOpen} disabled={!known} accessibilityRole={known ? 'link' : undefined} accessibilityLabel={result.title}>
+      <Pressable
+        onPress={onOpen}
+        disabled={opening}
+        accessibilityRole="link"
+        accessibilityLabel={`Open ${result.title}`}
+        accessibilityState={{ busy: opening }}
+        style={({ pressed }) => [styles.searchResultMain, (pressed || opening) && styles.searchResultMainPressed]}
+      >
         <Cover coverArtId={null} imageUrl={result.imageUrl} size={56} radius={4} fallbackIcon="podcast" />
+        <View style={commonStyles.trackText}>
+          <Text style={styles.searchResultTitle} numberOfLines={1}>{result.title}</Text>
+          {result.author !== null && <Text style={styles.searchResultAuthor} numberOfLines={1}>{result.author}</Text>}
+        </View>
       </Pressable>
-      <View style={commonStyles.trackText}>
-        <Text style={styles.searchResultTitle} numberOfLines={1}>{result.title}</Text>
-        {result.author !== null && <Text style={styles.searchResultAuthor} numberOfLines={1}>{result.author}</Text>}
-      </View>
       {result.isSubscribed
         ? <Button label="Following" icon="check" onPress={onOpen} />
         : <Button label="Follow" icon="plus" variant="primary" loading={busy} disabled={busy} onPress={onFollow} />}

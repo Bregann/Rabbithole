@@ -92,7 +92,8 @@ Features (use these names for folders across Domain, Tests and the app; never na
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome), the artist graph
   (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, artist pages like Lidarr's that add an artist unmonitored when opened and never remove or unmonitor anything, interactive release
-  search and Soulseek status from slskd).
+  search and Soulseek status from slskd). "Songs that fit this playlist" (`PlaylistSuggestionsService`, under `Playlists`)
+  reuses radio's similar songs, seeded from songs spread through the playlist.
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
   `Podcasts` (Rabbithole's own: Navidrome has none. Follow by directory search or feed link, hourly refresh job, per-user progress,
   episodes in the same queue as songs),

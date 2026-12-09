@@ -26,5 +26,9 @@ namespace Rabbithole.Domain.DTOs.Rss
 
         public string AudioUrl { get; set; } = "";
         public string? ContentType { get; set; }
+
+        /// <summary>itunes:season and itunes:episode; null when the feed doesn't number them</summary>
+        public int? SeasonNumber { get; set; }
+        public int? EpisodeNumber { get; set; }
     }
 }

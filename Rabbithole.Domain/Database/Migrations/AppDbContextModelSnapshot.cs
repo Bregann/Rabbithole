@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208222204_AddAudiobooks";
+    public override string LastMigrationId => "20261209201458_AddPodcastEpisodeNumbers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -377,6 +377,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("DurationSeconds")
                     .HasColumnType("integer");
 
+                b.Property<int?>("EpisodeNumber")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Guid")
                     .IsRequired()
                     .HasMaxLength(2048)
@@ -387,6 +390,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("PublishedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("SeasonNumber")
+                    .HasColumnType("integer");
 
                 b.Property<string>("Title")
                     .IsRequired()

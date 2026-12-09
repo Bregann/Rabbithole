@@ -5,12 +5,24 @@ import StateView from '@/components/common/StateView'
 import BackButton from '@/components/library/BackButton'
 import CollectionHeader from '@/components/library/CollectionHeader'
 import EpisodeList from '@/components/podcasts/EpisodeList'
+import EpisodeToolbar from '@/components/podcasts/EpisodeToolbar'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { ApiError } from '@/helpers/api/apiError'
 import { podcastQuery } from '@/helpers/api/queryHelper'
 import { useMutationDelete } from '@/helpers/mutations/useMutationDelete'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
-import { latestUnplayed, podcastMeta } from '@/helpers/ui/podcastHelper'
+import {
+  EpisodeFilter,
+  EpisodeSort,
+  emptyFilterMessage,
+  episodeSorts,
+  filterEpisodes,
+  hasEpisodeNumbers,
+  latestUnplayed,
+  nextEpisodeSort,
+  podcastMeta,
+  sortEpisodes,
+} from '@/helpers/ui/podcastHelper'
 import { useEpisodeActions } from '@/hooks/podcasts/useEpisodeActions'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
@@ -40,6 +52,8 @@ export default function PodcastScreen() {
   const { data, isLoading, error, refetch } = useQuery({ ...podcastQuery(podcastId), enabled: Number.isInteger(podcastId) })
   const compact = !isDesktop
   const [showAll, setShowAll] = useState(false)
+  const [filter, setFilter] = useState<EpisodeFilter>('all')
+  const [sort, setSort] = useState<EpisodeSort>('newest')
 
   const follow = useMutationPost<SubscribePodcastRequest, SubscribePodcastDto>({
     url: '/api/Podcasts/Subscribe',
@@ -59,8 +73,15 @@ export default function PodcastScreen() {
     successMessage: 'Checked for new episodes',
   })
 
-  const latest = data !== undefined ? latestUnplayed(data.episodes) : null
-  const shownEpisodes = data === undefined ? [] : showAll ? data.episodes : data.episodes.slice(0, FIRST_EPISODES)
+  const episodes = data?.episodes ?? []
+  const numbered = hasEpisodeNumbers(episodes)
+  // A feed that stops numbering its episodes falls back to the default sort
+  const activeSort = episodeSorts(numbered).includes(sort) ? sort : 'newest'
+  // Playing queues the unplayed episodes below in this order, whatever the filter shows
+  const sortedEpisodes = sortEpisodes(episodes, activeSort)
+  const filteredEpisodes = filterEpisodes(sortedEpisodes, filter)
+  const shownEpisodes = showAll ? filteredEpisodes : filteredEpisodes.slice(0, FIRST_EPISODES)
+  const latest = latestUnplayed(episodes)
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, compact && styles.pageCompact, padding]}>
@@ -90,7 +111,7 @@ export default function PodcastScreen() {
               variant="primary"
               icon="play"
               disabled={latest === null}
-              onPress={() => latest && episodeActions.playEpisode(latest)}
+              onPress={() => latest && episodeActions.playEpisode(latest, sortedEpisodes)}
             />
             {data.isSubscribed
               ? <Button label="Following" icon="check" loading={unfollow.isPending} onPress={() => unfollow.mutate({ podcastId: data.id })} />
@@ -109,21 +130,29 @@ export default function PodcastScreen() {
 
           <View style={compact ? styles.sectionCompact : styles.section}>
             <SectionHeader number="01" title="Episodes" />
-            {data.episodes.length === 0
-              ? <StateView kind="empty" message="This podcast's feed has no episodes yet." />
+            {episodes.length > 0 && (
+              <EpisodeToolbar
+                filter={filter}
+                sort={activeSort}
+                onFilterChange={setFilter}
+                onSortPress={() => setSort(nextEpisodeSort(activeSort, numbered))}
+              />
+            )}
+            {filteredEpisodes.length === 0
+              ? <StateView kind="empty" message={emptyFilterMessage[episodes.length === 0 ? 'all' : filter]} />
               : (
                 <EpisodeList
                   episodes={shownEpisodes}
                   showPodcast={false}
                   currentId={episodeActions.currentId}
-                  onPlay={episodeActions.playEpisode}
+                  onPlay={(episode) => episodeActions.playEpisode(episode, sortedEpisodes)}
                   onTogglePlayed={episodeActions.togglePlayed}
                   onMore={episodeActions.openMore}
                 />
               )}
-            {shownEpisodes.length < data.episodes.length && (
+            {shownEpisodes.length < filteredEpisodes.length && (
               <View style={podcastStyles.showAllRow}>
-                <Button label={`Show all ${data.episodes.length} episodes`} onPress={() => setShowAll(true)} />
+                <Button label={`Show all ${filteredEpisodes.length} episodes`} onPress={() => setShowAll(true)} />
               </View>
             )}
           </View>

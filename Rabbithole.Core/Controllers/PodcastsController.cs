@@ -35,6 +35,13 @@ namespace Rabbithole.Core.Controllers
         }
 
         [HttpPost]
+        public async Task<ActionResult<OpenPodcastDto>> OpenPodcast([FromBody] OpenPodcastRequest request)
+        {
+            var result = await podcastSubscriptionService.OpenPodcast(request);
+            return result.ToActionResult();
+        }
+
+        [HttpPost]
         public async Task<ActionResult<SubscribePodcastDto>> Subscribe([FromBody] SubscribePodcastRequest request)
         {
             var result = await podcastSubscriptionService.Subscribe(request);

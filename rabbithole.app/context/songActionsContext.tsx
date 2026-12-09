@@ -51,7 +51,7 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
 
   const addSongs = useMutationPost<AddSongsToPlaylistRequest, void>({
     url: '/api/Playlists/AddSongsToPlaylist',
-    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists]],
+    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists], [QueryKeys.PlaylistSuggestions]],
     successMessage: 'Added to playlist',
     onSuccess: () => setAdding(null),
   })
@@ -65,7 +65,7 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
 
   const removeSong = useMutationPost<RemoveSongFromPlaylistRequest, void>({
     url: '/api/Playlists/RemoveSongFromPlaylist',
-    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists]],
+    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists], [QueryKeys.PlaylistSuggestions]],
     successMessage: 'Removed from playlist',
   })
 

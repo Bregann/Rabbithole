@@ -35,6 +35,73 @@ namespace Rabbithole.Tests.Services.Podcasts
         }
 
         [Test]
+        public async Task OpenPodcast_ShouldAddThePodcastWithoutFollowingIt()
+        {
+            // Act
+            var result = await _podcastSubscriptionService.OpenPodcast(new OpenPodcastRequest { FeedUrl = FeedUrl });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            var feed = await DbContext.PodcastFeeds.AsNoTracking().SingleAsync();
+            Assert.That(result.Value.PodcastId, Is.EqualTo(feed.Id));
+            Assert.That(await DbContext.PodcastEpisodes.CountAsync(), Is.EqualTo(1));
+            Assert.That(await DbContext.PodcastSubscriptions.AnyAsync(), Is.False);
+        }
+
+        [Test]
+        public async Task OpenPodcast_WhenStoredUnfollowedAndStale_ShouldRefreshIt()
+        {
+            // Arrange
+            var podcast = await TestDatabaseSeedHelper.SeedPodcast(DbContext, feedUrl: FeedUrl);
+
+            // Act
+            var result = await _podcastSubscriptionService.OpenPodcast(new OpenPodcastRequest { FeedUrl = FeedUrl });
+
+            // Assert
+            Assert.That(result.Value.PodcastId, Is.EqualTo(podcast.Id));
+            Assert.That(await DbContext.PodcastEpisodes.Select(x => x.Guid).ToArrayAsync(), Is.EqualTo(new[] { "kt-1" }));
+        }
+
+        [Test]
+        public async Task OpenPodcast_WhenSomeoneFollowsIt_ShouldLeaveItToTheScheduledRefresh()
+        {
+            // Arrange
+            var podcast = await TestDatabaseSeedHelper.SeedPodcast(DbContext, feedUrl: FeedUrl);
+            await TestDatabaseSeedHelper.SeedPodcastSubscription(DbContext, _userId, podcast.Id);
+
+            // Act
+            var result = await _podcastSubscriptionService.OpenPodcast(new OpenPodcastRequest { FeedUrl = FeedUrl });
+
+            // Assert
+            Assert.That(result.Value.PodcastId, Is.EqualTo(podcast.Id));
+            _podcastFeedClient.Verify(x => x.GetFeed(It.IsAny<string>()), Times.Never);
+        }
+
+        [Test]
+        public async Task OpenPodcast_WhenTheLinkIsntAFeed_ShouldReturnBadRequest()
+        {
+            // Act
+            var result = await _podcastSubscriptionService.OpenPodcast(new OpenPodcastRequest { FeedUrl = "https://example.com/blog" });
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.BadRequest));
+            Assert.That(result.Error, Is.EqualTo("That link isn't a podcast feed"));
+        }
+
+        [Test]
+        public async Task OpenPodcast_WhenTheTextIsntALink_ShouldReturnBadRequest()
+        {
+            // Act
+            var result = await _podcastSubscriptionService.OpenPodcast(new OpenPodcastRequest { FeedUrl = "kitchen table" });
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.BadRequest));
+            Assert.That(result.Error, Is.EqualTo("That doesn't look like a link"));
+        }
+
+        [Test]
         public async Task Subscribe_ShouldAddThePodcastAndFollowIt()
         {
             // Act

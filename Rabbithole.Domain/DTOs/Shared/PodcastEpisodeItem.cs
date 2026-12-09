@@ -20,6 +20,10 @@ namespace Rabbithole.Domain.DTOs.Shared
         public string? CoverArtId { get; set; }
         public string? ContentType { get; set; }
 
+        /// <summary>From the feed, when it numbers its seasons and episodes</summary>
+        public int? SeasonNumber { get; set; }
+        public int? EpisodeNumber { get; set; }
+
         /// <summary>Where this user got to; 0 when they haven't started it</summary>
         public required int PositionSeconds { get; set; }
 

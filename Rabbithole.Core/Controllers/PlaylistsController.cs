@@ -10,7 +10,7 @@ namespace Rabbithole.Core.Controllers
     [Route("api/[controller]/[action]")]
     [ApiController]
     [Authorize]
-    public class PlaylistsController(IPlaylistsService playlistsService, IPlaylistEditService playlistEditService) : ControllerBase
+    public class PlaylistsController(IPlaylistsService playlistsService, IPlaylistEditService playlistEditService, IPlaylistSuggestionsService playlistSuggestionsService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<GetPlaylistsDto>> GetPlaylists()
@@ -22,6 +22,13 @@ namespace Rabbithole.Core.Controllers
         public async Task<ActionResult<GetPlaylistDto>> GetPlaylist([FromQuery] string playlistId)
         {
             var result = await playlistsService.GetPlaylist(playlistId);
+            return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetPlaylistSuggestionsDto>> GetPlaylistSuggestions([FromQuery] string playlistId)
+        {
+            var result = await playlistSuggestionsService.GetPlaylistSuggestions(playlistId);
             return result.ToActionResult();
         }
 

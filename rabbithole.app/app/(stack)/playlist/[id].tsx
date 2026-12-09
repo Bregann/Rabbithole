@@ -6,6 +6,7 @@ import StateView from '@/components/common/StateView'
 import TextInputModal from '@/components/modals/TextInputModal'
 import TrackList from '@/components/media/TrackList'
 import BackButton from '@/components/library/BackButton'
+import PlaylistSuggestions from '@/components/playlists/PlaylistSuggestions'
 import CollectionHeader from '@/components/library/CollectionHeader'
 import { usePlayer } from '@/context/playerContext'
 import { playlistDownload } from '@/downloads/downloadedCollections'
@@ -15,13 +16,14 @@ import { useMutationDelete } from '@/helpers/mutations/useMutationDelete'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { ApiError } from '@/helpers/api/apiError'
-import { playlistQuery } from '@/helpers/api/queryHelper'
+import { playlistQuery, playlistSuggestionsQuery } from '@/helpers/api/queryHelper'
 import { useCollectionDownload } from '@/hooks/downloads/useCollectionDownload'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
+import { AddSongsToPlaylistRequest } from '@/interfaces/api/playlists/AddSongsToPlaylistRequest'
 import { DeletePlaylistRequest } from '@/interfaces/api/playlists/DeletePlaylistRequest'
 import { RenamePlaylistRequest } from '@/interfaces/api/playlists/RenamePlaylistRequest'
 import { makePageStyles } from '@/styles/pageStyles'
@@ -44,6 +46,14 @@ export default function PlaylistScreen() {
   const [deleting, setDeleting] = useState(false)
   const { data, isLoading, error, refetch } = useQuery(playlistQuery(id))
   const download = useCollectionDownload('playlist', id, data?.name ?? 'This playlist', () => (data ? playlistDownload(data, Date.now()) : null))
+  // Only for playlists you can add to, and only once there's something for the suggestions to go on
+  const suggestions = useQuery({ ...playlistSuggestionsQuery(id), enabled: data !== undefined && data.canEdit && data.songs.length > 0 })
+
+  const addSuggestion = useMutationPost<AddSongsToPlaylistRequest, void>({
+    url: '/api/Playlists/AddSongsToPlaylist',
+    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists], [QueryKeys.PlaylistSuggestions]],
+    successMessage: 'Added to playlist',
+  })
 
   const rename = useMutationPost<RenamePlaylistRequest, void>({
     url: '/api/Playlists/RenamePlaylist',
@@ -63,6 +73,7 @@ export default function PlaylistScreen() {
   })
 
   const source = data ? { kind: 'playlist' as const, id: data.id, name: data.name } : null
+  const suggestedSongs = data?.canEdit ? suggestions.data?.songs ?? [] : []
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, !isDesktop && styles.pageCompact, padding]}>
@@ -108,6 +119,19 @@ export default function PlaylistScreen() {
                 onMore={(song, index, anchor) => openSongActions({ song, anchor, playlist: data.canEdit ? { id: data.id, songIndex: index } : undefined })}
               />
             )}
+          {suggestedSongs.length > 0 && (
+            <PlaylistSuggestions
+              songs={suggestedSongs}
+              currentSongId={currentSong?.id ?? null}
+              addingSongId={addSuggestion.isPending ? addSuggestion.variables.songIds[0] ?? null : null}
+              onPlay={(index) => play(suggestedSongs, index, { kind: 'suggestions', id: data.id, name: `Songs that fit ${data.name}` })}
+              onAdd={(song) => addSuggestion.mutate({ playlistId: data.id, songIds: [song.id] })}
+              onToggleFavourite={toggleFavourite}
+              onOpenArtist={openArtist}
+              onOpenAlbum={openAlbum}
+              onMore={(song, anchor) => openSongActions({ song, anchor })}
+            />
+          )}
           {renaming && (
             <TextInputModal
               title="Rename playlist"
