@@ -139,17 +139,27 @@
         "major"
       ],
       "enabled": false
+    },
+    {
+      "description": "Hold the Expo app on ESLint 9: eslint-config-expo's plugins (eslint-plugin-react, eslint-plugin-import) crash on ESLint 10. Remove once eslint-config-expo supports it",
+      "matchFileNames": [
+        "rabbithole.app/**"
+      ],
+      "matchPackageNames": [
+        "eslint"
+      ],
+      "allowedVersions": "<10"
     }
   ],
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": [
-      "on monday"
+      "on the first day of the month"
     ],
     "automerge": false,
     "commitMessageAction": "Refresh package-lock.json",
     "prBodyNotes": [
-      "Regenerates package-lock.json so dependencies-of-dependencies (where most npm vulnerabilities hide) get updated. If CI fails or the app misbehaves, just close this PR; next week's refresh will try again."
+      "Regenerates package-lock.json so dependencies-of-dependencies (where most npm vulnerabilities hide) get updated. If CI fails or the app misbehaves, just close this PR; next month's refresh will try again."
     ]
   },
   "prHourlyLimit": 0,
