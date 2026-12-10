@@ -307,6 +307,8 @@ admin approval: the checks are the vetting. Unfinished uploads untouched for a d
 - **Web:** access token and HttpOnly refresh token in cookies; refresh on 401 via `RefreshToken`.
 - **Android/desktop:** tokens returned in `LoginUserResponse`, kept in `expo-secure-store`, sent as `Authorization: Bearer`;
   refresh via `RefreshAppToken` with the refresh token in the body.
+- **Android Auto:** the car service has a sign-in of its own (`CreateCarSession`, a separate refresh token family), kept encrypted with an
+  Android Keystore key, so its refreshes never revoke the app's. Signing out of the app revokes it too.
 - Login is rate limited (`RateLimitPolicies.Login`).
 
 ### Scheduled jobs
@@ -407,7 +409,8 @@ rabbithole.app/
 ├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage); localAudio
 ├── downloads/                       # downloadManager (pinned offline albums, playlists, liked songs), downloadedCollections, downloadedPages
 ├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
-├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices)
+├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices),
+│                                    # android-auto (the car's media library service, player and sign-in)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
 
@@ -469,6 +472,9 @@ rabbithole.app/
 - `cast/castManager.ts`: devices and the cast session, over the providers this platform has (`cast/providers`). A connected
   provider hands the player an `AudioEngine` through `player/activeEngine.ts`; nothing else switches engines. Speakers fetch
   audio through signed cast links (`helpers/api/castLinks.ts`), never with the user's token.
+- **Android Auto** (`modules/android-auto`): a Media3 `MediaLibraryService` with its own ExoPlayer, so the car browses and plays with
+  the app closed. It scrobbles and saves the play queue itself. `helpers/car` links it after sign in; `useCarHandOff` hands it the
+  queue when a car connects and takes the queue back (`GetPlayQueue`) when the app is opened after the car has played.
 
 ---
 

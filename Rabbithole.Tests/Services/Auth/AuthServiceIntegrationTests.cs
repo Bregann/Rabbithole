@@ -207,6 +207,59 @@ namespace Rabbithole.Tests.Services.Auth
         }
 
         [Test]
+        public async Task CreateCarSession_ShouldIssueASeparateTokenWithoutRevokingTheAppsToken()
+        {
+            // Arrange
+            var user = await TestDatabaseSeedHelper.SeedTestUser(DbContext, "ben");
+            _userContextHelper.Setup(x => x.GetUserId()).Returns(user.Id);
+            _navidromeClient.Setup(x => x.Ping(It.IsAny<NavidromeCredentials>())).ReturnsAsync(true);
+            var appLogin = await _authService.LoginUser(new LoginUserRequest { Username = "ben", Password = "secret" });
+
+            // Act
+            var result = await _authService.CreateCarSession();
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.AccessToken, Is.Not.Empty);
+            Assert.That(result.Value.RefreshToken, Is.Not.EqualTo(appLogin.Value.RefreshToken));
+            var tokens = await DbContext.UserRefreshTokens.ToArrayAsync();
+            Assert.That(tokens, Has.Length.EqualTo(2));
+            Assert.That(tokens.Select(x => x.IsRevoked), Is.All.False);
+            Assert.That(tokens.Select(x => x.UserId), Is.All.EqualTo(user.Id));
+        }
+
+        [Test]
+        public async Task CreateCarSession_ShouldIssueATokenThatRefreshes()
+        {
+            // Arrange
+            var user = await TestDatabaseSeedHelper.SeedTestUser(DbContext, "ben");
+            _userContextHelper.Setup(x => x.GetUserId()).Returns(user.Id);
+            var carSession = await _authService.CreateCarSession();
+
+            // Act
+            var refreshed = await _authService.RefreshToken(carSession.Value.RefreshToken);
+
+            // Assert
+            Assert.That(refreshed.Success, Is.True);
+        }
+
+        [Test]
+        public async Task CreateCarSession_WhenUserMissing_ShouldReturnUnauthorized()
+        {
+            // Arrange
+            _userContextHelper.Setup(x => x.GetUserId()).Returns(999);
+
+            // Act
+            var result = await _authService.CreateCarSession();
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.Unauthorized));
+            Assert.That(result.Error, Is.EqualTo("User not found"));
+            Assert.That(await DbContext.UserRefreshTokens.CountAsync(), Is.Zero);
+        }
+
+        [Test]
         public async Task GetCurrentUser_WhenUserExists_ShouldReturnUser()
         {
             // Arrange

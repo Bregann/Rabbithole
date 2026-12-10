@@ -1,6 +1,7 @@
 import { authApiClient, isUnreachableError, noAuthApiClient, resetAuthState } from '@/helpers/api/apiClient'
 import { sessionEvents } from '@/helpers/auth/sessionEvents'
 import { sessionTransport } from '@/helpers/auth'
+import { carLink } from '@/helpers/car'
 import { preferenceStorage } from '@/helpers/storage'
 import { GetCurrentUserDto } from '@/interfaces/api/auth/GetCurrentUserDto'
 import { LoginUserRequest } from '@/interfaces/api/auth/LoginUserRequest'
@@ -107,6 +108,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // Signing out locally still matters if the server can't be reached
       }
 
+      // The car has a sign-in of its own; signing out of the app signs it out too
+      await carLink.unlink()
       await sessionTransport.clear()
       await rememberUser(null)
       setUser(null)

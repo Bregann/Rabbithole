@@ -313,8 +313,13 @@ To check: speakers must reach `https://rabbitholeapi.bregan.me` from inside the 
 older DLNA TVs only play plain `http`. With the phone asleep, the app stops polling DLNA and Sonos (no foreground service yet):
 Sonos carries on through its own queue, a DLNA renderer through one pre-loaded song.
 
-**Android Auto and car auto-play** come after casting: both need a native media library service in the Android app (playback
-resumption when the car connects, and the browse tree Android Auto shows), which expo-audio doesn't provide.
+**Android Auto and car auto-play** (`modules/android-auto`): a native Media3 media library service with its own player, since
+expo-audio has no browse tree. The car shows four tabs (Home with "Carry on listening" and the shuffles, Playlists, Albums, Liked),
+supports search and voice ("play … on Rabbithole"), and resumes the saved queue when the car connects or a Bluetooth play button is
+pressed. It signs in with its own refresh token (`Auth/CreateCarSession`), linked by the app after sign in, so it works with the app
+closed. When the car connects while the app is open, the app hands over its queue and position and pauses; opening the app again
+after the car has played loads the car's saved queue. Covers reach the car through a content provider that downloads them signed
+in. Not yet tried in a car: check it with the Desktop Head Unit (DHU) before the first release that has it.
 
 ## Later (v2+)
 
