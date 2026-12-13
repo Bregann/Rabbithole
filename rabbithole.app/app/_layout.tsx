@@ -105,6 +105,8 @@ function RootNavigator() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="(stack)/album/[id]" />
               <Stack.Screen name="(stack)/artist/[id]" />
+              <Stack.Screen name="(stack)/genre/[name]" />
+              <Stack.Screen name="(stack)/years/[range]" />
               <Stack.Screen name="(stack)/playlist/[id]" />
               <Stack.Screen name="(stack)/radio/[kind]/[id]" />
               <Stack.Screen name="(stack)/made-for-you/[id]" />

@@ -5,7 +5,7 @@ import IconButton from '@/components/common/IconButton'
 import StateView from '@/components/common/StateView'
 import TrackList from '@/components/media/TrackList'
 import BackButton from '@/components/library/BackButton'
-import CollectionHeader from '@/components/library/CollectionHeader'
+import CollectionHeader, { CollectionLink } from '@/components/library/CollectionHeader'
 import { usePlayer } from '@/context/playerContext'
 import { albumDownload } from '@/downloads/downloadedCollections'
 import { useSongActions } from '@/context/songActionsContext'
@@ -39,6 +39,26 @@ export default function AlbumScreen() {
 
   const source = data ? { kind: 'album' as const, id: data.id, name: data.name } : null
 
+  // The release year and each genre open their own pages
+  const links: CollectionLink[] = data === undefined
+    ? []
+    : [
+      ...(data.year !== null && data.year > 0
+        ? [{
+          key: 'year',
+          label: String(data.year),
+          accessibilityLabel: `More from ${data.year}`,
+          onPress: () => router.push({ pathname: '/years/[range]', params: { range: String(data.year) } }),
+        }]
+        : []),
+      ...data.genres.map((genre) => ({
+        key: `genre-${genre}`,
+        label: genre,
+        accessibilityLabel: `More ${genre}`,
+        onPress: () => router.push({ pathname: '/genre/[name]', params: { name: genre } }),
+      })),
+    ]
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, !isDesktop && styles.pageCompact, padding]}>
       <BackButton />
@@ -58,7 +78,8 @@ export default function AlbumScreen() {
             title={data.name}
             subtitle={data.artistName}
             onSubtitlePress={data.artistId ? () => router.push({ pathname: '/artist/[id]', params: { id: data.artistId! } }) : undefined}
-            meta={collectionMeta(data.songCount, data.durationSeconds, data.year)}
+            meta={collectionMeta(data.songCount, data.durationSeconds)}
+            links={links}
             coverArtId={data.coverArtId}
             compact={!isDesktop}
           >

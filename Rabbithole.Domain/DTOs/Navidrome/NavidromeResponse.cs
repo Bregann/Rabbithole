@@ -32,6 +32,8 @@ namespace Rabbithole.Domain.DTOs.Navidrome
         public NavidromeSongList? SimilarSongs2 { get; set; }
         public NavidromeScanStatus? ScanStatus { get; set; }
         public NavidromePlayQueue? PlayQueue { get; set; }
+        public NavidromeGenreList? Genres { get; set; }
+        public NavidromeSongList? SongsByGenre { get; set; }
 
         public bool IsOk => Status == "ok";
     }

@@ -33,6 +33,10 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'SHUFFLING'
     case 'radio':
       return 'PLAYING RADIO'
+    case 'genre':
+      return 'PLAYING FROM GENRE'
+    case 'years':
+      return 'PLAYING FROM RELEASE YEAR'
     case 'suggestions':
       return 'PLAYING SUGGESTIONS'
     case 'podcast':
