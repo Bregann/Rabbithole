@@ -419,7 +419,7 @@ rabbithole.app/
 ├── downloads/                       # downloadManager (pinned offline albums, playlists, liked songs), downloadedCollections, downloadedPages
 ├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
 ├── remote/                          # remoteManager (SignalR connection, device list, commands) and deviceId
-├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices),
+├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (finds Cast devices and starts a cast on one),
 │                                    # android-auto (the car's media library service, player and sign-in)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
