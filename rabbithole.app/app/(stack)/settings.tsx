@@ -16,10 +16,11 @@ import { preloadOptions, useDeviceSettings } from '@/context/deviceSettingsConte
 import { useTheme } from '@/context/themeContext'
 import { downloadManager } from '@/downloads/downloadManager'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
-import { accountSettingsQuery, discordSettingsQuery, discoverFeaturesQuery, requestsQuery } from '@/helpers/api/queryHelper'
+import { accountSettingsQuery, discordSettingsQuery, discoverFeaturesQuery, notForMeQuery, requestsQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
+import { notForMeCountLabel } from '@/helpers/ui/feedbackHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
-import { formatBytes } from '@/helpers/ui/downloadHelper'
+import { formatBytes } from '@/helpers/ui/formatHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
 import { allowanceLabel, canReconnectSoulseek, soulseekHint, soulseekStateLabel, soulseekStateTone } from '@/helpers/ui/requestHelper'
 import { useSoulseekStatus } from '@/hooks/requests/useSoulseekStatus'
@@ -54,6 +55,7 @@ export default function SettingsScreen() {
   // Only the desktop app can reach Discord, and only once the server has a Discord application set up
   const { data: discordSettings } = useQuery({ ...discordSettingsQuery(), enabled: canShowOnDiscord })
   const discordReady = discordSettings !== undefined && discordSettings.clientId !== null
+  const { data: notForMe } = useQuery(notForMeQuery())
   const [editingListenBrainz, setEditingListenBrainz] = useState(false)
   const [removingDownloads, setRemovingDownloads] = useState(false)
   const downloads = useDownloads()
@@ -147,6 +149,16 @@ export default function SettingsScreen() {
       <SettingsSection title="Your year">
         <SettingRow label="Wrap-up" hint="Your top songs, artists and albums for each year, and when you listened most" inline>
           <Button label="Open" onPress={() => router.push('/wrap-up')} />
+        </SettingRow>
+      </SettingsSection>
+
+      <SettingsSection title="Not for me">
+        <SettingRow
+          label={notForMe === undefined ? 'Not for me' : notForMeCountLabel(notForMe.items.length)}
+          hint="Songs and artists radio, shuffle and Discover leave out"
+          inline
+        >
+          <Button label="Manage" onPress={() => router.push('/not-for-me')} />
         </SettingRow>
       </SettingsSection>
 

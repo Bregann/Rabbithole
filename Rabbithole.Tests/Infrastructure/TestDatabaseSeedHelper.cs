@@ -1,6 +1,7 @@
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Extensions;
 
 namespace Rabbithole.Tests.Infrastructure
 {
@@ -107,6 +108,31 @@ namespace Rabbithole.Tests.Infrastructure
             return download;
         }
 
+        public static async Task<BlockedItem> SeedBlockedItem(
+            AppDbContext context,
+            int userId,
+            BlockedItemKind kind,
+            string navidromeId,
+            string name,
+            string? artistName = null,
+            DateTime? createdAt = null)
+        {
+            var item = new BlockedItem
+            {
+                UserId = userId,
+                Kind = kind,
+                NavidromeId = navidromeId,
+                Name = name,
+                ArtistName = artistName,
+                MatchKey = kind == BlockedItemKind.Song ? BlocklistExtensions.ToSongMatchKey(artistName, name) : name.NormaliseArtistName(),
+                CreatedAt = createdAt ?? new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            context.BlockedItems.Add(item);
+            await context.SaveChangesAsync();
+            return item;
+        }
+
         public static async Task SeedEnvironmentalSetting(AppDbContext context, EnvironmentalSettingEnum key, string value)
         {
             context.EnvironmentalSettings.Add(new EnvironmentalSetting
@@ -139,6 +165,126 @@ namespace Rabbithole.Tests.Infrastructure
             context.Listens.Add(listen);
             await context.SaveChangesAsync();
             return listen;
+        }
+
+        public static async Task<PodcastFeed> SeedPodcast(AppDbContext context, string title = "Test Podcast", string feedUrl = "https://feeds.example.com/test.xml", string? imageUrl = null)
+        {
+            var feed = new PodcastFeed
+            {
+                FeedUrl = feedUrl,
+                Title = title,
+                Author = "Test Author",
+                ImageUrl = imageUrl,
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                LastRefreshedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            context.PodcastFeeds.Add(feed);
+            await context.SaveChangesAsync();
+            return feed;
+        }
+
+        public static async Task<PodcastEpisode> SeedPodcastEpisode(AppDbContext context, int podcastId, string guid, DateTime publishedAt, int durationSeconds = 1800, string? description = null)
+        {
+            var episode = new PodcastEpisode
+            {
+                PodcastFeedId = podcastId,
+                Guid = guid,
+                Title = $"Episode {guid}",
+                Description = description,
+                PublishedAt = publishedAt,
+                DurationSeconds = durationSeconds,
+                AudioUrl = $"https://media.example.com/{guid}.mp3",
+                ContentType = "audio/mpeg"
+            };
+
+            context.PodcastEpisodes.Add(episode);
+            await context.SaveChangesAsync();
+            return episode;
+        }
+
+        public static async Task SeedPodcastSubscription(AppDbContext context, int userId, int podcastId)
+        {
+            context.PodcastSubscriptions.Add(new PodcastSubscription { UserId = userId, PodcastFeedId = podcastId, SubscribedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) });
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task SeedEpisodeProgress(AppDbContext context, int userId, int episodeId, int positionSeconds, bool isPlayed, DateTime updatedAt)
+        {
+            context.PodcastEpisodeProgress.Add(new PodcastEpisodeProgress { UserId = userId, PodcastEpisodeId = episodeId, PositionSeconds = positionSeconds, IsPlayed = isPlayed, UpdatedAt = updatedAt });
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task SeedPodcastImage(AppDbContext context, int podcastId, int size, byte[] data)
+        {
+            context.PodcastFeedImages.Add(new PodcastFeedImage { PodcastFeedId = podcastId, Size = size, Data = data, ContentType = "image/jpeg" });
+            await context.SaveChangesAsync();
+        }
+
+        /// <summary>A book with one file per duration, in order (file ids follow), and no chapters until a test adds them</summary>
+        public static async Task<Audiobook> SeedAudiobook(AppDbContext context, string title = "Test Book", string? author = "Test Author", string? folderPath = null,
+            params int[] fileDurations)
+        {
+            var durations = fileDurations.Length == 0 ? [600] : fileDurations;
+            var book = new Audiobook
+            {
+                FolderPath = folderPath ?? $"{author ?? "Unknown"}/{title}",
+                Title = title,
+                Author = author,
+                DurationSeconds = durations.Sum(),
+                Signature = "signature",
+                AddedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                ScannedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                Files = durations.Select((x, i) => new AudiobookFile
+                {
+                    Index = i,
+                    RelativePath = $"{folderPath ?? $"{author ?? "Unknown"}/{title}"}/{i + 1:00}.mp3",
+                    Title = $"Part {i + 1}",
+                    DurationSeconds = x,
+                    ContentType = "audio/mpeg",
+                    SizeBytes = 1000
+                }).ToList()
+            };
+
+            context.Audiobooks.Add(book);
+            await context.SaveChangesAsync();
+            return book;
+        }
+
+        public static async Task SeedAudiobookChapter(AppDbContext context, int audiobookId, int index, string title, int fileIndex, double startSeconds, double durationSeconds)
+        {
+            context.AudiobookChapters.Add(new AudiobookChapter
+            {
+                AudiobookId = audiobookId,
+                Index = index,
+                Title = title,
+                FileIndex = fileIndex,
+                StartSeconds = startSeconds,
+                DurationSeconds = durationSeconds
+            });
+
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task SeedAudiobookProgress(AppDbContext context, int userId, int audiobookId, int fileIndex, int positionSeconds, bool isFinished, DateTime updatedAt)
+        {
+            context.AudiobookProgress.Add(new AudiobookProgress
+            {
+                UserId = userId,
+                AudiobookId = audiobookId,
+                FileIndex = fileIndex,
+                PositionSeconds = positionSeconds,
+                IsFinished = isFinished,
+                UpdatedAt = updatedAt
+            });
+
+            await context.SaveChangesAsync();
+        }
+
+        public static async Task SeedAudiobookCover(AppDbContext context, int audiobookId, int size, byte[] data)
+        {
+            context.AudiobookCovers.Add(new AudiobookCover { AudiobookId = audiobookId, Size = size, Data = data, ContentType = "image/jpeg" });
+            await context.SaveChangesAsync();
         }
     }
 }

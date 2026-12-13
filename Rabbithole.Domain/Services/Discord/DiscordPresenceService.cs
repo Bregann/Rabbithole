@@ -1,5 +1,6 @@
 using Rabbithole.Domain.DTOs.Discord.Responses;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Discord;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Discord;
@@ -28,7 +29,7 @@ namespace Rabbithole.Domain.Services.Discord
                 clientId = null;
             }
 
-            return new GetDiscordSettingsDto { ClientId = string.IsNullOrWhiteSpace(clientId) ? null : clientId.Trim() };
+            return new GetDiscordSettingsDto { ClientId = clientId.TrimToNull() };
         }
 
         public Result<GetPresenceCoverDto> GetPresenceCover(string coverArtId)

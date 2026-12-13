@@ -2,6 +2,7 @@ import SongActionsModal from '@/components/menus/SongActionsModal'
 import AddToPlaylistModal from '@/components/playlists/AddToPlaylistModal'
 import { usePlayer } from '@/context/playerContext'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
+import { useNotForMe } from '@/hooks/feedback/useNotForMe'
 import { useStartRadio } from '@/hooks/player/useStartRadio'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
@@ -43,6 +44,7 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
   const router = useRouter()
   const { addNext, addToEnd, removeAt } = usePlayer()
   const startRadio = useStartRadio()
+  const { notForMeSong } = useNotForMe()
   const [target, setTarget] = useState<SongActionsTarget | null>(null)
   const [adding, setAdding] = useState<SongItem[] | null>(null)
 
@@ -51,7 +53,7 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
 
   const addSongs = useMutationPost<AddSongsToPlaylistRequest, void>({
     url: '/api/Playlists/AddSongsToPlaylist',
-    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists]],
+    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists], [QueryKeys.PlaylistSuggestions]],
     successMessage: 'Added to playlist',
     onSuccess: () => setAdding(null),
   })
@@ -65,7 +67,7 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
 
   const removeSong = useMutationPost<RemoveSongFromPlaylistRequest, void>({
     url: '/api/Playlists/RemoveSongFromPlaylist',
-    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists]],
+    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists], [QueryKeys.PlaylistSuggestions]],
     successMessage: 'Removed from playlist',
   })
 
@@ -119,6 +121,18 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
               router.push({ pathname: '/artist/[id]', params: { id: target.song.artistId } })
             }
           }}
+          onGoToPodcast={() => {
+            close()
+            if (target.song.podcastId !== null) {
+              router.push({ pathname: '/podcast/[id]', params: { id: String(target.song.podcastId) } })
+            }
+          }}
+          onGoToAudiobook={() => {
+            close()
+            if (target.song.audiobookId !== null) {
+              router.push({ pathname: '/audiobook/[id]', params: { id: String(target.song.audiobookId) } })
+            }
+          }}
           onRemoveFromPlaylist={() => {
             if (target.playlist !== undefined) {
               removeSong.mutate({ playlistId: target.playlist.id, songIndex: target.playlist.songIndex })
@@ -130,6 +144,10 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
               removeAt(target.queueIndex)
             }
             close()
+          }}
+          onNotForMe={() => {
+            close()
+            notForMeSong(target.song)
           }}
           onClose={close}
         />

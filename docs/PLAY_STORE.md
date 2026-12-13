@@ -96,13 +96,16 @@ the app's own backend.
 | Personal info → **User IDs** (Navidrome username) | Yes | Required | App functionality, Account management |
 | App activity → **App interactions** (songs played, playlists played) | Yes | Required | App functionality |
 | App info and performance → **Diagnostics** (server logs) | Yes | Required | App functionality |
+| Files and docs → **Files and docs** (audiobooks the user uploads, with who uploaded them) | Yes | Optional | App functionality |
 
-Not collected: location, name, email, contacts, photos, files, audio recordings (no microphone permission), health,
+Not collected: location, name, email, contacts, photos, audio recordings (no microphone permission), health,
 financial info, messages, calendar, web history, device IDs.
 
 Notes for the form:
 - The Navidrome password is sent to the server to sign in and kept encrypted there. Google has no "password" data type; it is
   part of account management under User IDs.
+- Uploading an audiobook sends only the files the user picks in the system file picker (no storage permission). They're
+  kept on the household's server as part of its audiobook library, so they count as collected; only uploading is optional.
 - Searches go to the server and Navidrome to get results and aren't kept, apart from the server logs. Google treats data that is
   only processed in passing as not collected.
 - Casting to Chromecast on Android goes through Google Play services (the Cast SDK). Check Google's current data disclosure for

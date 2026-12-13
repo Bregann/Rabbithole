@@ -145,6 +145,16 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
     fontSize: 13,
     color: theme.colours.muted,
   },
+  tileProgressTrack: {
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: theme.colours.raised,
+    overflow: 'hidden',
+  },
+  tileProgressFill: {
+    height: 3,
+    backgroundColor: theme.colours.accent,
+  },
   tileMeta: {
     fontFamily: theme.fonts.mono,
     fontSize: 11,

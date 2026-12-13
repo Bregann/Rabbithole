@@ -13,13 +13,16 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.AudioMuse;
+using Rabbithole.Domain.Helpers.Audiobooks;
 using Rabbithole.Domain.Helpers.Deezer;
 using Rabbithole.Domain.Helpers.Discord;
 using Rabbithole.Domain.Helpers.Http;
+using Rabbithole.Domain.Helpers.Images;
 using Rabbithole.Domain.Helpers.Lidarr;
 using Rabbithole.Domain.Helpers.ListenBrainz;
 using Rabbithole.Domain.Helpers.Lrclib;
 using Rabbithole.Domain.Helpers.Navidrome;
+using Rabbithole.Domain.Helpers.Podcasts;
 using Rabbithole.Domain.Helpers.Processes;
 using Rabbithole.Domain.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Helpers.Requests;
@@ -28,27 +31,33 @@ using Rabbithole.Domain.Helpers.Slskd;
 using Rabbithole.Domain.Helpers.Startup;
 using Rabbithole.Domain.Helpers.WrapUp;
 using Rabbithole.Domain.Helpers.YouTube;
+using Rabbithole.Domain.Interfaces.Api.Audiobooks;
 using Rabbithole.Domain.Interfaces.Api.Auth;
 using Rabbithole.Domain.Interfaces.Api.Discord;
 using Rabbithole.Domain.Interfaces.Api.Discover;
+using Rabbithole.Domain.Interfaces.Api.Feedback;
 using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Api.Lyrics;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
+using Rabbithole.Domain.Interfaces.Api.Podcasts;
 using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Api.WrapUp;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
+using Rabbithole.Domain.Interfaces.Helpers.Audiobooks;
 using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Discord;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.Images;
 using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Interfaces.Helpers.Processes;
 using Rabbithole.Domain.Interfaces.Helpers.ProjectMonitor;
 using Rabbithole.Domain.Interfaces.Helpers.Requests;
@@ -56,14 +65,17 @@ using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
 using Rabbithole.Domain.Interfaces.Helpers.WrapUp;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
+using Rabbithole.Domain.Services.Audiobooks;
 using Rabbithole.Domain.Services.Auth;
 using Rabbithole.Domain.Services.Discord;
 using Rabbithole.Domain.Services.Discover;
+using Rabbithole.Domain.Services.Feedback;
 using Rabbithole.Domain.Services.Home;
 using Rabbithole.Domain.Services.Library;
 using Rabbithole.Domain.Services.Lyrics;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Playlists;
+using Rabbithole.Domain.Services.Podcasts;
 using Rabbithole.Domain.Services.Radio;
 using Rabbithole.Domain.Services.Requests;
 using Rabbithole.Domain.Services.Settings;
@@ -81,6 +93,7 @@ using Rabbithole.Domain.MockLidarr;
 using Rabbithole.Domain.MockListenBrainz;
 using Rabbithole.Domain.MockLrclib;
 using Rabbithole.Domain.MockNavidrome;
+using Rabbithole.Domain.MockPodcasts;
 using Rabbithole.Domain.MockSlskd;
 using Rabbithole.Domain.MockYtDlp;
 using Testcontainers.PostgreSql;
@@ -129,6 +142,15 @@ builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IPresenceCoverStore, PresenceCoverStore>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
 builder.Services.AddSingleton<IWrapUpStatsCalculator, WrapUpStatsCalculator>();
+builder.Services.AddSingleton<IImageResizeHelper, ImageResizeHelper>();
+builder.Services.AddSingleton<IPodcastFeedParser, PodcastFeedParser>();
+builder.Services.AddSingleton<ILocalFileStreamer, LocalFileStreamer>();
+builder.Services.AddSingleton<IAudioTagReader, AudioTagReader>();
+builder.Services.AddSingleton<IAudiobookPathHelper, AudiobookPathHelper>();
+builder.Services.AddSingleton<IAudiobookFolderScanner, AudiobookFolderScanner>();
+builder.Services.AddSingleton<IAudiobookMetadataReader, AudiobookMetadataReader>();
+builder.Services.AddSingleton<IAudiobookUploadStore, AudiobookUploadStore>();
+builder.Services.AddSingleton<IAudiobookUploadVerifier, AudiobookUploadVerifier>();
 builder.Services.AddHttpClient<IProjectMonitorClient, ProjectMonitorClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
 builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
@@ -165,6 +187,15 @@ builder.Services.AddHttpClient<DeezerClient>(c =>
     c.Timeout = TimeSpan.FromSeconds(15);
     c.DefaultRequestHeaders.UserAgent.ParseAdd("Rabbithole");
 });
+// Podcasts: feeds, episode audio and artwork come from links people add, so these only reach the public internet
+builder.Services.AddHttpClient<PodcastFeedClient>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(30);
+    c.MaxResponseContentBufferSize = 32 * 1024 * 1024;
+}).ConfigurePrimaryHttpMessageHandler(PublicNetworkHandler.Create);
+builder.Services.AddHttpClient<PodcastMediaClient>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(PublicNetworkHandler.Create);
+// Apple's podcast directory, for search. Optional: without the PodcastSearchUrl setting podcasts are added by their feed link
+builder.Services.AddHttpClient<ITunesPodcastSearchClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
 
 #if DEBUG
 // With no NavidromeUrl setting the app runs against a made-up library, and the other services get mocks that know its songs
@@ -177,6 +208,9 @@ builder.Services.AddExternalClientOrMock<ILidarrClient, LidarrClient, MockLidarr
 builder.Services.AddExternalClientOrMock<ISlskdClient, SlskdClient, MockSlskdClient>(EnvironmentalSettingEnum.SlskdUrl);
 builder.Services.AddExternalClientOrMock<IDeezerClient, DeezerClient, MockDeezerClient>(EnvironmentalSettingEnum.DeezerUrl);
 builder.Services.AddExternalClientOrMock<IYtDlpClient, YtDlpClient, MockYtDlpClient>(EnvironmentalSettingEnum.YouTubeDownloadPath);
+builder.Services.AddExternalClientOrMock<IPodcastFeedClient, PodcastFeedClient, MockPodcastFeedClient>();
+builder.Services.AddExternalClientOrMock<IPodcastMediaClient, PodcastMediaClient, MockPodcastMediaClient>();
+builder.Services.AddExternalClientOrMock<IPodcastSearchClient, ITunesPodcastSearchClient, MockPodcastSearchClient>();
 #else
 builder.Services.AddExternalClient<INavidromeClient, NavidromeClient>();
 builder.Services.AddExternalClient<IAudioMuseClient, AudioMuseClient>();
@@ -186,6 +220,9 @@ builder.Services.AddExternalClient<ILidarrClient, LidarrClient>();
 builder.Services.AddExternalClient<ISlskdClient, SlskdClient>();
 builder.Services.AddExternalClient<IDeezerClient, DeezerClient>();
 builder.Services.AddExternalClient<IYtDlpClient, YtDlpClient>();
+builder.Services.AddExternalClient<IPodcastFeedClient, PodcastFeedClient>();
+builder.Services.AddExternalClient<IPodcastMediaClient, PodcastMediaClient>();
+builder.Services.AddExternalClient<IPodcastSearchClient, ITunesPodcastSearchClient>();
 #endif
 
 // Auth
@@ -203,6 +240,7 @@ builder.Services.AddScoped<ILibraryCoverArtService, LibraryCoverArtService>();
 // Playlists
 builder.Services.AddScoped<IPlaylistsService, PlaylistsService>();
 builder.Services.AddScoped<IPlaylistEditService, PlaylistEditService>();
+builder.Services.AddScoped<IPlaylistSuggestionsService, PlaylistSuggestionsService>();
 
 // Lyrics
 builder.Services.AddScoped<ILyricsService, LyricsService>();
@@ -236,6 +274,29 @@ builder.Services.AddScoped<IReleaseSearchService, ReleaseSearchService>();
 builder.Services.AddScoped<ISoulseekStatusService, SoulseekStatusService>();
 builder.Services.AddScoped<IYouTubeRequestService, YouTubeRequestService>();
 builder.Services.AddScoped<IYouTubeDownloadService, YouTubeDownloadService>();
+
+// Feedback ("Not for me")
+builder.Services.AddScoped<IFeedbackService, FeedbackService>();
+builder.Services.AddScoped<IBlocklistService, BlocklistService>();
+
+// Podcasts
+builder.Services.AddScoped<IPodcastFeedSyncService, PodcastFeedSyncService>();
+builder.Services.AddScoped<IPodcastSubscriptionService, PodcastSubscriptionService>();
+builder.Services.AddScoped<IPodcastBrowseService, PodcastBrowseService>();
+builder.Services.AddScoped<IPodcastSearchService, PodcastSearchService>();
+builder.Services.AddScoped<IPodcastProgressService, PodcastProgressService>();
+builder.Services.AddScoped<IPodcastRefreshService, PodcastRefreshService>();
+builder.Services.AddScoped<IPodcastMediaService, PodcastMediaService>();
+
+// Audiobooks: read from the folder in the AudiobooksPath setting
+builder.Services.AddScoped<IAudiobookScanService, AudiobookScanService>();
+builder.Services.AddScoped<IAudiobookBrowseService, AudiobookBrowseService>();
+builder.Services.AddScoped<IAudiobookProgressService, AudiobookProgressService>();
+builder.Services.AddScoped<IAudiobookMediaService, AudiobookMediaService>();
+// Uploads go into the same folder, which then has to be mounted read-write
+builder.Services.AddScoped<IAudiobookUploadService, AudiobookUploadService>();
+builder.Services.AddScoped<IAudiobookUploadCompleteService, AudiobookUploadCompleteService>();
+builder.Services.AddScoped<IAudiobookUploadCleanupService, AudiobookUploadCleanupService>();
 
 // Settings
 builder.Services.AddScoped<IAccountSettingsService, AccountSettingsService>();
@@ -494,5 +555,8 @@ app.MapHangfireDashboard("/hangfire", new DashboardOptions
 #if !DEBUG
 HangfireJobSetup.SetupRecurringJobs();
 #endif
+
+// Pick up books added while the API was down (quick when nothing changed)
+BackgroundJob.Enqueue<IAudiobookScanService>(service => service.ScanLibrary());
 
 app.Run();

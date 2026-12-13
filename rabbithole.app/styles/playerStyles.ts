@@ -99,6 +99,35 @@ export const makePlayerStyles = (theme: Theme) => StyleSheet.create({
     fontSize: 10,
     color: theme.colours.muted,
   },
+  speedButton: {
+    minWidth: 44,
+    height: 28,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: theme.colours.borderStrong,
+    borderRadius: 14,
+  },
+  speedButtonLarge: {
+    minWidth: 52,
+    height: 34,
+    borderRadius: 17,
+  },
+  speedButtonPressed: {
+    backgroundColor: theme.colours.raised,
+  },
+  speedButtonChanged: {
+    borderColor: theme.colours.accent,
+  },
+  speedLabel: {
+    fontFamily: theme.fonts.mono,
+    fontSize: 12,
+    color: theme.colours.text,
+  },
+  speedLabelChanged: {
+    color: theme.colours.accent,
+  },
   volume: {
     flexDirection: 'row',
     alignItems: 'center',

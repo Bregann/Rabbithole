@@ -1,4 +1,5 @@
-import { formatBytes, sizeVerdictLabel } from '@/helpers/ui/requestHelper'
+import { formatBytes } from '@/helpers/ui/formatHelper'
+import { sizeVerdictLabel } from '@/helpers/ui/requestHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { ReleaseItem } from '@/interfaces/api/requests/GetReleasesDto'
 import { makeReleaseStyles } from '@/styles/releaseStyles'
@@ -15,7 +16,7 @@ export default function ReleaseSize({ release }: ReleaseSizeProps) {
 
   return (
     <>
-      <Text style={styles.fact}>{`${formatBytes(release.sizeBytes)}${release.kbps !== null ? ` · ${release.kbps} KBPS` : ''}`}</Text>
+      <Text style={styles.fact}>{`${formatBytes(release.sizeBytes, 2)}${release.kbps !== null ? ` · ${release.kbps} KBPS` : ''}`}</Text>
       {verdict !== null && <Text style={[styles.fact, styles.factBad]}>{verdict.toUpperCase()}</Text>}
     </>
   )

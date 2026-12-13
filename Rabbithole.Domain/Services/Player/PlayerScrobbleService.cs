@@ -21,6 +21,12 @@ namespace Rabbithole.Domain.Services.Player
     {
         public async Task<Result> Scrobble(ScrobbleRequest request)
         {
+            // Episodes and audiobooks aren't music: their progress is saved instead (PodcastProgressService, AudiobookProgressService)
+            if (request.SongId.IsSpokenWordMediaId())
+            {
+                return Result.Ok();
+            }
+
             var credentials = await currentUserHelper.GetCredentials();
 
             if (!await navidromeClient.Scrobble(credentials, request.SongId, request.Submission))
