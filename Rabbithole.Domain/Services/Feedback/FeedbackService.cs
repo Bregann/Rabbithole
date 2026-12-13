@@ -91,16 +91,14 @@ namespace Rabbithole.Domain.Services.Feedback
                 UserId = userId,
                 Kind = kind,
                 NavidromeId = navidromeId,
-                Name = Truncate(name, 500),
-                ArtistName = artistName == null ? null : Truncate(artistName, 500),
-                MatchKey = Truncate(matchKey, 1000),
+                Name = name.Truncate(500),
+                ArtistName = artistName.Truncate(500),
+                MatchKey = matchKey.Truncate(1000),
                 CreatedAt = timeProvider.GetUtcNow().UtcDateTime
             });
 
             await context.SaveChangesAsync();
             Log.Information($"[Feedback] User {userId} marked {kind} {navidromeId} ({name}) as not for them");
         }
-
-        private static string Truncate(string value, int length) => value.Length <= length ? value : value[..length];
     }
 }
