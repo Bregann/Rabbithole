@@ -451,6 +451,7 @@ namespace Rabbithole.Tests.Helpers.Navidrome
             Assert.That(request.Headers.GetValues("Range").Single(), Is.EqualTo("bytes=100-"));
             Assert.That(query["maxBitRate"], Is.EqualTo("320"));
             Assert.That(query["format"], Is.EqualTo("mp3"));
+            Assert.That(query["estimateContentLength"], Is.EqualTo("true"));
         }
 
         [Test]
