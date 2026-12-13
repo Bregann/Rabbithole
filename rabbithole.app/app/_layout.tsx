@@ -21,6 +21,7 @@ import { AuthProvider, useAuth } from '@/context/authContext'
 import { CollectionActionsProvider } from '@/context/collectionActionsContext'
 import { DeviceSettingsProvider } from '@/context/deviceSettingsContext'
 import { PlayerProvider } from '@/context/playerContext'
+import { RemoteProvider } from '@/context/remoteContext'
 import { SongActionsProvider } from '@/context/songActionsContext'
 import { ThemeProvider, useTheme } from '@/context/themeContext'
 import { useResponsive } from '@/hooks/ui/useResponsive'
@@ -50,7 +51,9 @@ export default function RootLayout() {
           <AuthProvider>
             <DeviceSettingsProvider>
               <PlayerProvider>
-                <RootNavigator />
+                <RemoteProvider>
+                  <RootNavigator />
+                </RemoteProvider>
               </PlayerProvider>
             </DeviceSettingsProvider>
           </AuthProvider>

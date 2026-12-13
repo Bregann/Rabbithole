@@ -58,7 +58,7 @@ Navidrome stays the music server; Rabbithole is a better front end for it, with 
 - Themes and accent colour.
 
 **Out of v1 (later)**: pinned offline downloads, podcasts, discovery (Rabbithole graph, Deezer previews,
-Lidarr requests, ListenBrainz picks, AudioMuse suggestions, "not for me"), lyrics, remote control between devices,
+Lidarr requests, ListenBrainz picks, AudioMuse suggestions, "not for me"), lyrics, remote control between devices (built),
 household Jam, Android Auto, yearly wrap-up.
 
 ---
@@ -252,7 +252,7 @@ External API clients live in `Helpers/` (like ShutterStream's `GeminiCaptionHelp
 - Proxy host for `rabbitholeapi.bregan.me` → `rabbitholeapi`'s port 8080, with SSL.
   Advanced: `proxy_buffering off;` so audio Range requests and seeking pass straight through.
 - Proxy host for `rabbithole.bregan.me` → `rabbitholeweb`'s port 8080, with SSL.
-- Websockets on (needed later for remote control / Jam).
+- Websockets on (remote control uses a websocket to `/hubs/remote`; Jam will too).
 
 ---
 
@@ -313,6 +313,11 @@ To check: speakers must reach `https://rabbitholeapi.bregan.me` from inside the 
 older DLNA TVs only play plain `http`. With the phone asleep, the app stops polling DLNA and Sonos (no foreground service yet):
 Sonos carries on through its own queue, a DLNA renderer through one pre-loaded song.
 
+**Remote control between devices** (built): every signed-in Rabbithole (web, desktop, Android) shows up under *Your devices*
+in the player bar and on now playing. Pick another device to control it (play/pause, next, previous, seek, volume), or pick
+*This device* to move what's playing here (the other device pauses and saves the queue; this one picks it up at the same spot).
+It runs over a SignalR websocket; the device list is in memory, so it needs a single API instance.
+
 **Android Auto and car auto-play** (`modules/android-auto`): a native Media3 media library service with its own player, since
 expo-audio has no browse tree. The car shows four tabs (Home with "Carry on listening" and the shuffles, Playlists, Albums, Liked),
 supports search and voice ("play … on Rabbithole"), and resumes the saved queue when the car connects or a Bluetooth play button is
@@ -333,7 +338,7 @@ in. Not yet tried in a car: check it with the Desktop Head Unit (DHU) before the
    Audiobooks built the same way, without another server: a folder mounted into `rabbitholeapi` (path in the
    `AudiobooksPath` setting), scanned at start and every 6 hours, chapters from the files' chapter marks or one per file, and each
    user's place saved as they listen. Audiobookshelf stays an option if its apps are ever wanted.
-4. Lyrics (OpenSubsonic `getLyricsBySongId`, LRCLIB fallback), remote control between devices, household Jam, yearly wrap-up.
+4. Lyrics (OpenSubsonic `getLyricsBySongId`, LRCLIB fallback), remote control between devices (built), household Jam, yearly wrap-up.
 
 ## Open questions
 

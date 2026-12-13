@@ -58,6 +58,10 @@ interface PlayerActions {
   move: (_from: number, _to: number) => void
   clearUpcoming: () => void
   setSongFavourite: (_songId: string, _isFavourite: boolean) => void
+  /** Saves the queue and position to the server now, e.g. before another device carries on from it */
+  saveQueueNow: () => Promise<void>
+  /** Loads the queue saved on the server (by another device) and plays it. False when there's nothing saved */
+  resumeSavedQueue: () => Promise<boolean>
 }
 
 interface PlayerContextType extends PlayerActions {
@@ -139,6 +143,12 @@ const DETACHED_EVENTS: AudioEngineEvents = {
   onEnded: () => {},
   onError: () => {},
 }
+
+const saveQueueRequest = (queue: SongItem[], index: number, positionSeconds: number): SavePlayQueueRequest => ({
+  songIds: savedQueueSlice(queue, index).songs.map((song) => song.id),
+  currentSongId: queue[index]?.id ?? null,
+  positionMs: Math.round(positionSeconds * 1000),
+})
 
 export function PlayerProvider({ children }: PlayerProviderProps) {
   const { user } = useAuth()
@@ -228,6 +238,29 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       move: (from, to) => dispatch({ type: 'move', from, to }),
       clearUpcoming: () => dispatch({ type: 'clearUpcoming' }),
       setSongFavourite: (songId, isFavourite) => dispatch({ type: 'updateSong', songId, changes: { isFavourite } }),
+      saveQueueNow: async () => {
+        const { queue, index } = stateRef.current
+
+        if (index >= 0) {
+          await authApiClient.post('/api/Player/SavePlayQueue', saveQueueRequest(queue, index, progressRef.current.position))
+        }
+      },
+      resumeSavedQueue: async () => {
+        const response = await authApiClient.get<GetPlayQueueDto>('/api/Player/GetPlayQueue')
+
+        if (response.status !== 200 || response.data.songs.length === 0) {
+          return false
+        }
+
+        dispatch({
+          type: 'restore',
+          songs: response.data.songs,
+          currentSongId: response.data.currentSongId,
+          positionSeconds: response.data.positionMs / 1000,
+          autoplay: true,
+        })
+        return true
+      },
     }
   }, [queryClient])
 
@@ -414,14 +447,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     }
 
     const timer = setTimeout(() => {
-      const { songs } = savedQueueSlice(queue, index)
-      const request: SavePlayQueueRequest = {
-        songIds: songs.map((song) => song.id),
-        currentSongId: queue[index]?.id ?? null,
-        positionMs: Math.round(progressRef.current.position * 1000),
-      }
-
-      authApiClient.post('/api/Player/SavePlayQueue', request).catch(() => {})
+      authApiClient.post('/api/Player/SavePlayQueue', saveQueueRequest(queue, index, progressRef.current.position)).catch(() => {})
     }, 2000)
 
     return () => clearTimeout(timer)

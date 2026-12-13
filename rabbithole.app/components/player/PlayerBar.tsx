@@ -5,6 +5,7 @@ import PlayerSeekBar from '@/components/player/PlayerSeekBar'
 import SpeedButton from '@/components/player/SpeedButton'
 import TransportControls from '@/components/player/TransportControls'
 import VolumeControl from '@/components/player/VolumeControl'
+import RemoteControl from '@/components/remote/RemoteControl'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
 import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
@@ -80,6 +81,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
               <Text style={styles.qualityLabel}>{qualityLabels[quality]}</Text>
             </View>
           )}
+        <RemoteControl />
         <CastControl />
         {/* Episodes have no lyrics */}
         {!spokenWord && (
