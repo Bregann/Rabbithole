@@ -1,3 +1,4 @@
+import { ApiError } from '@/helpers/api/apiError'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { youTubeInfoQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
@@ -27,6 +28,13 @@ export function useYouTubeLink(enabled: boolean) {
     /** Something typed that isn't a YouTube link */
     notALink: url.length > 0 && !isLink,
     info,
+    /**
+     * Why the link couldn't be read. The API's own answers (e.g. a private video) say so; anything else is yt-dlp failing
+     * or not answering, which the raw error ("timeout of 150000ms exceeded") doesn't explain
+     */
+    errorMessage: info.error instanceof ApiError
+      ? info.error.message
+      : 'Couldn\'t read that link. Try again; if it keeps failing, the API\'s log says why',
     downloading: download.isPending,
     startDownload: () => download.mutate({ url }),
   }

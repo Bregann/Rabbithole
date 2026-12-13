@@ -6,6 +6,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Processes;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Serilog;
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace Rabbithole.Domain.Helpers.YouTube
@@ -34,7 +35,11 @@ namespace Rabbithole.Domain.Helpers.YouTube
 
         public async Task<YtDlpInfo?> GetInfo(string url)
         {
+            var stopwatch = Stopwatch.StartNew();
             var result = await processRunner.Run(ExecutableName, ["--dump-single-json", "--flat-playlist", "--no-playlist", "--no-warnings", "--", url], _infoTimeout);
+
+            // Solving YouTube's JavaScript challenge makes this slow; logged so a slow server shows up in the log
+            Log.Information($"[YouTube] Read {url} in {stopwatch.Elapsed.TotalSeconds:0.0}s (exit code {result.ExitCode})");
 
             if (result.ExitCode != 0)
             {
