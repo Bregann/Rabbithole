@@ -1,11 +1,14 @@
 # Builds the Windows installer and publishes it to GitHub Releases, where installed copies update from.
 # Release by pushing a tag: git tag desktop-v1.2.0 && git push origin desktop-v1.2.0
+# Run it by hand (Actions > Release desktop app > Run workflow) to build the installer without releasing it:
+# the installer is attached to the run instead
 name: Release desktop app
 
 on:
   push:
     tags:
       - 'desktop-v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -19,11 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Version from the tag
-        id: version
-        shell: bash
-        run: echo "version=${GITHUB_REF_NAME#desktop-v}" >> "$GITHUB_OUTPUT"
-
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -32,10 +30,28 @@ jobs:
 
       - run: npm ci
 
-      - name: Set the app version
-        run: npm version ${{ steps.version.outputs.version }} --no-git-tag-version
+      - name: Set the app version from the tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        # The tag may name the version package.json already has
+        run: npm version "${GITHUB_REF_NAME#desktop-v}" --no-git-tag-version --allow-same-version
 
       - name: Build and publish
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run release
+
+      - name: Build without publishing
+        if: github.ref_type != 'tag'
+        run: npm run package
+
+      - name: Attach the installer to the run
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rabbithole-desktop-installer
+          path: |
+            rabbithole.desktop/release/*.exe
+            rabbithole.desktop/release/latest.yml
+          if-no-files-found: error
