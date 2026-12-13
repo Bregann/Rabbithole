@@ -236,7 +236,7 @@ External API clients live in `Helpers/` (like ShutterStream's `GeminiCaptionHelp
   self-hosted Windows runner: Node, Java 17, Android SDK check, `npm ci`, next `versionCode` from Google Play, `expo prebuild`,
   long-path CMake fix, upload keystore signing, `gradlew bundleRelease`, upload with `r0adkll/upload-google-play`, keep the `.aab` as an artifact,
   delete the keystore. Promote to production by hand in Play Console. Package name `com.bregan.rabbithole.app`.
-- **`release-desktop.yml`**: on a `desktop-v*` tag, set the version from the tag, build, `electron-builder --publish always` to the GitHub Release for that tag. A manual run builds the installer without releasing it.
+- **`release-desktop.yml`**: every push to main that changes the desktop app releases a new patch version (tagged `desktop-v*`), built and published with `electron-builder --publish always` to that tag's GitHub Release. A manual run releases a minor/major version or builds the installer without releasing it; a pushed `desktop-v*` tag releases that version.
   Code signing: none at first (SmartScreen warning), Azure Trusted Signing later if wanted.
 - **`expo-sdk-check.yml`**: weekly; opens/updates/closes an issue when the Expo SDK or its packages fall behind (Renovate leaves Expo alone).
 - Secrets: `PLAY_SERVICE_ACCOUNT_JSON`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (new keystore and Play listing for Rabbithole).

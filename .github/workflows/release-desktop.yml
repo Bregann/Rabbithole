@@ -1,17 +1,41 @@
 # Builds the Windows installer and publishes it to GitHub Releases, where installed copies update from.
-# Release by pushing a tag: git tag desktop-v1.2.0 && git push origin desktop-v1.2.0
-# Run it by hand (Actions > Release desktop app > Run workflow) to build the installer without releasing it:
-# the installer is attached to the run instead
+#
+# - A push to main that changes the desktop app releases it on its own: the patch version goes up from the
+#   newest desktop-v* tag (the first release takes package.json's version), and the commit is tagged.
+# - Run it by hand (Actions > Release desktop app > Run workflow) to release a minor or major version, or to
+#   build the installer without releasing it ("test build"): the installer is then attached to the run.
+# - Pushing a tag yourself still works: git tag desktop-v1.2.0 && git push origin desktop-v1.2.0
 name: Release desktop app
 
 on:
   push:
+    branches:
+      - main
+    # Only changes that end up in the app; path filters don't apply to tag pushes
+    paths:
+      - 'rabbithole.desktop/**'
+      - '!rabbithole.desktop/**/*.md'
     tags:
       - 'desktop-v*'
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'What to release'
+        type: choice
+        default: test build
+        options:
+          - test build
+          - patch
+          - minor
+          - major
 
 permissions:
   contents: write
+
+# Two merges close together release one after the other, each with its own version
+concurrency:
+  group: release-desktop
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -19,6 +43,7 @@ jobs:
     defaults:
       run:
         working-directory: rabbithole.desktop
+        shell: bash
     steps:
       - uses: actions/checkout@v7
 
@@ -30,24 +55,68 @@ jobs:
 
       - run: npm ci
 
-      - name: Set the app version from the tag
-        if: github.ref_type == 'tag'
-        shell: bash
-        # The tag may name the version package.json already has
-        run: npm version "${GITHUB_REF_NAME#desktop-v}" --no-git-tag-version --allow-same-version
+      - name: Work out the version
+        id: version
+        env:
+          BUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.release || 'patch' }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "version=${GITHUB_REF_NAME#desktop-v}" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$BUMP" = 'test build' ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          latest=$(git ls-remote --tags --refs origin 'desktop-v*' | sed 's#.*refs/tags/desktop-v##' | sort -V | tail -n 1)
+
+          if [ -z "$latest" ]; then
+            version=$(node -p "require('./package.json').version")
+          else
+            IFS=. read -r major minor patch <<< "$latest"
+            case "$BUMP" in
+              major) version="$((major + 1)).0.0" ;;
+              minor) version="$major.$((minor + 1)).0" ;;
+              *) version="$major.$minor.$((patch + 1))" ;;
+            esac
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "tag=desktop-v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set the app version
+        if: steps.version.outputs.version != ''
+        run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      # Tagged before publishing so the release sits on this commit (electron-builder would otherwise tag
+      # whatever main is by then). A tag pushed with this workflow's token doesn't start the workflow again
+      - name: Tag the commit
+        if: steps.version.outputs.tag != ''
+        run: |
+          git tag "${{ steps.version.outputs.tag }}" "$GITHUB_SHA"
+          git push origin "${{ steps.version.outputs.tag }}"
 
       - name: Build and publish
-        if: github.ref_type == 'tag'
+        if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run release
 
+      # So the next run doesn't skip a version that was never released
+      - name: Remove the tag if the release failed
+        if: failure() && steps.version.outputs.tag != ''
+        run: git push --delete origin "${{ steps.version.outputs.tag }}"
+
       - name: Build without publishing
-        if: github.ref_type != 'tag'
+        if: steps.version.outputs.publish != 'true'
         run: npm run package
 
       - name: Attach the installer to the run
-        if: github.ref_type != 'tag'
+        if: steps.version.outputs.publish != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: rabbithole-desktop-installer
