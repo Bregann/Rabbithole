@@ -53,7 +53,7 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
 
   const addSongs = useMutationPost<AddSongsToPlaylistRequest, void>({
     url: '/api/Playlists/AddSongsToPlaylist',
-    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists]],
+    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists], [QueryKeys.PlaylistSuggestions]],
     successMessage: 'Added to playlist',
     onSuccess: () => setAdding(null),
   })
@@ -67,7 +67,7 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
 
   const removeSong = useMutationPost<RemoveSongFromPlaylistRequest, void>({
     url: '/api/Playlists/RemoveSongFromPlaylist',
-    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists]],
+    invalidateQueries: [[QueryKeys.Playlist], [QueryKeys.Playlists], [QueryKeys.PlaylistSuggestions]],
     successMessage: 'Removed from playlist',
   })
 
@@ -119,6 +119,18 @@ export function SongActionsProvider({ children }: SongActionsProviderProps) {
             close()
             if (target.song.artistId !== null) {
               router.push({ pathname: '/artist/[id]', params: { id: target.song.artistId } })
+            }
+          }}
+          onGoToPodcast={() => {
+            close()
+            if (target.song.podcastId !== null) {
+              router.push({ pathname: '/podcast/[id]', params: { id: String(target.song.podcastId) } })
+            }
+          }}
+          onGoToAudiobook={() => {
+            close()
+            if (target.song.audiobookId !== null) {
+              router.push({ pathname: '/audiobook/[id]', params: { id: String(target.song.audiobookId) } })
             }
           }}
           onRemoveFromPlaylist={() => {

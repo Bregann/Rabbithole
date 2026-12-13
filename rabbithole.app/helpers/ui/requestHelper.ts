@@ -103,14 +103,6 @@ const protocolLabels: Record<ReleaseProtocol, string> = {
 
 export const protocolLabel = (protocol: ReleaseProtocol): string => protocolLabels[protocol]
 
-export const formatBytes = (bytes: number): string => {
-  if (bytes >= 1_000_000_000) {
-    return `${(bytes / 1_000_000_000).toFixed(2)} GB`
-  }
-
-  return bytes >= 1_000_000 ? `${Math.round(bytes / 1_000_000)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`
-}
-
 export const formatAge = (hours: number): string => {
   if (hours < 1) {
     return 'NOW'

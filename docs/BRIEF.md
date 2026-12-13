@@ -319,10 +319,15 @@ resumption when the car connects, and the browse tree Android Auto shows), which
 ## Later (v2+)
 
 1. Pinned offline downloads ("keep this album/playlist on the device").
-2. Discovery: ListenBrainz private weekly playlist, AudioMuse "songs that fit this playlist". (The Rabbithole graph, Deezer previews,
-   Lidarr requests with a weekly cap and Soulseek status are built, and so is "not for me": song and artist menus, a list under
-   Settings; radio, library shuffle and Made for you leave them out, and they come out of the queue straight away.)
-3. Podcasts (subscriptions, refresh job, progress, same queue as songs).
+2. Discovery: ListenBrainz private weekly playlist. (The Rabbithole graph, Deezer previews, Lidarr requests with a weekly cap and
+   Soulseek status, and AudioMuse "songs that fit this playlist" under your own playlists, with one-tap add, are built, and so is
+   "not for me": song and artist menus, a list under Settings; radio, library shuffle and Made for you leave them out, and they
+   come out of the queue straight away.)
+3. ~~Podcasts (subscriptions, refresh job, progress, same queue as songs).~~ Built: follow by iTunes search (`PodcastSearchUrl`) or
+   feed link, hourly refresh, per-user progress, speed and skip buttons, episodes in the same queue as songs.
+   Audiobooks built the same way, without another server: a folder mounted into `rabbitholeapi` (path in the
+   `AudiobooksPath` setting), scanned at start and every 6 hours, chapters from the files' chapter marks or one per file, and each
+   user's place saved as they listen. Audiobookshelf stays an option if its apps are ever wanted.
 4. Lyrics (OpenSubsonic `getLyricsBySongId`, LRCLIB fallback), remote control between devices, household Jam, yearly wrap-up.
 
 ## Open questions

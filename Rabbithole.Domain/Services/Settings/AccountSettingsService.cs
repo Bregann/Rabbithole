@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.DTOs.Settings.Requests;
 using Rabbithole.Domain.DTOs.Settings.Responses;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
@@ -26,7 +27,7 @@ namespace Rabbithole.Domain.Services.Settings
         public async Task<Result> UpdateListenBrainzUsername(UpdateListenBrainzUsernameRequest request)
         {
             var userId = currentUserHelper.UserId;
-            var username = string.IsNullOrWhiteSpace(request.Username) ? null : request.Username.Trim();
+            var username = request.Username.TrimToNull();
 
             if (username != null && !await listenBrainzClient.UserExists(username))
             {

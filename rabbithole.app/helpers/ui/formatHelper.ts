@@ -1,6 +1,19 @@
 /** 2431 → "2,431" */
 export const formatCount = (count: number): string => count.toLocaleString('en-GB')
 
+/** 84_200_000 → "84 MB", 1_240_000_000 → "1.2 GB" (or "1.24 GB" with two decimals) */
+export const formatBytes = (bytes: number, gigabyteDecimals = 1): string => {
+  if (bytes >= 1_000_000_000) {
+    return `${(bytes / 1_000_000_000).toFixed(gigabyteDecimals)} GB`
+  }
+
+  if (bytes >= 1_000_000) {
+    return `${Math.round(bytes / 1_000_000)} MB`
+  }
+
+  return `${Math.max(1, Math.round(bytes / 1_000))} KB`
+}
+
 /** (1, 'SONG') → "1 SONG", (12, 'SONG') → "12 SONGS" */
 export const pluralise = (count: number, noun: string): string => `${formatCount(count)} ${noun}${count === 1 ? '' : 'S'}`
 

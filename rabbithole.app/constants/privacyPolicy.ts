@@ -17,6 +17,7 @@ export const privacyPolicySections: PolicySection[] = [
       'Sign-in tokens, so you stay signed in. On Android they are kept in the device\'s secure storage; on the web they are cookies the page itself can\'t read.',
       'When you signed up and last signed in, whether you are a Navidrome admin, and which playlists you played and when (for "recently played" on the home page).',
       'The songs and artists you mark "Not for me", so radio and shuffle can leave them out. Take them off the list in Settings.',
+      'Audiobooks you upload: the files you choose, with the title and author you give them, are saved in the household\'s audiobooks folder for everyone in the household to listen to, along with who uploaded them. Rabbithole only reads the files you pick, nothing else on your device.',
       'Your library, playlists, favourites, play counts and play queue stay in Navidrome, not in Rabbithole.',
     ],
   },

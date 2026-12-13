@@ -20,6 +20,7 @@ export enum QueryKeys {
   // ── Playlists ──
   Playlists = 'playlists',
   Playlist = 'playlist',
+  PlaylistSuggestions = 'playlistSuggestions',
 
   // ── Player ──
   PlayQueue = 'playQueue',
@@ -46,6 +47,15 @@ export enum QueryKeys {
   SoulseekStatus = 'soulseekStatus',
   YouTubeInfo = 'youTubeInfo',
   YouTubeDownloads = 'youTubeDownloads',
+
+  // ── Podcasts ──
+  Podcasts = 'podcasts',
+  Podcast = 'podcast',
+  PodcastSearch = 'podcastSearch',
+
+  // ── Audiobooks ──
+  Audiobooks = 'audiobooks',
+  Audiobook = 'audiobook',
 
   // ── Settings ──
   AccountSettings = 'accountSettings',

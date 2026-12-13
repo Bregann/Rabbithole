@@ -1,6 +1,7 @@
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.MockAudiobooks;
 
 namespace Rabbithole.Domain.Helpers.Startup
 {
@@ -21,6 +22,15 @@ namespace Rabbithole.Domain.Helpers.Startup
             {
                 Key = EnvironmentalSettingEnum.HangfirePassword.ToString(),
                 Value = "password"
+            });
+
+            // Set AUDIOBOOKS_PATH to use a real audiobooks folder; otherwise (or left empty in .env) a small generated one is
+            // written to the temp folder
+            var audiobooksPath = Environment.GetEnvironmentVariable("AUDIOBOOKS_PATH");
+            await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
+            {
+                Key = EnvironmentalSettingEnum.AudiobooksPath.ToString(),
+                Value = string.IsNullOrWhiteSpace(audiobooksPath) ? MockAudiobookLibrary.Create() : audiobooksPath
             });
 
             // Set NAVIDROME_URL before starting the API to use a real Navidrome locally
@@ -68,6 +78,10 @@ namespace Rabbithole.Domain.Helpers.Startup
 
             // Set DEEZER_URL to https://api.deezer.com to use the real Deezer for the graph; without it the mock is used
             await AddSetting(context, EnvironmentalSettingEnum.DeezerUrl, Environment.GetEnvironmentVariable("DEEZER_URL") ?? "");
+
+            // Set PODCAST_SEARCH_URL to https://itunes.apple.com to search Apple's podcast directory with a real Navidrome;
+            // without it podcasts are added by their feed link (the mock library always has the mock search)
+            await AddSetting(context, EnvironmentalSettingEnum.PodcastSearchUrl, Environment.GetEnvironmentVariable("PODCAST_SEARCH_URL") ?? "");
 
             // Set DISCORD_CLIENT_ID to a Discord application's id to try the desktop app's Discord setting
             await AddSetting(context, EnvironmentalSettingEnum.DiscordClientId, Environment.GetEnvironmentVariable("DISCORD_CLIENT_ID") ?? "");

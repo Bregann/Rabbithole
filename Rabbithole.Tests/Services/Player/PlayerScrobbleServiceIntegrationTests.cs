@@ -102,5 +102,16 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Error, Is.EqualTo("Playlist not found"));
             Assert.That(await DbContext.PlaylistPlays.AnyAsync(), Is.False);
         }
+
+        [Test]
+        public async Task Scrobble_ForAnEpisode_ShouldSucceedWithoutTellingNavidrome()
+        {
+            // Act
+            var result = await _playerScrobbleService.Scrobble(new ScrobbleRequest { SongId = "episode-4", Submission = true });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _navidromeClient.Verify(x => x.Scrobble(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        }
     }
 }

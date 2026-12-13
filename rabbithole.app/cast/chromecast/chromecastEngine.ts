@@ -177,6 +177,7 @@ export function createChromecastEngine(client: CastMediaClient): CastSessionEngi
       run(() => client.seek(seconds))
     },
     setVolume: () => {},
+    setRate: () => {},
     stop: () => {
       wanted = []
       speakerItems = []

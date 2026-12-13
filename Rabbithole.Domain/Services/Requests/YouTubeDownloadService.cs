@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
+using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Serilog;
@@ -91,7 +92,7 @@ namespace Rabbithole.Domain.Services.Requests
 
         private async Task Update(int downloadId, YouTubeDownloadStatus status, double? progress, string? message, DateTime? finishedAt)
         {
-            var trimmed = message is { Length: > MaxMessageLength } ? message[..MaxMessageLength] : message;
+            var trimmed = message.Truncate(MaxMessageLength);
 
             await context.YouTubeDownloads
                 .Where(x => x.Id == downloadId)

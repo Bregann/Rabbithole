@@ -20,7 +20,7 @@ import { accountSettingsQuery, discordSettingsQuery, discoverFeaturesQuery, notF
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { notForMeCountLabel } from '@/helpers/ui/feedbackHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
-import { formatBytes } from '@/helpers/ui/downloadHelper'
+import { formatBytes } from '@/helpers/ui/formatHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
 import { allowanceLabel, canReconnectSoulseek, soulseekHint, soulseekStateLabel, soulseekStateTone } from '@/helpers/ui/requestHelper'
 import { useSoulseekStatus } from '@/hooks/requests/useSoulseekStatus'

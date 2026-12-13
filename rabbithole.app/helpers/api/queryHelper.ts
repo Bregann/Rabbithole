@@ -1,6 +1,8 @@
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
+import { GetAudiobookDto } from '@/interfaces/api/audiobooks/GetAudiobookDto'
+import { GetAudiobooksDto } from '@/interfaces/api/audiobooks/GetAudiobooksDto'
 import { GetArtistGraphDto } from '@/interfaces/api/discover/GetArtistGraphDto'
 import { GetArtistTopTracksDto } from '@/interfaces/api/discover/GetArtistTopTracksDto'
 import { GetDiscordSettingsDto } from '@/interfaces/api/discord/GetDiscordSettingsDto'
@@ -19,7 +21,11 @@ import { GetArtistsDto } from '@/interfaces/api/library/GetArtistsDto'
 import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
 import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
 import { GetLyricsDto } from '@/interfaces/api/lyrics/GetLyricsDto'
+import { GetPodcastDto } from '@/interfaces/api/podcasts/GetPodcastDto'
+import { GetPodcastsDto } from '@/interfaces/api/podcasts/GetPodcastsDto'
+import { SearchPodcastsDto } from '@/interfaces/api/podcasts/SearchPodcastsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
+import { GetPlaylistSuggestionsDto } from '@/interfaces/api/playlists/GetPlaylistSuggestionsDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
 import { GetReleasesDto } from '@/interfaces/api/requests/GetReleasesDto'
@@ -125,6 +131,13 @@ export const playlistQuery = (playlistId: string) => queryOptions({
   queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
   initialData: () => downloadedPlaylist(playlistId),
   initialDataUpdatedAt: 0,
+})
+
+/** Several similar-song lookups per call, so it isn't refetched on every visit; adding a song invalidates it */
+export const playlistSuggestionsQuery = (playlistId: string) => queryOptions({
+  queryKey: [QueryKeys.PlaylistSuggestions, playlistId],
+  queryFn: () => getData<GetPlaylistSuggestionsDto>('/api/Playlists/GetPlaylistSuggestions', { playlistId }),
+  staleTime: 10 * 60 * 1000,
 })
 
 // ── Lyrics ──
@@ -262,6 +275,38 @@ export const soulseekStatusQuery = () => queryOptions({
   queryKey: [QueryKeys.SoulseekStatus],
   queryFn: () => getData<GetSoulseekStatusDto>('/api/Soulseek/GetStatus'),
   refetchInterval: 4000,
+})
+
+// ── Podcasts ──
+
+export const podcastsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Podcasts],
+  queryFn: () => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'),
+})
+
+export const podcastQuery = (podcastId: number) => queryOptions({
+  queryKey: [QueryKeys.Podcast, podcastId],
+  queryFn: () => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }),
+})
+
+/** The directory's results barely change, so the same search isn't sent again for a while */
+export const podcastSearchQuery = (query: string) => queryOptions({
+  queryKey: [QueryKeys.PodcastSearch, query],
+  queryFn: () => getData<SearchPodcastsDto>('/api/Podcasts/SearchPodcasts', { query }),
+  placeholderData: keepPreviousData,
+  staleTime: 10 * 60 * 1000,
+})
+
+// ── Audiobooks ──
+
+export const audiobooksQuery = () => queryOptions({
+  queryKey: [QueryKeys.Audiobooks],
+  queryFn: () => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'),
+})
+
+export const audiobookQuery = (audiobookId: number) => queryOptions({
+  queryKey: [QueryKeys.Audiobook, audiobookId],
+  queryFn: () => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }),
 })
 
 // ── Settings ──
