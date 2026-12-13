@@ -32,7 +32,7 @@ jobs:
         run: docker build -f Dockerfile.api -t 192.168.1.100:5000/rabbitholeapi:latest .
 
       - name: Build the web app image
-        run: docker build -f Dockerfile.web -t 192.168.1.100:5000/rabbitholeweb:latest .
+        run: docker build -f Dockerfile.web --build-arg BUILD_ID=${{ github.sha }} -t 192.168.1.100:5000/rabbitholeweb:latest .
 
       - name: Push the images
         run: |

@@ -435,6 +435,10 @@ rabbithole.app/
   uses `http://localhost:5070` and Android the PC running Metro (like Orbit).
   One in-flight refresh shared by concurrent 401s; force logout when refresh fails; "Can't reach Rabbithole" on 502/503/504 and on timeout.
 - Queries use the `QueryKeys` enum. Mutations use the `useMutation*` hooks with query invalidation and success/error notifications.
+- The pages people open first (Home, Discover, library lists, album/artist/playlist pages: `SAVED_QUERIES` in
+  `helpers/api/queryPersister.ts`) are saved between starts and shown straight away while they reload. Saved data is dropped on
+  sign out and whenever the build changes (`EXPO_PUBLIC_BUILD_ID`, the commit, set by the web image and the Android release), so a
+  new response shape never meets old data. Never save live or per-user-session data there (the play queue, downloads in progress).
 - Types in `interfaces/api/<feature>/` match the C# DTOs exactly (camelCase): one file per C# file, same name.
 - Pure helpers (labels, durations, formatting) live in `helpers/ui/`, not in components.
 - **Platform differences** live in `.native.ts` / `.web.ts` files behind one hook or interface. Screens never branch on `Platform.OS`.

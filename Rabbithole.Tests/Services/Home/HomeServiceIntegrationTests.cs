@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Moq;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
@@ -14,6 +15,7 @@ namespace Rabbithole.Tests.Services.Home
     {
         private Mock<INavidromeClient> _navidromeClient = null!;
         private HomeService _homeService = null!;
+        private MemoryCache _memoryCache = null!;
         private int _userId;
 
         protected override async Task CustomSetUp()
@@ -22,7 +24,14 @@ namespace Rabbithole.Tests.Services.Home
             _navidromeClient = MockFactory.CreateNavidromeClient();
             _navidromeClient.Setup(x => x.GetScanStatus(It.IsAny<NavidromeCredentials>())).ReturnsAsync(new NavidromeScanStatus { Count = 120 });
             var currentUserHelper = MockFactory.CreateCurrentUserHelper(_userId).Object;
-            _homeService = new HomeService(DbContext, _navidromeClient.Object, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
+            _memoryCache = new MemoryCache(new MemoryCacheOptions());
+            _homeService = new HomeService(DbContext, _navidromeClient.Object, new BlocklistService(DbContext, currentUserHelper), currentUserHelper, _memoryCache);
+        }
+
+        [TearDown]
+        public void DisposeCache()
+        {
+            _memoryCache.Dispose();
         }
 
         [Test]
@@ -49,6 +58,53 @@ namespace Rabbithole.Tests.Services.Home
             Assert.That(home.Stats.ArtistCount, Is.EqualTo(2));
             Assert.That(home.Stats.NewThisWeekCount, Is.EqualTo(1));
             Assert.That(home.RecentlyAdded.Select(x => x.Id), Is.EqualTo(new[] { "al-new", "al-old" }));
+        }
+
+        [Test]
+        public async Task GetHome_WhenSongCountIsUnchanged_ShouldReuseTheAlbumAndArtistCounts()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetArtists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
+            [
+                new NavidromeArtist { Id = "ar-1", Name = "One", AlbumCount = 3 }
+            ]);
+
+            // Act
+            await _homeService.GetHome();
+            var home = await _homeService.GetHome();
+
+            // Assert
+            _navidromeClient.Verify(x => x.GetArtists(It.IsAny<NavidromeCredentials>()), Times.Once);
+            Assert.That(home.Stats.AlbumCount, Is.EqualTo(3));
+            Assert.That(home.Stats.ArtistCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task GetHome_WhenSongCountChanges_ShouldCountAlbumsAndArtistsAgain()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetArtists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
+            [
+                new NavidromeArtist { Id = "ar-1", Name = "One", AlbumCount = 3 }
+            ]);
+            await _homeService.GetHome();
+
+            // A scan added an artist's album
+            _navidromeClient.Setup(x => x.GetScanStatus(It.IsAny<NavidromeCredentials>())).ReturnsAsync(new NavidromeScanStatus { Count = 130 });
+            _navidromeClient.Setup(x => x.GetArtists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
+            [
+                new NavidromeArtist { Id = "ar-1", Name = "One", AlbumCount = 3 },
+                new NavidromeArtist { Id = "ar-2", Name = "Two", AlbumCount = 1 }
+            ]);
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            _navidromeClient.Verify(x => x.GetArtists(It.IsAny<NavidromeCredentials>()), Times.Exactly(2));
+            Assert.That(home.Stats.SongCount, Is.EqualTo(130));
+            Assert.That(home.Stats.AlbumCount, Is.EqualTo(4));
+            Assert.That(home.Stats.ArtistCount, Is.EqualTo(2));
         }
 
         [Test]

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Rabbithole.Domain.Database.Context;
+using Rabbithole.Domain.DTOs.Home;
 using Rabbithole.Domain.DTOs.Home.Responses;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Shared;
@@ -16,8 +18,16 @@ namespace Rabbithole.Domain.Services.Home
         AppDbContext context,
         INavidromeClient navidromeClient,
         IBlocklistService blocklistService,
-        ICurrentUserHelper currentUserHelper) : IHomeService
+        ICurrentUserHelper currentUserHelper,
+        IMemoryCache memoryCache) : IHomeService
     {
+        /// <summary>
+        /// Album and artist counts come from Navidrome's whole artist index, by far the slowest part of Home on a big
+        /// library. They're kept against the song count, so a scan that adds or removes songs counts them again; a day
+        /// at most otherwise
+        /// </summary>
+        private static readonly TimeSpan _countsLifetime = TimeSpan.FromDays(1);
+
         /// <summary>Enough albums to fill one row of a wide screen; the app shows as many as fit</summary>
         private const int ShelfSize = 20;
         private const int OnRepeatSize = 6;
@@ -28,15 +38,15 @@ namespace Rabbithole.Domain.Services.Home
             var credentials = await currentUserHelper.GetCredentials();
 
             var scanStatusTask = navidromeClient.GetScanStatus(credentials);
-            var artistsTask = navidromeClient.GetArtists(credentials);
+            var countsTask = GetLibraryCounts(credentials, scanStatusTask);
             var newestTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Newest, 50, 0);
             var recentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Recent, ShelfSize, 0);
             var frequentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Frequent, 4, 0);
             var playlistsTask = navidromeClient.GetPlaylists(credentials);
 
-            await Task.WhenAll(scanStatusTask, artistsTask, newestTask, recentTask, frequentTask, playlistsTask);
+            await Task.WhenAll(scanStatusTask, countsTask, newestTask, recentTask, frequentTask, playlistsTask);
 
-            var artists = artistsTask.Result;
+            var counts = countsTask.Result;
             var newest = newestTask.Result;
             var weekAgo = DateTime.UtcNow.AddDays(-7);
 
@@ -45,8 +55,8 @@ namespace Rabbithole.Domain.Services.Home
                 Stats = new HomeStatsItem
                 {
                     SongCount = scanStatusTask.Result.Count,
-                    AlbumCount = artists.Sum(x => x.AlbumCount),
-                    ArtistCount = artists.Length,
+                    AlbumCount = counts.AlbumCount,
+                    ArtistCount = counts.ArtistCount,
                     NewThisWeekCount = newest.Count(x => x.Created > weekAgo)
                 },
                 RecentlyPlayed = await GetRecentlyPlayed(recentTask.Result, playlistsTask.Result),
@@ -115,6 +125,21 @@ namespace Rabbithole.Domain.Services.Home
             });
 
             return [.. playlistItems.Concat(albumItems).OrderByDescending(x => x.PlayedAt).Take(ShelfSize)];
+        }
+
+        private async Task<LibraryCounts> GetLibraryCounts(NavidromeCredentials credentials, Task<NavidromeScanStatus> scanStatusTask)
+        {
+            var songCount = (await scanStatusTask).Count;
+
+            var counts = await memoryCache.GetOrCreateAsync($"home-counts:{credentials.Username}:{songCount}", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = _countsLifetime;
+                var artists = await navidromeClient.GetArtists(credentials);
+
+                return new LibraryCounts { AlbumCount = artists.Sum(x => x.AlbumCount), ArtistCount = artists.Length };
+            });
+
+            return counts!;
         }
 
         /// <summary>Subsonic has no "most played songs", so take the most played songs from the most played albums</summary>

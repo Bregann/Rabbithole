@@ -5,7 +5,8 @@ import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium'
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono/500Medium'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
@@ -24,6 +25,7 @@ import { PlayerProvider } from '@/context/playerContext'
 import { RemoteProvider } from '@/context/remoteContext'
 import { SongActionsProvider } from '@/context/songActionsContext'
 import { ThemeProvider, useTheme } from '@/context/themeContext'
+import { queryPersistOptions, SAVED_QUERY_GC_TIME } from '@/helpers/api/queryPersister'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useHiddenScrollbars } from '@/hooks/ui/useHiddenScrollbars'
 import { useIgnoredSecondaryMouseUp } from '@/hooks/ui/useIgnoredSecondaryMouseUp'
@@ -37,6 +39,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60 * 1000,
+      gcTime: SAVED_QUERY_GC_TIME,
       retry: 1,
       refetchOnWindowFocus: false,
     },
@@ -46,7 +49,8 @@ const queryClient = new QueryClient({
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
+      {/* Shows what the app had last time while it loads afresh (helpers/api/queryPersister) */}
+      <PersistQueryClientProvider client={queryClient} persistOptions={queryPersistOptions}>
         <ThemeProvider>
           <AuthProvider>
             <DeviceSettingsProvider>
@@ -58,7 +62,7 @@ export default function RootLayout() {
             </DeviceSettingsProvider>
           </AuthProvider>
         </ThemeProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   )
 }
