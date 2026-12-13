@@ -1,38 +1,35 @@
 # Builds the Windows installer and publishes it to GitHub Releases, where installed copies update from.
 #
-# - A push to main that changes the desktop app releases it on its own: the patch version goes up from the
-#   newest desktop-v* tag (the first release takes package.json's version), and the commit is tagged.
-# - Run it by hand (Actions > Release desktop app > Run workflow) to release a minor or major version, or to
-#   build the installer without releasing it ("test build"): the installer is then attached to the run.
-# - Pushing a tag yourself still works: git tag desktop-v1.2.0 && git push origin desktop-v1.2.0
+# - A push to main that changes the desktop app releases it on its own, tagged desktop-v<version>.
+# - Run it by hand (Actions > Release desktop app > Run workflow) to release without a change, or to build the
+#   installer without releasing it ("test build"): the installer is then attached to the run.
+#
+# Versions are the UK date and the release number that day: 2026.1213.1 is the first release on 13 December 2026,
+# 2026.1213.2 the second. Windows and the updater need three plain numbers (a hyphen would make it a pre-release that
+# installed copies don't update to), so month and day share the middle one; it still sorts in date order.
 name: Release desktop app
 
 on:
   push:
     branches:
       - main
-    # Only changes that end up in the app; path filters don't apply to tag pushes
     paths:
       - 'rabbithole.desktop/**'
       - '!rabbithole.desktop/**/*.md'
-    tags:
-      - 'desktop-v*'
   workflow_dispatch:
     inputs:
       release:
-        description: 'What to release'
+        description: 'Release it, or only build the installer'
         type: choice
         default: test build
         options:
           - test build
-          - patch
-          - minor
-          - major
+          - release
 
 permissions:
   contents: write
 
-# Two merges close together release one after the other, each with its own version
+# Two merges close together release one after the other, each with its own number
 concurrency:
   group: release-desktop
   cancel-in-progress: false
@@ -57,35 +54,18 @@ jobs:
 
       - name: Work out the version
         id: version
-        env:
-          BUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.release || 'patch' }}
+        if: github.event_name == 'push' || inputs.release == 'release'
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            echo "version=${GITHUB_REF_NAME#desktop-v}" >> "$GITHUB_OUTPUT"
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          today=$(node -e "
+            const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: '2-digit' })
+              .formatToParts(new Date()).map((part) => [part.type, part.value]))
+            console.log(parts.year + '.' + parts.month + parts.day)
+          ")
 
-          if [ "$BUMP" = 'test build' ]; then
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          latest=$(git ls-remote --tags --refs origin 'desktop-v*' | sed 's#.*refs/tags/desktop-v##' | sort -V | tail -n 1)
-
-          if [ -z "$latest" ]; then
-            version=$(node -p "require('./package.json').version")
-          else
-            IFS=. read -r major minor patch <<< "$latest"
-            case "$BUMP" in
-              major) version="$((major + 1)).0.0" ;;
-              minor) version="$major.$((minor + 1)).0" ;;
-              *) version="$major.$minor.$((patch + 1))" ;;
-            esac
-          fi
+          last=$(git ls-remote --tags --refs origin "desktop-v$today.*" | sed "s#.*refs/tags/desktop-v$today\.##" | sort -n | tail -n 1)
+          version="$today.$(( ${last:-0} + 1 ))"
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "publish=true" >> "$GITHUB_OUTPUT"
           echo "tag=desktop-v$version" >> "$GITHUB_OUTPUT"
 
       - name: Set the app version
@@ -101,22 +81,22 @@ jobs:
           git push origin "${{ steps.version.outputs.tag }}"
 
       - name: Build and publish
-        if: steps.version.outputs.publish == 'true'
+        if: steps.version.outputs.tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run release
 
-      # So the next run doesn't skip a version that was never released
+      # So the next run doesn't skip a number that was never released
       - name: Remove the tag if the release failed
         if: failure() && steps.version.outputs.tag != ''
         run: git push --delete origin "${{ steps.version.outputs.tag }}"
 
       - name: Build without publishing
-        if: steps.version.outputs.publish != 'true'
+        if: steps.version.outputs.tag == ''
         run: npm run package
 
       - name: Attach the installer to the run
-        if: steps.version.outputs.publish != 'true'
+        if: steps.version.outputs.tag == ''
         uses: actions/upload-artifact@v7
         with:
           name: rabbithole-desktop-installer

@@ -543,10 +543,10 @@ rabbithole.app/
   Package `com.bregan.rabbithole.app`. The first ever run ticks "First upload" (Play's API can't take an app's first bundle).
   Permissions the app doesn't use are removed in `app.json` (`blockedPermissions`, expo-audio `recordAudioAndroid: false`).
   When what the app stores or sends changes, update the privacy policy and the data safety notes in `docs/PLAY_STORE.md`.
-- **`release-desktop.yml`**: a push to main that changes `rabbithole.desktop` (not its `.md` files) releases it: the patch version
-  goes up from the newest `desktop-v*` tag, the commit is tagged, and electron-builder publishes to that tag's GitHub Release
-  (`tagNamePrefix`). The version in `package.json` is only the first release's; don't bump it by hand. Run it by hand for a minor or
-  major release, or a "test build" that attaches the installer to the run without releasing. Pushing a `desktop-v*` tag still works.
+- **`release-desktop.yml`**: a push to main that changes `rabbithole.desktop` (not its `.md` files) releases it, versioned by the UK
+  date and the release number that day (`2026.1213.2` = the second release on 13 December 2026), tagged `desktop-v<version>`, and
+  published by electron-builder to that tag's GitHub Release (`tagNamePrefix`). Don't bump `package.json`'s version; only local
+  builds use it. Run it by hand to release without a change, or for a "test build" that attaches the installer to the run.
 - **`expo-sdk-check.yml`**: weekly issue when the Expo SDK or its packages fall behind. Renovate leaves Expo packages alone and
   only auto-merges once CI passes.
 
