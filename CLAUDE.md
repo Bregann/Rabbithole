@@ -543,7 +543,8 @@ rabbithole.app/
   Package `com.bregan.rabbithole.app`. The first ever run ticks "First upload" (Play's API can't take an app's first bundle).
   Permissions the app doesn't use are removed in `app.json` (`blockedPermissions`, expo-audio `recordAudioAndroid: false`).
   When what the app stores or sends changes, update the privacy policy and the data safety notes in `docs/PLAY_STORE.md`.
-- **`release-desktop.yml`**: on a `desktop-v*` tag, build and publish to GitHub Releases with electron-builder.
+- **`release-desktop.yml`**: on a `desktop-v*` tag, build and publish to GitHub Releases with electron-builder (the release uses
+  that tag: `tagNamePrefix`). Run it by hand to build the installer on Windows without releasing it; it's attached to the run.
 - **`expo-sdk-check.yml`**: weekly issue when the Expo SDK or its packages fall behind. Renovate leaves Expo packages alone and
   only auto-merges once CI passes.
 
