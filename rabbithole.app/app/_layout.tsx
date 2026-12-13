@@ -119,6 +119,7 @@ function RootNavigator() {
               <Stack.Screen name="(stack)/audiobook/[id]" />
               <Stack.Screen name="(stack)/audiobook-upload" />
               <Stack.Screen name="(stack)/settings" />
+              <Stack.Screen name="(stack)/not-for-me" />
               <Stack.Screen
                 name="(stack)/now-playing"
                 options={{ animation: isDesktop ? 'none' : 'slide_from_bottom', presentation: isDesktop ? 'card' : 'fullScreenModal' }}

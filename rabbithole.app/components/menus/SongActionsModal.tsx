@@ -20,6 +20,7 @@ interface SongActionsModalProps {
   onGoToAudiobook: () => void
   onRemoveFromPlaylist: () => void
   onRemoveFromQueue: () => void
+  onNotForMe: () => void
   onClose: () => void
 }
 
@@ -57,6 +58,7 @@ export default function SongActionsModal(props: SongActionsModalProps) {
           {props.canRemoveFromPlaylist && (
             <MenuItem compact={compact} icon="trash" label="Remove from this playlist" onPress={props.onRemoveFromPlaylist} destructive />
           )}
+          <MenuItem compact={compact} icon="block" label="Not for me" onPress={props.onNotForMe} destructive />
         </>
       )}
     </ActionsMenu>

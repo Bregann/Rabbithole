@@ -67,4 +67,6 @@ export enum QueryKeys {
   // ── Downloads ──
   /** Room left on the device; not from the API */
   DownloadFreeSpace = 'downloadFreeSpace',
+  // ── Feedback ──
+  NotForMe = 'notForMe',
 }

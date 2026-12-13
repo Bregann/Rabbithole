@@ -6,6 +6,7 @@ import { downloadManager } from '@/downloads/downloadManager'
 import { CollectionSongs, fetchCollectionSongs } from '@/helpers/api/collectionSongs'
 import { albumQuery, fetchQueryData, playlistQuery } from '@/helpers/api/queryHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { useNotForMe } from '@/hooks/feedback/useNotForMe'
 import { useStartRadio } from '@/hooks/player/useStartRadio'
 import { CollectionRef } from '@/interfaces/CollectionRef'
 import { useQueryClient } from '@tanstack/react-query'
@@ -32,6 +33,7 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
   const { play, addNext, addToEnd } = usePlayer()
   const { openAddToPlaylist } = useSongActions()
   const startRadio = useStartRadio()
+  const { notForMeArtist } = useNotForMe()
   const [target, setTarget] = useState<CollectionRef | null>(null)
 
   const value = useMemo<CollectionActionsContextType>(() => ({ openCollectionActions: setTarget }), [])
@@ -117,6 +119,12 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
           download={target.kind === 'artist' || !downloadManager.isSupported()
             ? null
             : { isDownloaded: downloadManager.getStatus(target.kind, target.id).state !== 'none', onPress: () => toggleDownload(target) }}
+          onNotForMe={() => {
+            close()
+            if (target.kind === 'artist') {
+              notForMeArtist(target.id)
+            }
+          }}
           onClose={close}
         />
       )}

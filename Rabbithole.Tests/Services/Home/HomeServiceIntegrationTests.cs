@@ -2,6 +2,7 @@ using Moq;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Services.Feedback;
 using Rabbithole.Domain.Services.Home;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
@@ -20,7 +21,8 @@ namespace Rabbithole.Tests.Services.Home
             _userId = (await TestDatabaseSeedHelper.SeedTestUser(DbContext)).Id;
             _navidromeClient = MockFactory.CreateNavidromeClient();
             _navidromeClient.Setup(x => x.GetScanStatus(It.IsAny<NavidromeCredentials>())).ReturnsAsync(new NavidromeScanStatus { Count = 120 });
-            _homeService = new HomeService(DbContext, _navidromeClient.Object, MockFactory.CreateCurrentUserHelper(_userId).Object);
+            var currentUserHelper = MockFactory.CreateCurrentUserHelper(_userId).Object;
+            _homeService = new HomeService(DbContext, _navidromeClient.Object, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
         }
 
         [Test]
@@ -155,6 +157,44 @@ namespace Rabbithole.Tests.Services.Home
 
             // Assert
             Assert.That(shuffle.Songs.Single().Id, Is.EqualTo("random-1"));
+        }
+
+        [Test]
+        public async Task GetShuffle_FromLibrary_ShouldLeaveOutSongsAndArtistsMarkedNotForMe()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, _userId, BlockedItemKind.Song, "other-copy", "Copper Wire", "The Hollow Sound");
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, _userId, BlockedItemKind.Artist, "ar-2", "Ada Wren");
+            _navidromeClient.Setup(x => x.GetRandomSongs(It.IsAny<NavidromeCredentials>(), 100)).ReturnsAsync(
+            [
+                new NavidromeSong { Id = "s-1", Title = "Copper Wire (2024 Remaster)", Artist = "The Hollow Sound" },
+                new NavidromeSong { Id = "s-2", Title = "Sea Glass", Artist = "Ada Wren", ArtistId = "ar-2" },
+                new NavidromeSong { Id = "s-3", Title = "Tidewater", Artist = "Ada Wren & Kestrel" },
+                new NavidromeSong { Id = "s-4", Title = "Keeper", Artist = "Juno Grey" }
+            ]);
+
+            // Act
+            var shuffle = await _homeService.GetShuffle(ShuffleSource.Library);
+
+            // Assert
+            Assert.That(shuffle.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-4" }));
+        }
+
+        [Test]
+        public async Task GetShuffle_FromLiked_ShouldKeepLikedSongsMarkedNotForMe()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, _userId, BlockedItemKind.Song, "liked-1", "One");
+            _navidromeClient.Setup(x => x.GetStarred(It.IsAny<NavidromeCredentials>())).ReturnsAsync(new NavidromeSearchResult
+            {
+                Song = [new NavidromeSong { Id = "liked-1", Title = "One" }]
+            });
+
+            // Act
+            var shuffle = await _homeService.GetShuffle(ShuffleSource.Liked);
+
+            // Assert
+            Assert.That(shuffle.Songs.Single().Id, Is.EqualTo("liked-1"));
         }
     }
 }

@@ -95,12 +95,13 @@ Features (use these names for folders across Domain, Tests and the app; never na
   search and Soulseek status from slskd). "Songs that fit this playlist" (`PlaylistSuggestionsService`, under `Playlists`)
   reuses radio's similar songs, seeded from songs spread through the playlist.
 - **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
+  `Feedback` ("Not for me": songs and artists that radio, library shuffle and Made for you leave out; `IBlocklistService` gives
+  other features the list, matched by id and by `NormaliseArtistName()` / `NormaliseTitle()`),
   `Podcasts` (Rabbithole's own: Navidrome has none. Follow by directory search or feed link, hourly refresh job, per-user progress,
   episodes in the same queue as songs),
   `Audiobooks` (Rabbithole's own, from a folder mounted into the API: a scan job, chapters from tags or files, per-user
   progress, parts in the same queue as songs, and uploads from the app).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
-- **Later:** `Feedback` (blocklist).
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
 
