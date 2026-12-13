@@ -393,6 +393,63 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("EnvironmentalSettings");
             });
 
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.Listen", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AlbumId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("AlbumName")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<string>("ArtistId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("ArtistName")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<int?>("DurationSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("ListenedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("RecordingMbid")
+                    .HasMaxLength(36)
+                    .HasColumnType("character varying(36)");
+
+                b.Property<string>("SongId")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<int>("Source")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "ListenedAt");
+
+                b.ToTable("Listens");
+            });
+
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.MusicRequest", b =>
             {
                 var id = b.Property<int>("Id")
@@ -691,6 +748,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("LastLoginAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTime?>("ListenBrainzImportedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("ListenBrainzUsername")
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
@@ -864,6 +924,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.BlockedItem", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.Listen", b =>
             {
                 b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
                     .WithMany()

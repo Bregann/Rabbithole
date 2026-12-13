@@ -164,14 +164,6 @@ namespace Rabbithole.Tests.Infrastructure
             return new AudiobookPathHelper(CreateEnvironmentalSettingHelper(settings).Object);
         }
 
-        /// <summary>A clock stopped at the given time</summary>
-        public static Mock<TimeProvider> CreateTimeProvider(DateTime utcNow)
-        {
-            var mock = new Mock<TimeProvider>();
-            mock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(utcNow, TimeSpan.Zero));
-            return mock;
-        }
-
         /// <summary>A loose Lidarr client: anything not set up returns empty arrays, null objects or false</summary>
         public static Mock<ILidarrClient> CreateLidarrClient(bool isConfigured = true)
         {
@@ -260,6 +252,14 @@ namespace Rabbithole.Tests.Infrastructure
             var mock = new Mock<ICredentialProtector>();
             mock.Setup(x => x.Protect(It.IsAny<string>())).Returns((string password) => $"protected:{password}");
             mock.Setup(x => x.Unprotect(It.IsAny<string>())).Returns((string encrypted) => encrypted["protected:".Length..]);
+            return mock;
+        }
+
+        /// <summary>A clock stopped at the given UTC time</summary>
+        public static Mock<TimeProvider> CreateTimeProvider(DateTime utcNow)
+        {
+            var mock = new Mock<TimeProvider>();
+            mock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc)));
             return mock;
         }
     }

@@ -36,5 +36,11 @@ namespace Rabbithole.Domain.Database.Models
         /// <summary>The user's ListenBrainz account, for the Discover page. Null until they link one in Settings</summary>
         [MaxLength(64)]
         public string? ListenBrainzUsername { get; set; }
+
+        /// <summary>
+        /// When the user's listens from before Rabbithole were last copied from ListenBrainz, for the yearly wrap-up.
+        /// Null while that's still to do: a newly linked account is imported by a background job
+        /// </summary>
+        public DateTime? ListenBrainzImportedAt { get; set; }
     }
 }

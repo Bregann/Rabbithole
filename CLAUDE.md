@@ -34,6 +34,7 @@ Rabbithole.sln
 │   ├── RateLimitPolicies.cs
 │   └── Program.cs
 ├── Rabbithole.Domain/               # All business logic
+│   ├── Assets/Fonts/                # The app's fonts (SIL OFL), embedded for images the API draws (the wrap-up share image)
 │   ├── Database/
 │   │   ├── Context/AppDbContext.cs
 │   │   ├── Models/
@@ -46,7 +47,7 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Audiobooks, Auth, AudioMuse, Deezer, Discord, Http, Images, Lidarr, ListenBrainz, Lrclib, Navidrome, Podcasts, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, YouTube
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Audiobooks, Auth, AudioMuse, Deezer, Discord, Http, Images, Lidarr, ListenBrainz, Lrclib, Navidrome, Podcasts, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, WrapUp, YouTube
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
@@ -100,7 +101,10 @@ Features (use these names for folders across Domain, Tests and the app; never na
   `Podcasts` (Rabbithole's own: Navidrome has none. Follow by directory search or feed link, hourly refresh job, per-user progress,
   episodes in the same queue as songs),
   `Audiobooks` (Rabbithole's own, from a folder mounted into the API: a scan job, chapters from tags or files, per-user
-  progress, parts in the same queue as songs, and uploads from the app).
+  progress, parts in the same queue as songs, and uploads from the app),
+  `WrapUp` (the yearly wrap-up, from Rabbithole's listen history plus earlier listens copied from ListenBrainz; saves the
+  year's top 100 songs in the library as a playlist, and draws a story-sized share image with SkiaSharp: the logo, top five
+  songs and artists, minutes listened and songs played; a download on the web and desktop, the share sheet on Android).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
@@ -289,7 +293,7 @@ admin approval: the checks are the vetting. Unfinished uploads untouched for a d
 - Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, podcasts (feeds,
   episodes, resized artwork, who follows what and each user's place in each episode) and audiobooks (what the scan found: books,
   files, chapters, resized covers, and each user's place as a file index and position, so it survives a rescan, plus who uploaded which
-  book). Library data, playlists, stars and the play
+  book), and the listen history (Navidrome only keeps a play count per song). Library data, playlists, stars and the play
   queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
@@ -398,6 +402,7 @@ rabbithole.app/
 ├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
 ├── helpers/storage/                 # preferenceStorage
 ├── helpers/downloads/               # downloadStorage: native/ (documentDirectory/downloads) and web/ (Cache Storage), one interface
+├── helpers/images/                  # imageSaver for images the API draws: native/ (share sheet) and web/ (a download)
 ├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
 ├── helpers/ui/                      # pure formatting/label functions (formatHelper, <feature>Helper), notificationHelper
 ├── hooks/ui/                        # useThemedStyles, useResponsive, usePagePadding, useContextMenuProps, ...

@@ -39,4 +39,9 @@
     <Folder Include="Database\Migrations\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The app's fonts (SIL OFL, licences beside them), for images the API draws, such as the wrap-up's share image -->
+    <EmbeddedResource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
 </Project>

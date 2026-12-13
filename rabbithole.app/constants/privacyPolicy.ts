@@ -32,6 +32,8 @@ export const privacyPolicySections: PolicySection[] = [
     title: 'Listening history',
     paragraphs: [
       'When you play a song, Rabbithole tells Navidrome ("scrobbling"), so your play counts and recently played stay up to date. If the household\'s Navidrome is set up to pass plays on to a service such as Last.fm or ListenBrainz, Navidrome does that, under that service\'s own privacy policy.',
+      'Rabbithole also keeps its own list of the songs you\'ve listened to and when, for your yearly wrap-up. Only you see your wrap-up.',
+      'If you link a ListenBrainz account in Settings, Rabbithole copies your public ListenBrainz listens from this year and last into that list, so your wrap-up covers the time before you used Rabbithole. Unlinking stops new copies; ask to have the list deleted as below.',
     ],
   },
   {
