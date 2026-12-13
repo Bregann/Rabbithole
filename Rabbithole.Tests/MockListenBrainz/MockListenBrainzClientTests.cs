@@ -75,6 +75,37 @@ namespace Rabbithole.Tests.MockListenBrainz
         }
 
         [Test]
+        public async Task GetListens_ShouldReturnUpToCountBeforeTheTimeNewestFirst()
+        {
+            // Arrange
+            var before = DateTime.UtcNow.AddDays(-30);
+
+            // Act
+            var result = await _client.GetListens("ben", before, 50);
+
+            // Assert
+            Assert.That(result, Has.Length.EqualTo(50));
+            var times = result!.Select(x => x.ListenedAt).ToArray();
+            Assert.That(times, Is.Ordered.Descending);
+            Assert.That(times[0], Is.LessThan(new DateTimeOffset(before).ToUnixTimeSeconds()));
+            Assert.That(result!.All(x => x.TrackMetadata!.AdditionalInfo!.DurationMs > 0), Is.True);
+        }
+
+        [Test]
+        public async Task GetListens_ShouldCoverMoreThanAYearMostlyFromTheMockLibrary()
+        {
+            // Act
+            var result = await _client.GetListens("ben", DateTime.UtcNow.AddDays(1), 100000);
+
+            // Assert
+            var oldest = DateTimeOffset.FromUnixTimeSeconds(result!.Min(x => x.ListenedAt)).UtcDateTime;
+            Assert.That(oldest, Is.LessThan(DateTime.UtcNow.AddDays(-400)));
+            var library = new MockLibraryData().Songs.Select(x => x.Title).ToHashSet();
+            var inLibrary = result!.Count(x => library.Contains(x.TrackMetadata!.TrackName!));
+            Assert.That(inLibrary, Is.GreaterThan(result!.Length / 2));
+        }
+
+        [Test]
         public async Task WeeklyExploration_AgainstTheMockLibrary_ShouldMatchOnlyTheSongsTheLibraryHas()
         {
             // Arrange

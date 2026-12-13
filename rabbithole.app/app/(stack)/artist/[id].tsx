@@ -11,7 +11,7 @@ import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { pluralise } from '@/helpers/ui/formatHelper'
 import { ApiError } from '@/helpers/api/apiError'
-import { artistQuery } from '@/helpers/api/queryHelper'
+import { artistQuery, discoverFeaturesQuery } from '@/helpers/api/queryHelper'
 import { albumRef } from '@/helpers/ui/collectionRefHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
@@ -35,6 +35,7 @@ export default function ArtistScreen() {
   const toggleFavourite = useToggleFavourite()
   const { openAlbum } = useSongLinks()
   const { data, isLoading, error, refetch } = useQuery(artistQuery(id))
+  const { data: features } = useQuery(discoverFeaturesQuery())
 
   const source = data ? { kind: 'artist' as const, id: data.id, name: data.name } : null
 
@@ -63,6 +64,9 @@ export default function ArtistScreen() {
           >
             <Button label="Play" variant="primary" icon="play" onPress={() => play(data.popularSongs, 0, source)} disabled={data.popularSongs.length === 0} />
             <Button label="Shuffle" icon="shuffle" onPress={() => play(data.popularSongs, 0, source, { shuffle: true })} disabled={data.popularSongs.length === 0} />
+            {features?.graphEnabled === true && (
+              <Button label="Similar artists" icon="graph" onPress={() => router.push({ pathname: '/graph', params: { artist: data.name } })} />
+            )}
           </CollectionHeader>
 
           {data.popularSongs.length > 0 && (

@@ -1,16 +1,30 @@
+using Hangfire;
+using Hangfire.Common;
+using Hangfire.States;
 using Moq;
 using Moq.Protected;
 using Rabbithole.Domain.DTOs.AudioMuse;
+using Rabbithole.Domain.DTOs.ITunes;
 using Rabbithole.Domain.DTOs.Lrclib;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.DTOs.Podcasts;
+using Rabbithole.Domain.DTOs.Rss;
+using Rabbithole.Domain.DTOs.Slskd;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Helpers.Audiobooks;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
+using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
+using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
+using Rabbithole.Domain.Interfaces.Helpers.Processes;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
+using Rabbithole.Domain.Interfaces.Helpers.Slskd;
+using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using System.Net;
 using System.Text;
 
@@ -109,6 +123,95 @@ namespace Rabbithole.Tests.Infrastructure
             return new Mock<IListenBrainzClient> { DefaultValue = DefaultValue.Empty };
         }
 
+        /// <summary>A podcast host where every feed link is missing until a test sets one up</summary>
+        public static Mock<IPodcastFeedClient> CreatePodcastFeedClient()
+        {
+            var mock = new Mock<IPodcastFeedClient>();
+            mock.Setup(x => x.GetFeed(It.IsAny<string>())).ReturnsAsync((RssFeed?)null);
+            return mock;
+        }
+
+        /// <summary>A podcast host with no audio or artwork until a test sets some up</summary>
+        public static Mock<IPodcastMediaClient> CreatePodcastMediaClient()
+        {
+            var mock = new Mock<IPodcastMediaClient>();
+            mock.Setup(x => x.GetAudio(It.IsAny<string>(), It.IsAny<string?>())).ReturnsAsync((RemoteFile?)null);
+            mock.Setup(x => x.GetImage(It.IsAny<string>())).ReturnsAsync((RemoteImage?)null);
+            return mock;
+        }
+
+        /// <summary>A podcast directory that finds nothing until a test sets results up; off when not enabled, like a missing setting</summary>
+        public static Mock<IPodcastSearchClient> CreatePodcastSearchClient(bool enabled = true)
+        {
+            var mock = new Mock<IPodcastSearchClient>();
+            mock.Setup(x => x.IsEnabled).Returns(enabled);
+            mock.Setup(x => x.Search(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync(enabled ? [] : (ITunesPodcast[]?)null);
+            return mock;
+        }
+
+        /// <summary>Hangfire's client, so tests can check what was enqueued (Enqueue is an extension over Create)</summary>
+        public static Mock<IBackgroundJobClient> CreateBackgroundJobClient()
+        {
+            var mock = new Mock<IBackgroundJobClient>();
+            mock.Setup(x => x.Create(It.IsAny<Hangfire.Common.Job>(), It.IsAny<Hangfire.States.IState>())).Returns("job-1");
+            return mock;
+        }
+
+        /// <summary>The real path helper over the given audiobooks folder; a null folder is a missing setting</summary>
+        public static AudiobookPathHelper CreateAudiobookPathHelper(string? rootPath)
+        {
+            var settings = rootPath == null ? null : new Dictionary<EnvironmentalSettingEnum, string> { [EnvironmentalSettingEnum.AudiobooksPath] = rootPath };
+            return new AudiobookPathHelper(CreateEnvironmentalSettingHelper(settings).Object);
+        }
+
+        /// <summary>A loose Lidarr client: anything not set up returns empty arrays, null objects or false</summary>
+        public static Mock<ILidarrClient> CreateLidarrClient(bool isConfigured = true)
+        {
+            var mock = new Mock<ILidarrClient> { DefaultValue = DefaultValue.Empty };
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            return mock;
+        }
+
+        /// <summary>A loose slskd client that reports a connected, logged-in server until a test sets it up otherwise</summary>
+        public static Mock<ISlskdClient> CreateSlskdClient(bool isConfigured = true)
+        {
+            var mock = new Mock<ISlskdClient> { DefaultValue = DefaultValue.Empty };
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            mock.Setup(x => x.GetServerState()).ReturnsAsync(new SlskdServerState { IsConnected = true, IsLoggedIn = true, Address = "server.slsknet.org:2271" });
+            return mock;
+        }
+
+        /// <summary>A loose Deezer client: anything not set up returns empty arrays, null objects or false</summary>
+        public static Mock<IDeezerClient> CreateDeezerClient(bool isConfigured = true)
+        {
+            var mock = new Mock<IDeezerClient> { DefaultValue = DefaultValue.Empty };
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            return mock;
+        }
+
+        /// <summary>A strict yt-dlp client: tests set up the calls they expect</summary>
+        public static Mock<IYtDlpClient> CreateYtDlpClient(bool isConfigured = true)
+        {
+            var mock = new Mock<IYtDlpClient>();
+            mock.Setup(x => x.IsConfigured).Returns(isConfigured);
+            return mock;
+        }
+
+        public static Mock<IProcessRunner> CreateProcessRunner()
+        {
+            return new Mock<IProcessRunner>();
+        }
+
+        /// <summary>Hangfire's client, recording the jobs enqueued (Enqueue is an extension over Create)</summary>
+        public static Mock<IBackgroundJobClient> CreateBackgroundJobClient(List<Job>? jobs = null)
+        {
+            var mock = new Mock<IBackgroundJobClient>();
+            mock.Setup(x => x.Create(It.IsAny<Job>(), It.IsAny<IState>()))
+                .Callback((Job job, IState _) => jobs?.Add(job))
+                .Returns("job-1");
+            return mock;
+        }
+
         /// <summary>The signed-in user, with plain test credentials</summary>
         public static Mock<ICurrentUserHelper> CreateCurrentUserHelper(int userId = 1, string username = "testuser")
         {
@@ -149,6 +252,14 @@ namespace Rabbithole.Tests.Infrastructure
             var mock = new Mock<ICredentialProtector>();
             mock.Setup(x => x.Protect(It.IsAny<string>())).Returns((string password) => $"protected:{password}");
             mock.Setup(x => x.Unprotect(It.IsAny<string>())).Returns((string encrypted) => encrypted["protected:".Length..]);
+            return mock;
+        }
+
+        /// <summary>A clock stopped at the given UTC time</summary>
+        public static Mock<TimeProvider> CreateTimeProvider(DateTime utcNow)
+        {
+            var mock = new Mock<TimeProvider>();
+            mock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc)));
             return mock;
         }
     }

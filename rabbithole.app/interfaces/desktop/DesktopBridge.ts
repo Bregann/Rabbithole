@@ -29,12 +29,32 @@ export interface DesktopChromecast {
   onClosed: (_connectionId: string, _listener: () => void) => () => void
 }
 
+/** The song playing, for Discord to show. Times are milliseconds since 1970 */
+export interface DiscordNowPlaying {
+  title: string
+  artist: string
+  album: string
+  /** A short https link Discord can fetch with no sign-in; null shows the app's logo */
+  coverArtUrl: string | null
+  /** When the song would have started, had it played straight through to where it is now */
+  startedAt: number
+  endsAt: number
+}
+
+/** Discord Rich Presence through the Discord app on the computer, which the desktop app's main process talks to */
+export interface DesktopDiscord {
+  /** Null clientId stops showing anything; null nowPlaying clears the song but stays connected */
+  setNowPlaying: (_clientId: string | null, _nowPlaying: DiscordNowPlaying | null) => Promise<void>
+}
+
 /**
  * What the desktop app (rabbithole.desktop) adds to the web app as window.rabbitholeDesktop: the network access
- * a web page doesn't have, so it can play to speakers. Its preload defines the same shapes (src/shared/bridgeTypes.ts);
+ * a web page doesn't have, so it can play to speakers and show what's playing on Discord. Its preload defines the same shapes (src/shared/bridgeTypes.ts);
  * change both together.
  */
 export interface DesktopBridge {
   localNetwork: LocalNetwork
   chromecast: DesktopChromecast
+  /** Missing in desktop builds from before Discord support */
+  discord?: DesktopDiscord
 }

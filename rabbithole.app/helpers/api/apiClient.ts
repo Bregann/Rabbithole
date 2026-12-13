@@ -25,7 +25,8 @@ const noAuthApiClient = axios.create({
 // instead of each spending the (single-use) refresh token
 let refreshPromise: Promise<boolean> | null = null
 let hasLoggedOut = false
-let lastUnreachableNotice = 0
+/** Whether this outage has been mentioned: once is enough while downloads keep playing, until a request gets through again */
+let unreachableNoticeShown = false
 
 const forceLogout = async (): Promise<void> => {
   hasLoggedOut = true
@@ -42,29 +43,39 @@ const performRefresh = async (): Promise<boolean> => {
     }
 
     return refreshed
-  } catch {
-    await forceLogout()
+  } catch (error) {
+    // No connection isn't a rejected session: stay signed in (and keep playing downloads) until it's back
+    if (!isUnreachableError(error)) {
+      await forceLogout()
+    }
+
     return false
   } finally {
     refreshPromise = null
   }
 }
 
-/** One notice at a time, however many requests fail together */
+/** One notice per outage, however many requests fail */
 const notifyUnreachable = () => {
-  const now = Date.now()
-
-  if (now - lastUnreachableNotice > 10000) {
-    lastUnreachableNotice = now
+  if (!unreachableNoticeShown) {
+    unreachableNoticeShown = true
     notificationHelper.error("Can't reach Rabbithole. Check your connection and try again")
   }
+}
+
+const reachable = <T>(response: T): T => {
+  unreachableNoticeShown = false
+  return response
 }
 
 const isUnreachable = (error: AxiosError) =>
   error.code === 'ECONNABORTED' || error.code === 'ERR_NETWORK' || UNREACHABLE_STATUSES.includes(error.response?.status ?? 0)
 
+/** The request didn't get an answer from the API: no connection, a timeout, or the proxy says the API is down */
+export const isUnreachableError = (error: unknown): boolean => axios.isAxiosError(error) && isUnreachable(error)
+
 noAuthApiClient.interceptors.response.use(
-  (response) => response,
+  reachable,
   (error: AxiosError) => {
     if (isUnreachable(error)) {
       notifyUnreachable()
@@ -77,7 +88,7 @@ noAuthApiClient.interceptors.response.use(
 authApiClient.interceptors.request.use((config) => sessionTransport.addAuth(config))
 
 authApiClient.interceptors.response.use(
-  (response) => response,
+  reachable,
   async (error: AxiosError) => {
     if (isUnreachable(error)) {
       notifyUnreachable()

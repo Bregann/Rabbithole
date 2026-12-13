@@ -1,7 +1,7 @@
 import { PolicySection } from '@/interfaces/privacy/PolicySection'
 
 // Google Play links to this page (rabbithole.bregan.me/privacy). Change the date when the wording changes.
-export const privacyPolicyUpdated = '7 December 2026'
+export const privacyPolicyUpdated = '8 December 2026'
 
 export const privacyPolicySections: PolicySection[] = [
   {
@@ -16,6 +16,8 @@ export const privacyPolicySections: PolicySection[] = [
       'Your Navidrome username and password. You sign in with your Navidrome account, and the Rabbithole server keeps your password encrypted so it can talk to Navidrome for you. It is never stored in plain text.',
       'Sign-in tokens, so you stay signed in. On Android they are kept in the device\'s secure storage; on the web they are cookies the page itself can\'t read.',
       'When you signed up and last signed in, whether you are a Navidrome admin, and which playlists you played and when (for "recently played" on the home page).',
+      'The songs and artists you mark "Not for me", so radio and shuffle can leave them out. Take them off the list in Settings.',
+      'Audiobooks you upload: the files you choose, with the title and author you give them, are saved in the household\'s audiobooks folder for everyone in the household to listen to, along with who uploaded them. Rabbithole only reads the files you pick, nothing else on your device.',
       'Your library, playlists, favourites, play counts and play queue stay in Navidrome, not in Rabbithole.',
     ],
   },
@@ -30,6 +32,14 @@ export const privacyPolicySections: PolicySection[] = [
     title: 'Listening history',
     paragraphs: [
       'When you play a song, Rabbithole tells Navidrome ("scrobbling"), so your play counts and recently played stay up to date. If the household\'s Navidrome is set up to pass plays on to a service such as Last.fm or ListenBrainz, Navidrome does that, under that service\'s own privacy policy.',
+      'Rabbithole also keeps its own list of the songs you\'ve listened to and when, for your yearly wrap-up. Only you see your wrap-up.',
+      'If you link a ListenBrainz account in Settings, Rabbithole copies your public ListenBrainz listens from this year and last into that list, so your wrap-up covers the time before you used Rabbithole. Unlinking stops new copies; ask to have the list deleted as below.',
+    ],
+  },
+  {
+    title: 'Lyrics',
+    paragraphs: [
+      'When Navidrome has no lyrics for a song, the Rabbithole server can look them up on LRCLIB, a free public lyrics database, if the household\'s server is set up to. It sends LRCLIB the song\'s title, artist, album and length, never anything about you.',
     ],
   },
   {
@@ -37,6 +47,12 @@ export const privacyPolicySections: PolicySection[] = [
     paragraphs: [
       'To find speakers and TVs to cast to, the app looks for them on your home network. When you cast, the speaker is given a link to the song and its cover that stops working after a day, never your password or sign-in tokens.',
       'On Android, casting to Chromecast and Google Cast devices uses Google Play services, which handles that connection under Google\'s privacy policy.',
+    ],
+  },
+  {
+    title: 'Discord',
+    paragraphs: [
+      'In the Windows app you can choose to show the song you\'re playing on your Discord profile. It is off until you turn it on in Settings. When it\'s on, the Discord app on your computer is given the song\'s title, artist and album and a link to its cover that stops working after a day, and Discord shows them to people who can see your profile, under Discord\'s privacy policy.',
     ],
   },
   {

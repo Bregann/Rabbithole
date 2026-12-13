@@ -68,6 +68,21 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
     fontSize: 13,
     color: theme.colours.text,
   },
+  tagLink: {
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: theme.colours.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tagLinkLabel: {
+    fontFamily: theme.fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.5,
+    color: theme.colours.text,
+  },
   chipLabelActive: {
     fontFamily: theme.fonts.bodySemiBold,
     color: theme.colours.onAccent,
@@ -144,6 +159,16 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
     fontFamily: theme.fonts.body,
     fontSize: 13,
     color: theme.colours.muted,
+  },
+  tileProgressTrack: {
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: theme.colours.raised,
+    overflow: 'hidden',
+  },
+  tileProgressFill: {
+    height: 3,
+    backgroundColor: theme.colours.accent,
   },
   tileMeta: {
     fontFamily: theme.fonts.mono,
@@ -334,6 +359,9 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
     backgroundColor: theme.colours.surface,
     padding: 20,
     gap: 16,
+  },
+  modalSheetWide: {
+    maxWidth: 640,
   },
   modalTitle: {
     fontFamily: theme.fonts.heading,

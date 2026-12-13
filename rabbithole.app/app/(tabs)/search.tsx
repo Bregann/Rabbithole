@@ -1,5 +1,6 @@
 import MediaCollection from '@/components/media/MediaCollection'
 import MediaTile from '@/components/media/MediaTile'
+import Button from '@/components/common/Button'
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
 import TrackList from '@/components/media/TrackList'
@@ -8,7 +9,7 @@ import { usePlayer } from '@/context/playerContext'
 import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { pluralise } from '@/helpers/ui/formatHelper'
-import { searchQuery } from '@/helpers/api/queryHelper'
+import { discoverFeaturesQuery, searchQuery } from '@/helpers/api/queryHelper'
 import { albumRef, artistRef } from '@/helpers/ui/collectionRefHelper'
 import { useDebouncedValue } from '@/hooks/ui/useDebouncedValue'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
@@ -36,6 +37,7 @@ export default function SearchScreen() {
   const query = useDebouncedValue(text.trim(), 300)
 
   const { data, isFetching, isError, error } = useQuery({ ...searchQuery(query), enabled: query !== '' })
+  const { data: features } = useQuery(discoverFeaturesQuery())
 
   const results = query === '' ? undefined : data
   const nothingFound = results !== undefined && results.songs.length + results.albums.length + results.artists.length === 0
@@ -106,6 +108,15 @@ export default function SearchScreen() {
               />
             ))}
           </MediaCollection>
+        </View>
+      )}
+
+      {results !== undefined && features?.requestsEnabled === true && (
+        <View style={isDesktop ? styles.section : styles.sectionCompact}>
+          <SectionHeader title={nothingFound ? 'Want it?' : 'Not what you wanted?'} />
+          <View style={styles.titleRow}>
+            <Button label={`Request “${query}”`} icon="download" onPress={() => router.push({ pathname: '/requests', params: { query } })} />
+          </View>
         </View>
       )}
     </ScrollView>

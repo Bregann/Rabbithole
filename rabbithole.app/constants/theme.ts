@@ -28,6 +28,10 @@ interface ThemePalette {
   floating: string
   /** Behind small labels drawn on top of covers */
   overlay: string
+  /** Status colours: connected and imported, waiting, failed */
+  positive: string
+  warning: string
+  negative: string
 }
 
 export const themePalettes: Record<ThemeName, ThemePalette> = {
@@ -47,6 +51,9 @@ export const themePalettes: Record<ThemeName, ThemePalette> = {
     buffered: '#4A423E',
     floating: '#1E1A18',
     overlay: 'rgba(16, 14, 13, 0.8)',
+    positive: '#4CC38A',
+    warning: '#E8A33D',
+    negative: '#F0605D',
   },
   light: {
     label: 'Light',
@@ -64,6 +71,9 @@ export const themePalettes: Record<ThemeName, ThemePalette> = {
     buffered: '#CFC6BF',
     floating: '#FFFFFF',
     overlay: 'rgba(246, 242, 238, 0.88)',
+    positive: '#1F8A55',
+    warning: '#A86400',
+    negative: '#C62E2B',
   },
   midnight: {
     label: 'Midnight',
@@ -81,6 +91,9 @@ export const themePalettes: Record<ThemeName, ThemePalette> = {
     buffered: '#34436A',
     floating: '#16203A',
     overlay: 'rgba(11, 16, 32, 0.8)',
+    positive: '#4FD1A0',
+    warning: '#F2B04A',
+    negative: '#FF6B6F',
   },
   oled: {
     label: 'OLED',
@@ -98,6 +111,9 @@ export const themePalettes: Record<ThemeName, ThemePalette> = {
     buffered: '#3A3A3A',
     floating: '#111111',
     overlay: 'rgba(0, 0, 0, 0.8)',
+    positive: '#4CC38A',
+    warning: '#E8A33D',
+    negative: '#F0605D',
   },
   slate: {
     label: 'Slate',
@@ -115,6 +131,9 @@ export const themePalettes: Record<ThemeName, ThemePalette> = {
     buffered: '#444C56',
     floating: '#20252B',
     overlay: 'rgba(21, 24, 28, 0.8)',
+    positive: '#4CC38A',
+    warning: '#E8A33D',
+    negative: '#F0605D',
   },
 }
 
@@ -173,6 +192,9 @@ export interface Theme {
     buffered: string
     floating: string
     overlay: string
+    positive: string
+    warning: string
+    negative: string
   }
   fonts: typeof fonts
 }
@@ -203,6 +225,9 @@ export const buildTheme = (name: ThemeName, accentName: AccentName): Theme => {
       buffered: palette.buffered,
       floating: palette.floating,
       overlay: palette.overlay,
+      positive: palette.positive,
+      warning: palette.warning,
+      negative: palette.negative,
     },
     fonts,
   }

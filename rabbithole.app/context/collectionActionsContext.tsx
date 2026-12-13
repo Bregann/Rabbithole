@@ -1,8 +1,12 @@
 import CollectionActionsModal from '@/components/menus/CollectionActionsModal'
 import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
+import { albumDownload, playlistDownload } from '@/downloads/downloadedCollections'
+import { downloadManager } from '@/downloads/downloadManager'
 import { CollectionSongs, fetchCollectionSongs } from '@/helpers/api/collectionSongs'
+import { albumQuery, fetchQueryData, playlistQuery } from '@/helpers/api/queryHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
+import { useNotForMe } from '@/hooks/feedback/useNotForMe'
 import { useStartRadio } from '@/hooks/player/useStartRadio'
 import { CollectionRef } from '@/interfaces/CollectionRef'
 import { useQueryClient } from '@tanstack/react-query'
@@ -29,6 +33,7 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
   const { play, addNext, addToEnd } = usePlayer()
   const { openAddToPlaylist } = useSongActions()
   const startRadio = useStartRadio()
+  const { notForMeArtist } = useNotForMe()
   const [target, setTarget] = useState<CollectionRef | null>(null)
 
   const value = useMemo<CollectionActionsContextType>(() => ({ openCollectionActions: setTarget }), [])
@@ -46,6 +51,32 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
         }
 
         action(loaded)
+      })
+      .catch((error: unknown) => notificationHelper.error(error instanceof Error ? error.message : 'Something went wrong'))
+  }
+
+  /** Downloads an album or playlist from its menu, or removes its download */
+  const toggleDownload = (collection: CollectionRef) => {
+    close()
+
+    if (collection.kind === 'artist') {
+      return
+    }
+
+    if (downloadManager.getStatus(collection.kind, collection.id).state !== 'none') {
+      void downloadManager.remove(collection.kind, collection.id)
+      notificationHelper.success('Download removed')
+      return
+    }
+
+    const load = collection.kind === 'album'
+      ? fetchQueryData(queryClient, albumQuery(collection.id)).then((album) => albumDownload(album, Date.now()))
+      : fetchQueryData(queryClient, playlistQuery(collection.id)).then((playlist) => playlistDownload(playlist, Date.now()))
+
+    load
+      .then((download) => {
+        void downloadManager.download(download)
+        notificationHelper.success(`Downloading ${collection.name}`)
       })
       .catch((error: unknown) => notificationHelper.error(error instanceof Error ? error.message : 'Something went wrong'))
   }
@@ -83,6 +114,15 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
             close()
             if (target.artistId) {
               router.push({ pathname: '/artist/[id]', params: { id: target.artistId } })
+            }
+          }}
+          download={target.kind === 'artist' || !downloadManager.isSupported()
+            ? null
+            : { isDownloaded: downloadManager.getStatus(target.kind, target.id).state !== 'none', onPress: () => toggleDownload(target) }}
+          onNotForMe={() => {
+            close()
+            if (target.kind === 'artist') {
+              notForMeArtist(target.id)
             }
           }}
           onClose={close}

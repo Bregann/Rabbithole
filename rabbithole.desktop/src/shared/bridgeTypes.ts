@@ -38,6 +38,18 @@ export interface CastMessage {
   data: Record<string, unknown>
 }
 
+/** The song the page is playing, for Discord to show. Times are milliseconds since 1970 */
+export interface DiscordNowPlaying {
+  title: string
+  artist: string
+  album: string
+  /** A short https link Discord can fetch with no sign-in; null shows the app's logo */
+  coverArtUrl: string | null
+  /** When the song would have started, had it played straight through to where it is now */
+  startedAt: number
+  endsAt: number
+}
+
 export const IpcChannels = {
   NetworkSearch: 'network:search',
   NetworkRequest: 'network:request',
@@ -50,4 +62,5 @@ export const IpcChannels = {
   ChromecastClosed: 'chromecast:closed',
   SetupSave: 'setup:save',
   SetupGet: 'setup:get',
+  DiscordSetNowPlaying: 'discord:set-now-playing',
 } as const

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron'
-import type { CastMessage, ChromecastDevice, LocalNetworkRequest, LocalNetworkResponse, SsdpResponse } from '../shared/bridgeTypes'
+import type { CastMessage, ChromecastDevice, DiscordNowPlaying, LocalNetworkRequest, LocalNetworkResponse, SsdpResponse } from '../shared/bridgeTypes'
 
 // A sandboxed preload can only require 'electron', so the channel names are written out here (see IpcChannels)
 
@@ -13,7 +13,7 @@ const listen = <T extends unknown[]>(channel: string, listener: (..._args: T) =>
 
 /**
  * Exposed to the web app as window.rabbitholeDesktop: what a web page can't do itself, to play to speakers on the
- * home network. The main process only answers the configured server's own pages.
+ * home network and show what's playing on Discord. The main process only answers the configured server's own pages.
  */
 contextBridge.exposeInMainWorld('rabbitholeDesktop', {
   localNetwork: {
@@ -47,5 +47,10 @@ contextBridge.exposeInMainWorld('rabbitholeDesktop', {
           listener()
         }
       }),
+  },
+  discord: {
+    /** Null clientId stops showing anything; null nowPlaying clears the song but stays connected */
+    setNowPlaying: (clientId: string | null, nowPlaying: DiscordNowPlaying | null): Promise<void> =>
+      ipcRenderer.invoke('discord:set-now-playing', clientId, nowPlaying),
   },
 })

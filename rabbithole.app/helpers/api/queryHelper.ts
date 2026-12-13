@@ -1,22 +1,51 @@
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
+import { GetAudiobookDto } from '@/interfaces/api/audiobooks/GetAudiobookDto'
+import { GetAudiobooksDto } from '@/interfaces/api/audiobooks/GetAudiobooksDto'
+import { GetArtistGraphDto } from '@/interfaces/api/discover/GetArtistGraphDto'
+import { GetArtistTopTracksDto } from '@/interfaces/api/discover/GetArtistTopTracksDto'
+import { GetDiscordSettingsDto } from '@/interfaces/api/discord/GetDiscordSettingsDto'
+import { GetPresenceCoverDto } from '@/interfaces/api/discord/GetPresenceCoverDto'
+import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist } from '@/downloads/downloadedPages'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
+import { GetDiscoverFeaturesDto } from '@/interfaces/api/discover/GetDiscoverFeaturesDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
+import { GetBlockedDto } from '@/interfaces/api/feedback/GetBlockedDto'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
 import { GetHomeDto } from '@/interfaces/api/home/GetHomeDto'
 import { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import { GetAlbumsDto } from '@/interfaces/api/library/GetAlbumsDto'
 import { GetArtistDto } from '@/interfaces/api/library/GetArtistDto'
 import { GetArtistsDto } from '@/interfaces/api/library/GetArtistsDto'
+import { GetGenreDto } from '@/interfaces/api/library/GetGenreDto'
+import { GetGenreSongsDto } from '@/interfaces/api/library/GetGenreSongsDto'
+import { GetGenresDto } from '@/interfaces/api/library/GetGenresDto'
 import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
+import { GetYearSongsDto } from '@/interfaces/api/library/GetYearSongsDto'
+import { GetYearsDto } from '@/interfaces/api/library/GetYearsDto'
 import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
 import { GetLyricsDto } from '@/interfaces/api/lyrics/GetLyricsDto'
+import { GetPodcastDto } from '@/interfaces/api/podcasts/GetPodcastDto'
+import { GetPodcastsDto } from '@/interfaces/api/podcasts/GetPodcastsDto'
+import { SearchPodcastsDto } from '@/interfaces/api/podcasts/SearchPodcastsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
+import { GetPlaylistSuggestionsDto } from '@/interfaces/api/playlists/GetPlaylistSuggestionsDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
+import { GetReleasesDto } from '@/interfaces/api/requests/GetReleasesDto'
+import { GetRequestArtistDto } from '@/interfaces/api/requests/GetRequestArtistDto'
+import { GetRequestsDto } from '@/interfaces/api/requests/GetRequestsDto'
+import { GetYouTubeDownloadsDto } from '@/interfaces/api/requests/GetYouTubeDownloadsDto'
+import { GetYouTubeInfoDto } from '@/interfaces/api/requests/GetYouTubeInfoDto'
+import { GetSoulseekStatusDto } from '@/interfaces/api/requests/GetSoulseekStatusDto'
+import { SearchRequestablesDto } from '@/interfaces/api/requests/SearchRequestablesDto'
+import { SearchSongAlbumDto } from '@/interfaces/api/requests/SearchSongAlbumDto'
 import { GetAccountSettingsDto } from '@/interfaces/api/settings/GetAccountSettingsDto'
+import { GetWrapUpDto } from '@/interfaces/api/wrapUp/GetWrapUpDto'
+import { GetWrapUpYearsDto } from '@/interfaces/api/wrapUp/GetWrapUpYearsDto'
 import { RadioSeed } from '@/interfaces/radio/RadioSeed'
+import { SongToRequest } from '@/interfaces/requests/SongToRequest'
 import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 
 /**
@@ -26,9 +55,12 @@ import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepP
  * QueryClient itself. Mutations have the same arrangement in helpers/mutations.
  */
 
-/** GET for a query: resolves with the body, or throws an ApiError so the query shows its error state */
-export const getData = async <T>(url: string, params?: Record<string, string | number>): Promise<T> => {
-  const response = await authApiClient.get<T>(url, { params })
+/**
+ * GET for a query: resolves with the body, or throws an ApiError so the query shows its error state. A timeout
+ * replaces the usual one for the rare endpoint that waits on something slow.
+ */
+export const getData = async <T>(url: string, params?: Record<string, string | number>, timeout?: number): Promise<T> => {
+  const response = await authApiClient.get<T>(url, { params, timeout })
   throwIfFailed(response)
   return response.data
 }
@@ -60,9 +92,14 @@ export const albumsQuery = (sort: AlbumSort) => infiniteQueryOptions({
   getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
 })
 
+// Downloaded albums, playlists and liked songs start from their saved copy (marked out of date, so the server's is fetched
+// straight after): they open at once, and without a connection
+
 export const albumQuery = (albumId: string) => queryOptions({
   queryKey: [QueryKeys.Album, albumId],
   queryFn: () => getData<GetAlbumDto>('/api/Library/GetAlbum', { albumId }),
+  initialData: () => downloadedAlbum(albumId),
+  initialDataUpdatedAt: 0,
 })
 
 export const artistsQuery = () => queryOptions({
@@ -78,6 +115,55 @@ export const artistQuery = (artistId: string) => queryOptions({
 export const likedSongsQuery = () => queryOptions({
   queryKey: [QueryKeys.LikedSongs],
   queryFn: () => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'),
+  initialData: downloadedLikedSongs,
+  initialDataUpdatedAt: 0,
+})
+
+export const genresQuery = () => queryOptions({
+  queryKey: [QueryKeys.Genres],
+  queryFn: () => getData<GetGenresDto>('/api/Library/GetGenres'),
+})
+
+export const genreQuery = (genre: string) => queryOptions({
+  queryKey: [QueryKeys.Genre, genre],
+  queryFn: () => getData<GetGenreDto>('/api/Library/GetGenre', { genre }),
+})
+
+export const genreAlbumsQuery = (genre: string) => infiniteQueryOptions({
+  queryKey: [QueryKeys.GenreAlbums, genre],
+  queryFn: ({ pageParam }) => getData<GetAlbumsDto>('/api/Library/GetGenreAlbums', { genre, offset: pageParam, size: ALBUM_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
+})
+
+export const SONG_PAGE_SIZE = 100
+
+export const genreSongsQuery = (genre: string) => infiniteQueryOptions({
+  queryKey: [QueryKeys.GenreSongs, genre],
+  queryFn: ({ pageParam }) => getData<GetGenreSongsDto>('/api/Library/GetGenreSongs', { genre, offset: pageParam, size: SONG_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * SONG_PAGE_SIZE : undefined),
+})
+
+/** The server reads every album to count them by year, so the overview is kept a while */
+export const yearsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Years],
+  queryFn: () => getData<GetYearsDto>('/api/Library/GetYears'),
+  staleTime: 10 * 60 * 1000,
+})
+
+export const yearAlbumsQuery = (fromYear: number, toYear: number) => infiniteQueryOptions({
+  queryKey: [QueryKeys.YearAlbums, fromYear, toYear],
+  queryFn: ({ pageParam }) => getData<GetAlbumsDto>('/api/Library/GetYearAlbums', { fromYear, toYear, offset: pageParam, size: ALBUM_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
+})
+
+/** A big range comes back as a random selection, so it's kept a while rather than reshuffled on every visit */
+export const yearSongsQuery = (fromYear: number, toYear: number) => queryOptions({
+  queryKey: [QueryKeys.YearSongs, fromYear, toYear],
+  queryFn: () => getData<GetYearSongsDto>('/api/Library/GetYearSongs', { fromYear, toYear }),
+  staleTime: 10 * 60 * 1000,
 })
 
 /** Keeps the last results on screen while the next search loads */
@@ -97,6 +183,15 @@ export const playlistsQuery = () => queryOptions({
 export const playlistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.Playlist, playlistId],
   queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
+  initialData: () => downloadedPlaylist(playlistId),
+  initialDataUpdatedAt: 0,
+})
+
+/** Several similar-song lookups per call, so it isn't refetched on every visit; adding a song invalidates it */
+export const playlistSuggestionsQuery = (playlistId: string) => queryOptions({
+  queryKey: [QueryKeys.PlaylistSuggestions, playlistId],
+  queryFn: () => getData<GetPlaylistSuggestionsDto>('/api/Playlists/GetPlaylistSuggestions', { playlistId }),
+  staleTime: 10 * 60 * 1000,
 })
 
 // ── Lyrics ──
@@ -137,9 +232,177 @@ export const madeForYouPlaylistQuery = (playlistId: string) => queryOptions({
   staleTime: 10 * 60 * 1000,
 })
 
+// ── Wrap-up ──
+
+/** Years are counted in the listener's own time zone, so the query is per time zone */
+export const wrapUpYearsQuery = (timeZone: string) => queryOptions({
+  queryKey: [QueryKeys.WrapUpYears, timeZone],
+  queryFn: () => getData<GetWrapUpYearsDto>('/api/WrapUp/GetWrapUpYears', { timeZone }),
+  staleTime: 10 * 60 * 1000,
+})
+
+/** Matching the top songs, albums and artists to the library takes a moment, and a year only changes slowly */
+export const wrapUpQuery = (year: number, timeZone: string) => queryOptions({
+  queryKey: [QueryKeys.WrapUp, year, timeZone],
+  queryFn: () => getData<GetWrapUpDto>('/api/WrapUp/GetWrapUp', { year, timeZone }),
+  staleTime: 10 * 60 * 1000,
+})
+
+/** What the server has beyond Navidrome: the graph (Deezer), requests (Lidarr) and Soulseek status (slskd) */
+export const discoverFeaturesQuery = () => queryOptions({
+  queryKey: [QueryKeys.DiscoverFeatures],
+  queryFn: () => getData<GetDiscoverFeaturesDto>('/api/Discover/GetFeatures'),
+  staleTime: 10 * 60 * 1000,
+})
+
+/** From an artist's name or Deezer id; the API keeps each graph for hours, so this does too for a while */
+export const artistGraphQuery = (start: { artistName?: string, deezerArtistId?: number }) => queryOptions({
+  queryKey: [QueryKeys.ArtistGraph, start.deezerArtistId ?? null, start.artistName ?? null],
+  queryFn: () => getData<GetArtistGraphDto>('/api/Graph/GetArtistGraph', {
+    ...(start.deezerArtistId !== undefined ? { deezerArtistId: start.deezerArtistId } : {}),
+    ...(start.artistName !== undefined ? { artistName: start.artistName } : {}),
+  }),
+  staleTime: 30 * 60 * 1000,
+})
+
+export const topTracksQuery = (deezerArtistId: number) => queryOptions({
+  queryKey: [QueryKeys.TopTracks, deezerArtistId],
+  queryFn: () => getData<GetArtistTopTracksDto>('/api/Graph/GetTopTracks', { deezerArtistId }),
+  staleTime: 30 * 60 * 1000,
+})
+
+// ── Requests ──
+
+/** Statuses move while Lidarr downloads, so the list refreshes itself while it's on screen */
+export const requestsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Requests],
+  queryFn: () => getData<GetRequestsDto>('/api/Requests/GetRequests'),
+  refetchInterval: 5000,
+})
+
+/** What a pasted link is. yt-dlp takes a few seconds, so a link isn't looked up twice */
+export const youTubeInfoQuery = (url: string) => queryOptions({
+  queryKey: [QueryKeys.YouTubeInfo, url],
+  queryFn: () => getData<GetYouTubeInfoDto>('/api/Requests/GetYouTubeInfo', { url }),
+  staleTime: 10 * 60 * 1000,
+  retry: false,
+})
+
+/** Checks often while something is downloading, so the progress bars move */
+export const youTubeDownloadsQuery = () => queryOptions({
+  queryKey: [QueryKeys.YouTubeDownloads],
+  queryFn: () => getData<GetYouTubeDownloadsDto>('/api/Requests/GetYouTubeDownloads'),
+  refetchInterval: (query) =>
+    query.state.data?.downloads.some((download) => download.status === 'Queued' || download.status === 'Downloading') ? 2000 : 30000,
+})
+
+export const requestSearchQuery = (query: string) => queryOptions({
+  queryKey: [QueryKeys.RequestSearch, query],
+  queryFn: () => getData<SearchRequestablesDto>('/api/Requests/Search', { query }),
+  placeholderData: keepPreviousData,
+})
+
+export const requestSongAlbumQuery = (song: SongToRequest) => queryOptions({
+  queryKey: [QueryKeys.RequestSongAlbum, song.artistName, song.title, song.albumName],
+  queryFn: () => getData<SearchSongAlbumDto>('/api/Requests/SearchSongAlbum', {
+    artistName: song.artistName,
+    songTitle: song.title,
+    ...(song.albumName !== null ? { albumTitle: song.albumName } : {}),
+  }),
+})
+
+// Lidarr waits for every indexer before it answers, which can take well over a minute
+const RELEASE_SEARCH_TIMEOUT_MS = 150_000
+
+/** Lidarr keeps a search's results for 30 minutes, after which grabbing one fails; refreshed well before that */
+/**
+ * An artist's discography as Lidarr has it. Opening one Lidarr doesn't have adds them, and their albums arrive a few
+ * seconds later, so it asks again quickly until they do, and while anything is downloading
+ */
+export const requestArtistQuery = (foreignArtistId: string) => queryOptions({
+  queryKey: [QueryKeys.RequestArtist, foreignArtistId],
+  queryFn: () => getData<GetRequestArtistDto>('/api/RequestArtists/GetArtist', { foreignArtistId }),
+  refetchInterval: (query) => {
+    const data = query.state.data
+
+    if (data?.refreshing === true) {
+      return 3000
+    }
+
+    return data?.albums.some((album) => album.state === 'Downloading') === true ? 5000 : false
+  },
+})
+
+export const releasesQuery = (requestId: number) => queryOptions({
+  queryKey: [QueryKeys.Releases, requestId],
+  queryFn: () => getData<GetReleasesDto>('/api/Requests/GetReleases', { requestId }, RELEASE_SEARCH_TIMEOUT_MS),
+  staleTime: 10 * 60 * 1000,
+  retry: false,
+})
+
+/** slskd drops its connection now and then, so the status is checked every few seconds while it's on screen */
+export const soulseekStatusQuery = () => queryOptions({
+  queryKey: [QueryKeys.SoulseekStatus],
+  queryFn: () => getData<GetSoulseekStatusDto>('/api/Soulseek/GetStatus'),
+  refetchInterval: 4000,
+})
+
+// ── Podcasts ──
+
+export const podcastsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Podcasts],
+  queryFn: () => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'),
+})
+
+export const podcastQuery = (podcastId: number) => queryOptions({
+  queryKey: [QueryKeys.Podcast, podcastId],
+  queryFn: () => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }),
+})
+
+/** The directory's results barely change, so the same search isn't sent again for a while */
+export const podcastSearchQuery = (query: string) => queryOptions({
+  queryKey: [QueryKeys.PodcastSearch, query],
+  queryFn: () => getData<SearchPodcastsDto>('/api/Podcasts/SearchPodcasts', { query }),
+  placeholderData: keepPreviousData,
+  staleTime: 10 * 60 * 1000,
+})
+
+// ── Audiobooks ──
+
+export const audiobooksQuery = () => queryOptions({
+  queryKey: [QueryKeys.Audiobooks],
+  queryFn: () => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'),
+})
+
+export const audiobookQuery = (audiobookId: number) => queryOptions({
+  queryKey: [QueryKeys.Audiobook, audiobookId],
+  queryFn: () => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }),
+})
+
 // ── Settings ──
 
 export const accountSettingsQuery = () => queryOptions({
   queryKey: [QueryKeys.AccountSettings],
   queryFn: () => getData<GetAccountSettingsDto>('/api/Settings/GetAccountSettings'),
+})
+
+export const notForMeQuery = () => queryOptions({
+  queryKey: [QueryKeys.NotForMe],
+  queryFn: () => getData<GetBlockedDto>('/api/Feedback/GetBlocked'),
+})
+
+// ── Discord ──
+
+/** Whether the server has a Discord application set up; it changes only when the server's settings do */
+export const discordSettingsQuery = () => queryOptions({
+  queryKey: [QueryKeys.DiscordSettings],
+  queryFn: () => getData<GetDiscordSettingsDto>('/api/Discord/GetDiscordSettings'),
+  staleTime: Infinity,
+})
+
+/** The link lasts a day from when it was last asked for, so asking again twice a day keeps it working */
+export const presenceCoverQuery = (coverArtId: string) => queryOptions({
+  queryKey: [QueryKeys.PresenceCover, coverArtId],
+  queryFn: () => getData<GetPresenceCoverDto>('/api/Discord/GetPresenceCover', { coverArtId }),
+  staleTime: 12 * 60 * 60 * 1000,
 })

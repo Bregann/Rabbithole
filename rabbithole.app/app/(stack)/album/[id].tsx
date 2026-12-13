@@ -1,15 +1,19 @@
 import Button from '@/components/common/Button'
+import ConfirmModal from '@/components/modals/ConfirmModal'
+import DownloadButton from '@/components/downloads/DownloadButton'
 import IconButton from '@/components/common/IconButton'
 import StateView from '@/components/common/StateView'
 import TrackList from '@/components/media/TrackList'
 import BackButton from '@/components/library/BackButton'
-import CollectionHeader from '@/components/library/CollectionHeader'
+import CollectionHeader, { CollectionLink } from '@/components/library/CollectionHeader'
 import { usePlayer } from '@/context/playerContext'
+import { albumDownload } from '@/downloads/downloadedCollections'
 import { useSongActions } from '@/context/songActionsContext'
 import { collectionMeta } from '@/helpers/ui/libraryHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { ApiError } from '@/helpers/api/apiError'
 import { albumQuery } from '@/helpers/api/queryHelper'
+import { useCollectionDownload } from '@/hooks/downloads/useCollectionDownload'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useSongLinks } from '@/hooks/ui/useSongLinks'
@@ -31,14 +35,35 @@ export default function AlbumScreen() {
   const toggleFavourite = useToggleFavourite()
   const { openArtist } = useSongLinks()
   const { data, isLoading, error, refetch } = useQuery(albumQuery(id))
+  const download = useCollectionDownload('album', id, data?.name ?? 'This album', () => (data ? albumDownload(data, Date.now()) : null))
 
   const source = data ? { kind: 'album' as const, id: data.id, name: data.name } : null
+
+  // The release year and each genre open their own pages
+  const links: CollectionLink[] = data === undefined
+    ? []
+    : [
+      ...(data.year !== null && data.year > 0
+        ? [{
+          key: 'year',
+          label: String(data.year),
+          accessibilityLabel: `More from ${data.year}`,
+          onPress: () => router.push({ pathname: '/years/[range]', params: { range: String(data.year) } }),
+        }]
+        : []),
+      ...data.genres.map((genre) => ({
+        key: `genre-${genre}`,
+        label: genre,
+        accessibilityLabel: `More ${genre}`,
+        onPress: () => router.push({ pathname: '/genre/[name]', params: { name: genre } }),
+      })),
+    ]
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, !isDesktop && styles.pageCompact, padding]}>
       <BackButton />
       {isLoading && <StateView kind="loading" />}
-      {error !== null && (
+      {error !== null && data === undefined && (
         <StateView
           kind="error"
           title={error instanceof ApiError && error.status === 404 ? 'Album not found' : undefined}
@@ -53,7 +78,8 @@ export default function AlbumScreen() {
             title={data.name}
             subtitle={data.artistName}
             onSubtitlePress={data.artistId ? () => router.push({ pathname: '/artist/[id]', params: { id: data.artistId! } }) : undefined}
-            meta={collectionMeta(data.songCount, data.durationSeconds, data.year)}
+            meta={collectionMeta(data.songCount, data.durationSeconds)}
+            links={links}
             coverArtId={data.coverArtId}
             compact={!isDesktop}
           >
@@ -68,6 +94,7 @@ export default function AlbumScreen() {
               }}
             />
             <IconButton icon="playlists" label="Add album to a playlist" onPress={() => openAddToPlaylist(data.songs)} />
+            {download.isSupported && <DownloadButton status={download.status} onPress={download.press} />}
           </CollectionHeader>
           <TrackList
             songs={data.songs}
@@ -78,6 +105,7 @@ export default function AlbumScreen() {
             onOpenArtist={openArtist}
             onMore={(song, _index, anchor) => openSongActions({ song, anchor })}
           />
+          <ConfirmModal {...download.confirm} />
         </>
       )}
     </ScrollView>

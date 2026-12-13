@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron'
 import { setAppMenu } from './appMenu'
 import { registerChromecastIpc } from './ipc/chromecastIpc'
+import { registerDiscordIpc } from './ipc/discordIpc'
 import { registerLocalNetworkIpc } from './ipc/localNetworkIpc'
 import { registerSetupIpc } from './ipc/setupIpc'
 import { focusMainWindow, hasMainWindow, showServer } from './mainWindow'
@@ -18,6 +19,7 @@ if (!app.requestSingleInstanceLock()) {
     setAppMenu()
     registerLocalNetworkIpc()
     registerChromecastIpc()
+    registerDiscordIpc()
     registerSetupIpc((serverUrl) => {
       showServer(serverUrl)
       closeSetupWindow()

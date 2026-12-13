@@ -127,4 +127,20 @@ export const makeDiscoverStyles = (theme: Theme) => StyleSheet.create({
   linkField: {
     flex: 1,
   },
+
+  // Explore (graph and requests)
+  exploreCard: {
+    maxWidth: 760,
+  },
+  exploreActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 8,
+  },
 })

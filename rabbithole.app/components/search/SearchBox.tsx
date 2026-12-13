@@ -8,9 +8,12 @@ import { TextInput, View } from 'react-native'
 interface SearchBoxProps {
   value: string
   onChange: (_value: string) => void
+  placeholder?: string
+  /** Read out by screen readers */
+  label?: string
 }
 
-export default function SearchBox({ value, onChange }: SearchBoxProps) {
+export default function SearchBox({ value, onChange, placeholder = 'Songs, albums and artists', label = 'Search your library' }: SearchBoxProps) {
   const styles = useThemedStyles(makeSearchStyles)
   const { theme } = useTheme()
 
@@ -20,14 +23,14 @@ export default function SearchBox({ value, onChange }: SearchBoxProps) {
       <TextInput
         value={value}
         onChangeText={onChange}
-        placeholder="Songs, albums and artists"
+        placeholder={placeholder}
         placeholderTextColor={theme.colours.subtle}
         selectionColor={theme.colours.accent}
         style={styles.input}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
-        accessibilityLabel="Search your library"
+        accessibilityLabel={label}
       />
       {value !== '' && <IconButton icon="close" label="Clear search" size={32} iconSize={16} colour={theme.colours.muted} onPress={() => onChange('')} />}
     </View>

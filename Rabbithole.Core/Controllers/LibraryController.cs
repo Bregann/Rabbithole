@@ -16,7 +16,9 @@ namespace Rabbithole.Core.Controllers
         ILibraryBrowseService libraryBrowseService,
         ILibrarySearchService librarySearchService,
         ILibraryFavouritesService libraryFavouritesService,
-        ILibraryCoverArtService libraryCoverArtService) : ControllerBase
+        ILibraryCoverArtService libraryCoverArtService,
+        ILibraryGenresService libraryGenresService,
+        ILibraryYearsService libraryYearsService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<GetAlbumsDto>> GetAlbums([FromQuery] AlbumSort sort, [FromQuery] int offset = 0, [FromQuery] int size = 60)
@@ -49,6 +51,60 @@ namespace Rabbithole.Core.Controllers
         public async Task<ActionResult<GetLikedSongsDto>> GetLikedSongs()
         {
             return Ok(await libraryBrowseService.GetLikedSongs());
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetGenresDto>> GetGenres()
+        {
+            return Ok(await libraryGenresService.GetGenres());
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetGenreDto>> GetGenre([FromQuery] string genre)
+        {
+            var result = await libraryGenresService.GetGenre(genre);
+            return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetAlbumsDto>> GetGenreAlbums([FromQuery] string genre, [FromQuery] int offset = 0, [FromQuery] int size = 60)
+        {
+            var result = await libraryGenresService.GetGenreAlbums(genre, offset, size);
+            return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetGenreSongsDto>> GetGenreSongs([FromQuery] string genre, [FromQuery] int offset = 0, [FromQuery] int size = 100)
+        {
+            var result = await libraryGenresService.GetGenreSongs(genre, offset, size);
+            return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetGenreShuffleDto>> GetGenreShuffle([FromQuery] string genre)
+        {
+            var result = await libraryGenresService.GetGenreShuffle(genre);
+            return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetYearsDto>> GetYears()
+        {
+            return Ok(await libraryYearsService.GetYears());
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetAlbumsDto>> GetYearAlbums([FromQuery] int fromYear, [FromQuery] int toYear, [FromQuery] int offset = 0, [FromQuery] int size = 60)
+        {
+            var result = await libraryYearsService.GetYearAlbums(fromYear, toYear, offset, size);
+            return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<GetYearSongsDto>> GetYearSongs([FromQuery] int fromYear, [FromQuery] int toYear)
+        {
+            var result = await libraryYearsService.GetYearSongs(fromYear, toYear);
+            return result.ToActionResult();
         }
 
         [HttpGet]

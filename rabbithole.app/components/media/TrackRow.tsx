@@ -3,6 +3,7 @@ import IconButton from '@/components/common/IconButton'
 import TrackLink from '@/components/media/TrackLink'
 import { useTheme } from '@/context/themeContext'
 import { formatDuration } from '@/helpers/ui/formatHelper'
+import { hasBylineLink } from '@/helpers/ui/playerHelper'
 import { useContextMenuProps } from '@/hooks/ui/useContextMenuProps'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -30,14 +31,18 @@ interface TrackRowProps {
   onOpenAlbum?: () => void
   /** The "..." button (no anchor), right-click on desktop (anchored at the pointer) or long-press on Android */
   onMore?: (_anchor: MenuAnchor | null) => void
+  /** A "+" button, e.g. to add a suggested song to the playlist it was suggested for */
+  onAdd?: () => void
+  addLabel?: string
+  addDisabled?: boolean
 }
 
-export default function TrackRow({ song, number, bigNumber, showCover, showAlbum, trailingLabel, isCurrent, onPress, onToggleFavourite, onOpenArtist, onOpenAlbum, onMore }: TrackRowProps) {
+export default function TrackRow({ song, number, bigNumber, showCover, showAlbum, trailingLabel, isCurrent, onPress, onToggleFavourite, onOpenArtist, onOpenAlbum, onMore, onAdd, addLabel = 'Add', addDisabled }: TrackRowProps) {
   const styles = useThemedStyles(makeCommonStyles)
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
   const contextMenu = useContextMenuProps(onMore)
-  const artistLink = isDesktop && song.artistId !== null ? onOpenArtist : undefined
+  const artistLink = isDesktop && hasBylineLink(song) ? onOpenArtist : undefined
   const albumLink = isDesktop && song.albumId !== null ? onOpenAlbum : undefined
 
   return (
@@ -62,7 +67,7 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
           <TrackLink label={song.albumName} textStyle={styles.trackArtist} onPress={albumLink} />
         </View>
       )}
-      {onToggleFavourite !== undefined && (isDesktop || song.isFavourite) && (
+      {onToggleFavourite !== undefined && song.kind === 'Song' && (isDesktop || song.isFavourite) && (
         <IconButton
           icon={song.isFavourite ? 'heart' : 'heartOutline'}
           label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
@@ -75,6 +80,9 @@ export default function TrackRow({ song, number, bigNumber, showCover, showAlbum
       {trailingLabel !== undefined
         ? <Text style={styles.trackMono}>{trailingLabel}</Text>
         : <Text style={styles.trackDuration}>{formatDuration(song.durationSeconds)}</Text>}
+      {onAdd !== undefined && (
+        <IconButton icon="plus" label={addLabel} onPress={onAdd} disabled={addDisabled} size={32} iconSize={18} colour={theme.colours.accent} />
+      )}
       {onMore !== undefined && (
         <IconButton icon="more" label="More options" onPress={() => onMore(null)} size={32} iconSize={18} colour={theme.colours.muted} />
       )}

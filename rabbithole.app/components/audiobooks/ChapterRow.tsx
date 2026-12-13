@@ -1,0 +1,35 @@
+import { formatDuration } from '@/helpers/ui/formatHelper'
+import { chapterStartLabel } from '@/helpers/ui/audiobookHelper'
+import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
+import { AudiobookChapterItem } from '@/interfaces/api/audiobooks/GetAudiobookDto'
+import { makeAudiobookStyles } from '@/styles/audiobookStyles'
+import { Pressable, Text, View } from 'react-native'
+
+interface ChapterRowProps {
+  chapter: AudiobookChapterItem
+  number: number
+  isCurrent: boolean
+  onPress: () => void
+}
+
+/** A chapter: its number, title, where it starts in the book and how long it is. Pressing plays from it */
+export default function ChapterRow({ chapter, number, isCurrent, onPress }: ChapterRowProps) {
+  const styles = useThemedStyles(makeAudiobookStyles)
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Play from ${chapter.title}`}
+      accessibilityState={{ selected: isCurrent }}
+      style={({ pressed }) => [styles.chapterRow, pressed && styles.chapterRowPressed]}
+    >
+      <Text style={[styles.chapterNumber, isCurrent && styles.chapterTitleCurrent]}>{String(number).padStart(2, '0')}</Text>
+      <Text style={[styles.chapterTitle, isCurrent && styles.chapterTitleCurrent]} numberOfLines={1}>{chapter.title}</Text>
+      <View style={styles.chapterTimes}>
+        <Text style={styles.chapterTime}>{chapterStartLabel(chapter)}</Text>
+        <Text style={styles.chapterDuration}>{formatDuration(chapter.durationSeconds)}</Text>
+      </View>
+    </Pressable>
+  )
+}

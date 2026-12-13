@@ -1,6 +1,7 @@
 import Icon, { IconName } from '@/components/common/Icon'
 import { useTheme } from '@/context/themeContext'
 import { coverArtUrl, mediaHeaders } from '@/helpers/api/mediaUrls'
+import { useDownloadedCover } from '@/hooks/downloads/useDownloadedCover'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeCommonStyles } from '@/styles/commonStyles'
 import { Image } from 'expo-image'
@@ -25,13 +26,17 @@ interface CoverProps {
 export default function Cover({ coverArtId, imageUrl, size, requestSize, radius = 4, badge, fallbackIcon = 'disc', style }: CoverProps) {
   const styles = useThemedStyles(makeCommonStyles)
   const { theme } = useTheme()
-  const [failedId, setFailedId] = useState<string | null>(null)
+  // Keyed on the address, not the cover: a server load that failed offline mustn't hide the downloaded copy once it's ready
+  const [failedUri, setFailedUri] = useState<string | null>(null)
+  const downloadedCover = useDownloadedCover(coverArtId)
   const pixelSize = requestSize ?? (size !== undefined ? size * 2 : 300)
   const imageKey = coverArtId ?? imageUrl ?? null
-  const showImage = imageKey !== null && failedId !== imageKey
-  const source = coverArtId !== null
-    ? { uri: coverArtUrl(coverArtId, pixelSize), headers: mediaHeaders() }
-    : { uri: imageUrl ?? '' }
+  const source = downloadedCover !== null
+    ? { uri: downloadedCover }
+    : coverArtId !== null
+      ? { uri: coverArtUrl(coverArtId, pixelSize), headers: mediaHeaders() }
+      : { uri: imageUrl ?? '' }
+  const showImage = imageKey !== null && failedUri !== source.uri
   const dimensions = size !== undefined ? { width: size, height: size } : { width: '100%' as const, aspectRatio: 1 }
 
   return (
@@ -45,7 +50,7 @@ export default function Cover({ coverArtId, imageUrl, size, requestSize, radius 
           transition={120}
           cachePolicy="memory-disk"
           recyclingKey={imageKey}
-          onError={() => setFailedId(imageKey)}
+          onError={() => setFailedUri(source.uri)}
           accessibilityIgnoresInvertColors
         />
       )}

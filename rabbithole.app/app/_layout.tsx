@@ -15,6 +15,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import ToastHost from '@/components/common/ToastHost'
 import AppShell from '@/components/layout/AppShell'
+import DiscordPresence from '@/components/player/DiscordPresence'
+import DownloadSync from '@/components/downloads/DownloadSync'
 import { AuthProvider, useAuth } from '@/context/authContext'
 import { CollectionActionsProvider } from '@/context/collectionActionsContext'
 import { DeviceSettingsProvider } from '@/context/deviceSettingsContext'
@@ -103,10 +105,24 @@ function RootNavigator() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="(stack)/album/[id]" />
               <Stack.Screen name="(stack)/artist/[id]" />
+              <Stack.Screen name="(stack)/genre/[name]" />
+              <Stack.Screen name="(stack)/years/[range]" />
               <Stack.Screen name="(stack)/playlist/[id]" />
               <Stack.Screen name="(stack)/radio/[kind]/[id]" />
               <Stack.Screen name="(stack)/made-for-you/[id]" />
+              <Stack.Screen name="(stack)/graph" />
+              <Stack.Screen name="(stack)/requests" />
+              <Stack.Screen name="(stack)/request-artist/[id]" />
+              <Stack.Screen name="(stack)/releases/[id]" />
+              <Stack.Screen name="(stack)/podcasts" />
+              <Stack.Screen name="(stack)/podcast/[id]" />
+              <Stack.Screen name="(stack)/podcast-search" />
+              <Stack.Screen name="(stack)/audiobooks" />
+              <Stack.Screen name="(stack)/audiobook/[id]" />
+              <Stack.Screen name="(stack)/audiobook-upload" />
               <Stack.Screen name="(stack)/settings" />
+              <Stack.Screen name="(stack)/wrap-up" />
+              <Stack.Screen name="(stack)/not-for-me" />
               <Stack.Screen
                 name="(stack)/now-playing"
                 options={{ animation: isDesktop ? 'none' : 'slide_from_bottom', presentation: isDesktop ? 'card' : 'fullScreenModal' }}
@@ -119,6 +135,8 @@ function RootNavigator() {
           </Stack>
         </AppShell>
       </CollectionActionsProvider>
+      {signedIn && <DiscordPresence />}
+      {user !== null && <DownloadSync username={user.username} />}
       <ToastHost />
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
     </SongActionsProvider>

@@ -16,16 +16,16 @@ namespace Rabbithole.Domain.MockNavidrome
         /// <summary>Two colours per album for the generated cover art</summary>
         public Dictionary<string, (string Background, string Glow)> CoverColours { get; } = [];
 
-        private static readonly (string Artist, string Album, int Year, int DaysAgo, string Background, string Glow, string[] Songs)[] _albums =
+        private static readonly (string Artist, string Album, int Year, string[] Genres, int DaysAgo, string Background, string Glow, string[] Songs)[] _albums =
         [
-            ("The Lowlands", "Paper Moons", 2024, 3, "#1F3A4D", "#E8B04A", ["Harbour Lights", "Paper Cranes", "Driftwood", "Quiet Engine", "Morning Static", "Lanterns", "Low Tide", "Coastline"]),
-            ("Marlow Pike", "Saltwater Hymns", 2023, 2, "#3D1F2E", "#F07C5A", ["Tidewater", "Brine", "Chapel of Gulls", "Undertow", "Last Ferry", "Saltwater Hymn"]),
-            ("Neon Orchard", "Static Bloom", 2025, 1, "#1E2B1F", "#9BD36A", ["Overgrown", "Static Bloom", "Pollen Count", "Greenhouse", "Night Garden", "Photosynthesis", "Seedbank"]),
-            ("Kestrel & Vine", "Low Orbit", 2022, 5, "#22203A", "#C9C2F0", ["Satellite Heart", "Low Orbit", "Re-entry", "Weightless", "Ground Control", "Apogee"]),
-            ("Juno Grey", "After Hours Radio", 2024, 6, "#3A2A12", "#F2D3A0", ["Dial Tone", "After Hours", "Late Request", "Frequency", "Sign Off"]),
-            ("The Tall Pines", "Northbound", 2020, 40, "#2B1C3F", "#E86AA6", ["Northern Line", "Timber", "First Snow", "Compass", "Switchback", "Treeline", "Homeward"]),
-            ("Ada Wren", "Glass Harbour", 2021, 60, "#0F2E33", "#5CC8C1", ["Half Light", "Glass Harbour", "Breakwater", "Sea Glass", "Lighthouse Keeper", "Slack Water"]),
-            ("Ada Wren", "Paper Boats", 2019, 90, "#2E2A10", "#E8D95C", ["Paper Boats", "Rain Gauge", "Puddles", "Weathervane", "Monsoon"])
+            ("The Lowlands", "Paper Moons", 2024, ["Indie Pop", "Dream Pop"], 3, "#1F3A4D", "#E8B04A", ["Harbour Lights", "Paper Cranes", "Driftwood", "Quiet Engine", "Morning Static", "Lanterns", "Low Tide", "Coastline"]),
+            ("Marlow Pike", "Saltwater Hymns", 2023, ["Folk"], 2, "#3D1F2E", "#F07C5A", ["Tidewater", "Brine", "Chapel of Gulls", "Undertow", "Last Ferry", "Saltwater Hymn"]),
+            ("Neon Orchard", "Static Bloom", 2025, ["Electronic"], 1, "#1E2B1F", "#9BD36A", ["Overgrown", "Static Bloom", "Pollen Count", "Greenhouse", "Night Garden", "Photosynthesis", "Seedbank"]),
+            ("Kestrel & Vine", "Low Orbit", 2022, ["Electronic", "Dream Pop"], 5, "#22203A", "#C9C2F0", ["Satellite Heart", "Low Orbit", "Re-entry", "Weightless", "Ground Control", "Apogee"]),
+            ("Juno Grey", "After Hours Radio", 2024, ["Jazz"], 6, "#3A2A12", "#F2D3A0", ["Dial Tone", "After Hours", "Late Request", "Frequency", "Sign Off"]),
+            ("The Tall Pines", "Northbound", 1998, ["Folk", "Rock"], 40, "#2B1C3F", "#E86AA6", ["Northern Line", "Timber", "First Snow", "Compass", "Switchback", "Treeline", "Homeward"]),
+            ("Ada Wren", "Glass Harbour", 2014, ["Indie Pop"], 60, "#0F2E33", "#5CC8C1", ["Half Light", "Glass Harbour", "Breakwater", "Sea Glass", "Lighthouse Keeper", "Slack Water"]),
+            ("Ada Wren", "Paper Boats", 2009, ["Indie Pop"], 90, "#2E2A10", "#E8D95C", ["Paper Boats", "Rain Gauge", "Puddles", "Weathervane", "Monsoon"])
         ];
 
         // Plays per song, so "On repeat" and "Recently played" have something to show
@@ -56,7 +56,7 @@ namespace Rabbithole.Domain.MockNavidrome
 
             for (var albumIndex = 0; albumIndex < _albums.Length; albumIndex++)
             {
-                var (artistName, albumName, year, daysAgo, background, glow, songNames) = _albums[albumIndex];
+                var (artistName, albumName, year, genres, daysAgo, background, glow, songNames) = _albums[albumIndex];
 
                 if (!artists.TryGetValue(artistName, out var artist))
                 {
@@ -78,7 +78,7 @@ namespace Rabbithole.Domain.MockNavidrome
                     Track = songIndex + 1,
                     DiscNumber = 1,
                     Year = year,
-                    Genre = "Indie",
+                    Genre = genres[0],
                     CoverArt = albumId,
                     // Deterministic lengths between 2:31 and 4:59
                     Duration = 151 + (StableHash.Of(albumName + title) % 148),
@@ -101,7 +101,8 @@ namespace Rabbithole.Domain.MockNavidrome
                     SongCount = albumSongs.Length,
                     Duration = albumSongs.Sum(x => x.Duration),
                     Year = year,
-                    Genre = "Indie",
+                    Genre = genres[0],
+                    Genres = [.. genres.Select(x => new NavidromeItemGenre { Name = x })],
                     PlayCount = albumSongs.Sum(x => x.PlayCount ?? 0),
                     Created = now.AddDays(-daysAgo),
                     Played = albumSongs.Any(x => x.PlayCount > 0) ? now.AddHours(-(albumIndex * 7) - 1) : null
