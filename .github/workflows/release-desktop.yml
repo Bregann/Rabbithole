@@ -1,14 +1,38 @@
 # Builds the Windows installer and publishes it to GitHub Releases, where installed copies update from.
-# Release by pushing a tag: git tag desktop-v1.2.0 && git push origin desktop-v1.2.0
+#
+# - A push to main that changes the desktop app releases it on its own, tagged desktop-v<version>.
+# - Run it by hand (Actions > Release desktop app > Run workflow) to release without a change, or to build the
+#   installer without releasing it ("test build"): the installer is then attached to the run.
+#
+# Versions are the UK date and the release number that day: 2026.1213.1 is the first release on 13 December 2026,
+# 2026.1213.2 the second. Windows and the updater need three plain numbers (a hyphen would make it a pre-release that
+# installed copies don't update to), so month and day share the middle one; it still sorts in date order.
 name: Release desktop app
 
 on:
   push:
-    tags:
-      - 'desktop-v*'
+    branches:
+      - main
+    paths:
+      - 'rabbithole.desktop/**'
+      - '!rabbithole.desktop/**/*.md'
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release it, or only build the installer'
+        type: choice
+        default: test build
+        options:
+          - test build
+          - release
 
 permissions:
   contents: write
+
+# Two merges close together release one after the other, each with its own number
+concurrency:
+  group: release-desktop
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -16,13 +40,9 @@ jobs:
     defaults:
       run:
         working-directory: rabbithole.desktop
+        shell: bash
     steps:
       - uses: actions/checkout@v7
-
-      - name: Version from the tag
-        id: version
-        shell: bash
-        run: echo "version=${GITHUB_REF_NAME#desktop-v}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         with:
@@ -32,10 +52,55 @@ jobs:
 
       - run: npm ci
 
+      - name: Work out the version
+        id: version
+        if: github.event_name == 'push' || inputs.release == 'release'
+        run: |
+          today=$(node -e "
+            const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: '2-digit' })
+              .formatToParts(new Date()).map((part) => [part.type, part.value]))
+            console.log(parts.year + '.' + parts.month + parts.day)
+          ")
+
+          last=$(git ls-remote --tags --refs origin "desktop-v$today.*" | sed "s#.*refs/tags/desktop-v$today\.##" | sort -n | tail -n 1)
+          version="$today.$(( ${last:-0} + 1 ))"
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=desktop-v$version" >> "$GITHUB_OUTPUT"
+
       - name: Set the app version
-        run: npm version ${{ steps.version.outputs.version }} --no-git-tag-version
+        if: steps.version.outputs.version != ''
+        run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      # Tagged before publishing so the release sits on this commit (electron-builder would otherwise tag
+      # whatever main is by then). A tag pushed with this workflow's token doesn't start the workflow again
+      - name: Tag the commit
+        if: steps.version.outputs.tag != ''
+        run: |
+          git tag "${{ steps.version.outputs.tag }}" "$GITHUB_SHA"
+          git push origin "${{ steps.version.outputs.tag }}"
 
       - name: Build and publish
+        if: steps.version.outputs.tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run release
+
+      # So the next run doesn't skip a number that was never released
+      - name: Remove the tag if the release failed
+        if: failure() && steps.version.outputs.tag != ''
+        run: git push --delete origin "${{ steps.version.outputs.tag }}"
+
+      - name: Build without publishing
+        if: steps.version.outputs.tag == ''
+        run: npm run package
+
+      - name: Attach the installer to the run
+        if: steps.version.outputs.tag == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: rabbithole-desktop-installer
+          path: |
+            rabbithole.desktop/release/*.exe
+            rabbithole.desktop/release/latest.yml
+          if-no-files-found: error

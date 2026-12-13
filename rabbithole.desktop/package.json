@@ -47,13 +47,15 @@
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "Rabbithole-Setup-${version}.${ext}"
     },
     "publish": {
       "provider": "github",
       "owner": "Bregann",
       "repo": "Rabbithole",
-      "releaseType": "release"
+      "releaseType": "release",
+      "tagNamePrefix": "desktop-v"
     }
   }
 }
