@@ -28,13 +28,13 @@ namespace Rabbithole.Domain.Helpers.WrapUp
 
             var days = items
                 .GroupBy(x => DateOnly.FromDateTime(x.Local))
-                .Select(x => new WrapUpDayItem { Date = x.Key, ListenCount = x.Count(), Minutes = ToMinutes(x.Sum(item => item.Seconds)) })
+                .Select(x => new WrapUpDayItem { Date = x.Key, ListenCount = x.Count(), Minutes = x.Sum(item => item.Seconds).ToRoundedMinutes() })
                 .ToArray();
 
             return new WrapUpStats
             {
                 ListenCount = items.Length,
-                Minutes = ToMinutes(items.Sum(x => x.Seconds)),
+                Minutes = items.Sum(x => x.Seconds).ToRoundedMinutes(),
                 SongCount = items.Select(x => x.SongKey).Distinct().Count(),
                 ArtistCount = items.Select(x => x.ArtistKey).Distinct().Count(),
                 AlbumCount = items.Where(x => x.AlbumKey != null).Select(x => x.AlbumKey).Distinct().Count(),
@@ -45,10 +45,10 @@ namespace Rabbithole.Domain.Helpers.WrapUp
                 Months = [.. Enumerable.Range(1, 12).Select(month =>
                 {
                     var inMonth = items.Where(x => x.Local.Month == month).ToArray();
-                    return new WrapUpMonthItem { Month = month, ListenCount = inMonth.Length, Minutes = ToMinutes(inMonth.Sum(x => x.Seconds)) };
+                    return new WrapUpMonthItem { Month = month, ListenCount = inMonth.Length, Minutes = inMonth.Sum(x => x.Seconds).ToRoundedMinutes() };
                 })],
-                HourMinutes = [.. Enumerable.Range(0, 24).Select(hour => ToMinutes(items.Where(x => x.Local.Hour == hour).Sum(x => x.Seconds)))],
-                WeekdayMinutes = [.. Enumerable.Range(0, 7).Select(day => ToMinutes(items.Where(x => MondayFirst(x.Local.DayOfWeek) == day).Sum(x => x.Seconds)))],
+                HourMinutes = [.. Enumerable.Range(0, 24).Select(hour => items.Where(x => x.Local.Hour == hour).Sum(x => x.Seconds).ToRoundedMinutes())],
+                WeekdayMinutes = [.. Enumerable.Range(0, 7).Select(day => items.Where(x => MondayFirst(x.Local.DayOfWeek) == day).Sum(x => x.Seconds).ToRoundedMinutes())],
                 BusiestDay = days.OrderByDescending(x => x.Minutes).ThenByDescending(x => x.ListenCount).ThenBy(x => x.Date).FirstOrDefault(),
                 LongestStreak = LongestStreak([.. days.Select(x => x.Date).Order()]),
                 FirstListen = items.Length == 0 ? null : new WrapUpFirstListenItem
@@ -170,7 +170,5 @@ namespace Rabbithole.Domain.Helpers.WrapUp
         }
 
         private static int MondayFirst(DayOfWeek day) => ((int)day + 6) % 7;
-
-        private static int ToMinutes(int seconds) => (int)Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero);
     }
 }

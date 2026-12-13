@@ -34,6 +34,7 @@ Rabbithole.sln
 │   ├── RateLimitPolicies.cs
 │   └── Program.cs
 ├── Rabbithole.Domain/               # All business logic
+│   ├── Assets/Fonts/                # The app's fonts (SIL OFL), embedded for images the API draws (the wrap-up share image)
 │   ├── Database/
 │   │   ├── Context/AppDbContext.cs
 │   │   ├── Models/
@@ -101,7 +102,9 @@ Features (use these names for folders across Domain, Tests and the app; never na
   episodes in the same queue as songs),
   `Audiobooks` (Rabbithole's own, from a folder mounted into the API: a scan job, chapters from tags or files, per-user
   progress, parts in the same queue as songs, and uploads from the app),
-  `WrapUp` (the yearly wrap-up, from Rabbithole's listen history plus earlier listens copied from ListenBrainz).
+  `WrapUp` (the yearly wrap-up, from Rabbithole's listen history plus earlier listens copied from ListenBrainz; saves the
+  year's top 100 songs in the library as a playlist, and draws a story-sized share image with SkiaSharp: the logo, top five
+  songs and artists, minutes listened and songs played; a download on the web and desktop, the share sheet on Android).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
@@ -399,6 +402,7 @@ rabbithole.app/
 ├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
 ├── helpers/storage/                 # preferenceStorage
 ├── helpers/downloads/               # downloadStorage: native/ (documentDirectory/downloads) and web/ (Cache Storage), one interface
+├── helpers/images/                  # imageSaver for images the API draws: native/ (share sheet) and web/ (a download)
 ├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
 ├── helpers/ui/                      # pure formatting/label functions (formatHelper, <feature>Helper), notificationHelper
 ├── hooks/ui/                        # useThemedStyles, useResponsive, usePagePadding, useContextMenuProps, ...

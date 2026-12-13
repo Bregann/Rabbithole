@@ -56,7 +56,7 @@ namespace Rabbithole.Domain.Services.WrapUp
                     ArtistName = x.ArtistName,
                     AlbumName = x.AlbumName,
                     ListenCount = x.ListenCount,
-                    Minutes = ToMinutes(x.Seconds),
+                    Minutes = x.Seconds.ToRoundedMinutes(),
                     Song = songs[index]
                 })],
                 TopAlbums = [.. stats.TopAlbums.Select((x, index) => new WrapUpTopAlbumItem
@@ -64,14 +64,14 @@ namespace Rabbithole.Domain.Services.WrapUp
                     Name = x.Name,
                     ArtistName = x.ArtistName,
                     ListenCount = x.ListenCount,
-                    Minutes = ToMinutes(x.Seconds),
+                    Minutes = x.Seconds.ToRoundedMinutes(),
                     Album = albums[index]
                 })],
                 TopArtists = [.. stats.TopArtists.Select((x, index) => new WrapUpTopArtistItem
                 {
                     Name = x.Name,
                     ListenCount = x.ListenCount,
-                    Minutes = ToMinutes(x.Seconds),
+                    Minutes = x.Seconds.ToRoundedMinutes(),
                     Artist = artists[index]
                 })],
                 Months = stats.Months,
@@ -82,7 +82,5 @@ namespace Rabbithole.Domain.Services.WrapUp
                 FirstListen = stats.FirstListen
             });
         }
-
-        private static int ToMinutes(int seconds) => (int)Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero);
     }
 }

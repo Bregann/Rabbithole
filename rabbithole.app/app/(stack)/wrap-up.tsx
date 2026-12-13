@@ -22,6 +22,7 @@ import {
 } from '@/helpers/ui/wrapUpHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useWrapUpImage } from '@/hooks/wrapUp/useWrapUpImage'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { SaveWrapUpPlaylistDto } from '@/interfaces/api/wrapUp/SaveWrapUpPlaylistDto'
@@ -55,6 +56,8 @@ export default function WrapUpScreen() {
     successMessage: 'Saved to your playlists',
     onSuccess: (saved) => saved && router.push({ pathname: '/playlist/[id]', params: { id: saved.playlistId } }),
   })
+
+  const shareImage = useWrapUpImage(year, timeZone)
 
   const compact = !isDesktop
   const section = compact ? styles.sectionCompact : styles.section
@@ -90,6 +93,9 @@ export default function WrapUpScreen() {
             daysListened={data.daysListened}
             compact={compact}
           />
+          <View style={wrapUpStyles.shareActions}>
+            <Button label={shareImage.label} icon="download" loading={shareImage.saving} onPress={shareImage.save} />
+          </View>
 
           <View style={section}>
             <SectionHeader number="01" title="Your top artists" />
@@ -113,7 +119,7 @@ export default function WrapUpScreen() {
             <View style={wrapUpStyles.songActions}>
               <Button label="Play" variant="primary" icon="play" disabled={librarySongs.length === 0} onPress={() => play(librarySongs, 0, source)} />
               <Button
-                label="Save your top 50"
+                label="Save your top 100"
                 icon="plus"
                 loading={save.isPending}
                 onPress={() => save.mutate({ year, timeZone })}

@@ -36,6 +36,23 @@ namespace Rabbithole.Tests.Services.WrapUp
             _navidromeClient.Setup(x => x.GetSong(It.IsAny<NavidromeCredentials>(), id)).ReturnsAsync(new NavidromeSong { Id = id, Title = title, Artist = "The Lowlands", Duration = 180 });
         }
 
+        /// <summary>One listen each, an hour apart, so the songs rank in the order they're seeded</summary>
+        private async Task SeedRankedSongs(int count, Func<int, bool> inLibrary)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                if (inLibrary(i))
+                {
+                    SetUpSong($"s-{i}", $"Song {i}");
+                }
+
+                await TestDatabaseSeedHelper.SeedListen(DbContext, _userId, new DateTime(2026, 3, 1).AddHours(i), $"Song {i}", songId: $"s-{i}");
+            }
+
+            _navidromeClient.Setup(x => x.CreatePlaylist(It.IsAny<NavidromeCredentials>(), "Your top songs 2026", It.IsAny<string[]>()))
+                .ReturnsAsync(new NavidromePlaylist { Id = "pl-1", Name = "Your top songs 2026" });
+        }
+
         private async Task SeedListens(string title, string songId, int count)
         {
             for (var i = 0; i < count; i++)
@@ -91,6 +108,39 @@ namespace Rabbithole.Tests.Services.WrapUp
             Assert.That(result.Value.Name, Is.EqualTo("Your top songs 2026"));
             Assert.That(result.Value.SongCount, Is.EqualTo(2));
             _navidromeClient.Verify(x => x.CreatePlaylist(It.IsAny<NavidromeCredentials>(), "Your top songs 2026", new[] { "s-1", "s-2" }), Times.Once);
+        }
+
+        [Test]
+        public async Task SaveTopSongs_WhenMoreThan100SongsWerePlayed_ShouldSaveTheTop100()
+        {
+            // Arrange
+            await SeedRankedSongs(120, _ => true);
+
+            // Act
+            var result = await _wrapUpPlaylistService.SaveTopSongs(new SaveWrapUpPlaylistRequest { Year = 2026 });
+
+            // Assert
+            var expected = Enumerable.Range(0, 100).Select(i => $"s-{i}").ToArray();
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value!.SongCount, Is.EqualTo(100));
+            _navidromeClient.Verify(x => x.CreatePlaylist(It.IsAny<NavidromeCredentials>(), "Your top songs 2026", expected), Times.Once);
+            _navidromeClient.Verify(x => x.GetSong(It.IsAny<NavidromeCredentials>(), "s-100"), Times.Never);
+        }
+
+        [Test]
+        public async Task SaveTopSongs_WhenSomeTopSongsArentInTheLibrary_ShouldFillUpFromFurtherDown()
+        {
+            // Arrange
+            await SeedRankedSongs(115, i => i >= 10);
+
+            // Act
+            var result = await _wrapUpPlaylistService.SaveTopSongs(new SaveWrapUpPlaylistRequest { Year = 2026 });
+
+            // Assert
+            var expected = Enumerable.Range(10, 100).Select(i => $"s-{i}").ToArray();
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value!.SongCount, Is.EqualTo(100));
+            _navidromeClient.Verify(x => x.CreatePlaylist(It.IsAny<NavidromeCredentials>(), "Your top songs 2026", expected), Times.Once);
         }
 
         [Test]

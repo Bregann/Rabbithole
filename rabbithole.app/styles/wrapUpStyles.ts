@@ -84,6 +84,10 @@ export const makeWrapUpStyles = (theme: Theme) => StyleSheet.create({
   },
 
   // Top songs
+  shareActions: {
+    flexDirection: 'row',
+    marginTop: 16,
+  },
   songActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

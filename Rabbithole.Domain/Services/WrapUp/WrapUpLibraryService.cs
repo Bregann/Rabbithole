@@ -14,7 +14,7 @@ namespace Rabbithole.Domain.Services.WrapUp
     {
         private const int SearchCount = 10;
 
-        // The saved playlist looks up 50 songs; a few at a time keeps Navidrome responsive for everyone else
+        // The saved playlist looks up 100 songs at a time; a few at once keeps Navidrome responsive for everyone else
         private const int MaxConcurrentLookups = 4;
 
         public async Task<SongItem?[]> FindSongs(WrapUpSongGroup[] songs)

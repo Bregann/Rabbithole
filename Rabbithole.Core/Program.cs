@@ -142,6 +142,9 @@ builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IPresenceCoverStore, PresenceCoverStore>();
 builder.Services.AddSingleton<IAllowedOriginHelper, AllowedOriginHelper>();
 builder.Services.AddSingleton<IWrapUpStatsCalculator, WrapUpStatsCalculator>();
+builder.Services.AddSingleton<IFontProvider, EmbeddedFontProvider>();
+builder.Services.AddSingleton<IRabbitholeLogoPainter, RabbitholeLogoPainter>();
+builder.Services.AddSingleton<IWrapUpImageRenderer, WrapUpImageRenderer>();
 builder.Services.AddSingleton<IImageResizeHelper, ImageResizeHelper>();
 builder.Services.AddSingleton<IPodcastFeedParser, PodcastFeedParser>();
 builder.Services.AddSingleton<ILocalFileStreamer, LocalFileStreamer>();
@@ -307,6 +310,7 @@ builder.Services.AddScoped<IListenImportService, ListenImportService>();
 builder.Services.AddScoped<IWrapUpLibraryService, WrapUpLibraryService>();
 builder.Services.AddScoped<IWrapUpService, WrapUpService>();
 builder.Services.AddScoped<IWrapUpPlaylistService, WrapUpPlaylistService>();
+builder.Services.AddScoped<IWrapUpImageService, WrapUpImageService>();
 
 // Discord, for the desktop app showing what's playing
 builder.Services.AddScoped<IDiscordPresenceService, DiscordPresenceService>();

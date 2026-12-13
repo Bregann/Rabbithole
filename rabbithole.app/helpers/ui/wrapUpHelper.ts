@@ -8,6 +8,9 @@ export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fri
 /** "00", "06", "12", "18" under the hour chart, blank in between so the labels don't crowd */
 export const HOUR_LABELS = Array.from({ length: 24 }, (_, hour) => (hour % 6 === 0 ? String(hour).padStart(2, '0') : ''))
 
+/** What the share image is saved as: "rabbithole-wrap-up-2026.png" */
+export const wrapUpImageFileName = (year: number): string => `rabbithole-wrap-up-${year}.png`
+
 /** 0 → "midnight", 13 → "1pm" */
 export const hourName = (hour: number): string => {
   if (hour === 0) {

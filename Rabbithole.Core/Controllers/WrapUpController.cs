@@ -10,7 +10,7 @@ namespace Rabbithole.Core.Controllers
     [Route("api/[controller]/[action]")]
     [ApiController]
     [Authorize]
-    public class WrapUpController(IWrapUpService wrapUpService, IWrapUpPlaylistService wrapUpPlaylistService) : ControllerBase
+    public class WrapUpController(IWrapUpService wrapUpService, IWrapUpPlaylistService wrapUpPlaylistService, IWrapUpImageService wrapUpImageService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<GetWrapUpYearsDto>> GetWrapUpYears([FromQuery] string? timeZone)
@@ -30,6 +30,19 @@ namespace Rabbithole.Core.Controllers
         {
             var result = await wrapUpPlaylistService.SaveTopSongs(request);
             return result.ToActionResult();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetShareImage([FromQuery] int year, [FromQuery] string? timeZone)
+        {
+            var result = await wrapUpImageService.GetShareImage(year, timeZone);
+
+            if (!result.Success)
+            {
+                return result.ToErrorResponse();
+            }
+
+            return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
         }
     }
 }

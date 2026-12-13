@@ -1,4 +1,5 @@
 using Rabbithole.Domain.DTOs.Shared;
+using Rabbithole.Domain.DTOs.WrapUp;
 using Rabbithole.Domain.DTOs.WrapUp.Requests;
 using Rabbithole.Domain.DTOs.WrapUp.Responses;
 using Rabbithole.Domain.Extensions;
@@ -13,7 +14,10 @@ namespace Rabbithole.Domain.Services.WrapUp
 {
     public class WrapUpPlaylistService(IListenHistoryService listenHistoryService, IWrapUpStatsCalculator statsCalculator, IWrapUpLibraryService wrapUpLibraryService, INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : IWrapUpPlaylistService
     {
-        public const int PlaylistSongCount = 50;
+        public const int PlaylistSongCount = 100;
+
+        /// <summary>How far down the year's ranking to look for songs still in the library, so a few removed songs don't shorten the playlist</summary>
+        public const int MaxCandidateCount = 300;
 
         public async Task<Result<SaveWrapUpPlaylistDto>> SaveTopSongs(SaveWrapUpPlaylistRequest request)
         {
@@ -25,9 +29,8 @@ namespace Rabbithole.Domain.Services.WrapUp
                 return Result.NotFoundFail<SaveWrapUpPlaylistDto>($"You haven't listened to anything in {request.Year}");
             }
 
-            var stats = statsCalculator.Calculate(listens, zone, PlaylistSongCount, 0);
-            var songs = await wrapUpLibraryService.FindSongs(stats.TopSongs);
-            string[] songIds = [.. songs.OfType<SongItem>().Select(x => x.Id).Distinct()];
+            var candidates = statsCalculator.Calculate(listens, zone, MaxCandidateCount, 0).TopSongs;
+            var songIds = await FindLibrarySongIds(candidates);
 
             if (songIds.Length == 0)
             {
@@ -52,6 +55,28 @@ namespace Rabbithole.Domain.Services.WrapUp
 
             Log.Information($"[WrapUp] Saved {name} for {credentials.Username} with {songIds.Length} songs");
             return Result.Ok(new SaveWrapUpPlaylistDto { PlaylistId = created.Id, Name = name, SongCount = songIds.Length });
+        }
+
+        /// <summary>
+        /// The ids of the first PlaylistSongCount candidates in the library, most played first. Candidates are looked up a
+        /// playlist's worth at a time, and only as far as needed
+        /// </summary>
+        private async Task<string[]> FindLibrarySongIds(WrapUpSongGroup[] candidates)
+        {
+            var songIds = new List<string>();
+
+            foreach (var batch in candidates.Chunk(PlaylistSongCount))
+            {
+                var songs = await wrapUpLibraryService.FindSongs(batch);
+                songIds.AddRange(songs.OfType<SongItem>().Select(x => x.Id).Where(x => !songIds.Contains(x)));
+
+                if (songIds.Count >= PlaylistSongCount)
+                {
+                    break;
+                }
+            }
+
+            return [.. songIds.Take(PlaylistSongCount)];
         }
     }
 }
