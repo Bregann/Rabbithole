@@ -71,6 +71,14 @@ namespace Rabbithole.Core.Controllers
             return result.ToActionResult();
         }
 
+        /// <summary>Tokens for the Android app's car service; it signs out with DeleteUserSession like any app</summary>
+        [HttpPost]
+        public async Task<ActionResult<LoginUserResponse>> CreateCarSession()
+        {
+            var result = await authService.CreateCarSession();
+            return result.ToActionResult();
+        }
+
         [HttpPost]
         [AllowAnonymous]
         public async Task<ActionResult> DeleteUserSession([FromBody] DeleteUserSessionRequest request)

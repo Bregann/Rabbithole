@@ -82,6 +82,11 @@ Attach a short video (a YouTube link): start a song, lock the phone, show it sti
 **Account deletion:** if Play asks (signing in creates a Rabbithole account, even though accounts are made in Navidrome), give the privacy policy link (`https://rabbithole.bregan.me/privacy`, "Deleting your data" section), which says how to ask
 for it.
 
+**Android Auto:** the bundle declares `com.google.android.gms.car.application` (media), so Play reviews it for Android Auto.
+Opt in under *Advanced settings → Form factors → Android Auto*, and check it against Google's car app quality guidelines with the
+Desktop Head Unit first. Reviewers need a way in: give them the demo account (see *App access*) so the car's "sign in on your
+phone" message can be cleared.
+
 ## Data safety
 
 **Does the app collect or share any of the required user data types?** Yes.
@@ -121,6 +126,7 @@ plugin with `recordAudioAndroid: false`):
 - `MODIFY_AUDIO_SETTINGS`: expo-audio's audio focus and routing.
 - `VIBRATE`: haptics.
 - `CHANGE_WIFI_MULTICAST_STATE`: finding Sonos and DLNA speakers (SSDP) on phones that filter multicast on Wi-Fi.
+- `WAKE_LOCK`: the car player keeps streaming with the screen off.
 
 Removed: `RECORD_AUDIO` (expo-audio adds it for recording, which Rabbithole doesn't do; Play would otherwise ask about the
 microphone), `SYSTEM_ALERT_WINDOW`, and `READ`/`WRITE_EXTERNAL_STORAGE` (downloaded songs go in the app's own cache).
