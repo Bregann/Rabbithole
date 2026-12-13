@@ -301,7 +301,7 @@ Play to speakers and TVs on the home network: **DLNA/UPnP renderers, Chromecast 
 
   | | Chromecast | Sonos | DLNA |
   |---|---|---|---|
-  | Android | Google Cast SDK (`react-native-google-cast`), plus `modules/cast-scan` to make Android actually scan | `modules/ssdp` + UPnP over HTTP | same |
+  | Android | Google Cast SDK (`react-native-google-cast`) for sessions and playback; `modules/cast-scan` finds the devices (active MediaRouter scan) and selects one | `modules/ssdp` + UPnP over HTTP | same |
   | Desktop app | Main process: mDNS discovery and the Cast protocol over TLS; the page drives it through the preload bridge | Main process: SSDP and HTTP to the speaker | same |
   | Chrome | Google's Cast sender SDK; Chrome shows its own device dialog | can't (no UDP, no cross-origin requests) | can't |
 
