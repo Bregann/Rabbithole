@@ -1,4 +1,4 @@
-namespace Rabbithole.Domain.Helpers.Navidrome
+namespace Rabbithole.Domain.Helpers.Http
 {
     /// <summary>
     /// Wraps an upstream response body so disposing the stream also disposes the HttpResponseMessage it came from.

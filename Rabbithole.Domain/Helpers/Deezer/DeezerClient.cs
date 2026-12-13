@@ -1,7 +1,7 @@
 using Rabbithole.Domain.DTOs.Deezer;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
-using Rabbithole.Domain.Helpers.Navidrome;
+using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Serilog;

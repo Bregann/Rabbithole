@@ -79,7 +79,7 @@ namespace Rabbithole.Domain.Services.Requests
                 {
                     ForeignArtistId = artist.ForeignArtistId,
                     Name = artist.ArtistName,
-                    Disambiguation = string.IsNullOrWhiteSpace(artist.Disambiguation) ? null : artist.Disambiguation,
+                    Disambiguation = artist.Disambiguation.TrimToNull(),
                     ArtistType = artist.ArtistType,
                     Genres = artist.Genres,
                     ImageUrl = artist.GetPictureUrl(),
@@ -142,7 +142,7 @@ namespace Rabbithole.Domain.Services.Requests
                 var match = tracks.FirstOrDefault(x => (x.Artist?.Name ?? "").NormaliseArtistName() == artist && x.Title.NormaliseTitle() == title)
                     ?? tracks.FirstOrDefault(x => (x.Artist?.Name ?? "").NormaliseArtistName() == artist);
 
-                return string.IsNullOrWhiteSpace(match?.Album?.Title) ? null : match.Album.Title;
+                return match?.Album?.Title.TrimToNull();
             }
             catch (ExternalServiceException ex)
             {

@@ -1,6 +1,7 @@
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Radio.Responses;
 using Rabbithole.Domain.Extensions;
+using Rabbithole.Domain.Interfaces.Api.Feedback;
 using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
@@ -11,9 +12,14 @@ namespace Rabbithole.Domain.Services.Radio
 {
     /// <summary>
     /// Radio: a queue of library songs like a song, an album or an artist. An album or artist radio starts from up to three
-    /// of its most played songs, and their similar songs take turns so no one song steers it.
+    /// of its most played songs, and their similar songs take turns so no one song steers it. Songs and artists the user
+    /// marked "Not for me" are left out (the song it starts from still plays: they asked for it).
     /// </summary>
-    public class RadioService(INavidromeClient navidromeClient, ISimilarSongsService similarSongsService, ICurrentUserHelper currentUserHelper) : IRadioService
+    public class RadioService(
+        INavidromeClient navidromeClient,
+        ISimilarSongsService similarSongsService,
+        IBlocklistService blocklistService,
+        ICurrentUserHelper currentUserHelper) : IRadioService
     {
         // Songs after the first one
         private const int RadioLength = 50;
@@ -84,7 +90,10 @@ namespace Rabbithole.Domain.Services.Radio
             }
 
             var perSeed = (int)Math.Ceiling(RadioLength / (double)seeds.Length);
-            var similar = await Task.WhenAll(seeds.Select(seed => similarSongsService.GetSimilarSongs(seed.Id, perSeed)));
+            var blocklist = await blocklistService.GetBlocklist();
+            var similar = (await Task.WhenAll(seeds.Select(seed => similarSongsService.GetSimilarSongs(seed.Id, perSeed))))
+                .Select(list => list.Where(song => !blocklist.IsBlocked(song)).ToArray())
+                .ToArray();
 
             if (similar.All(x => x.Length == 0))
             {

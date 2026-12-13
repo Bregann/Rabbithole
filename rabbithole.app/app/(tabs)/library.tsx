@@ -18,13 +18,12 @@ import { useCollectionActions } from '@/context/collectionActionsContext'
 import { downloadedName, likedDownload } from '@/downloads/downloadedCollections'
 import { downloadManager } from '@/downloads/downloadManager'
 import { useSongActions } from '@/context/songActionsContext'
-import { pluralise } from '@/helpers/ui/formatHelper'
+import { formatBytes, pluralise } from '@/helpers/ui/formatHelper'
 import { LibraryView, albumMeta, albumSortLabels, artistMeta, isLibraryView, nextAlbumSort, playlistMeta } from '@/helpers/ui/libraryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { albumsQuery, artistsQuery, genresQuery, likedSongsQuery, playlistsQuery, yearsQuery } from '@/helpers/api/queryHelper'
 import { albumRef, artistRef, downloadedRef, playlistRef } from '@/helpers/ui/collectionRefHelper'
-import { formatBytes } from '@/helpers/ui/downloadHelper'
 import { decadeParam } from '@/helpers/ui/yearsHelper'
 import { useCollectionDownload } from '@/hooks/downloads/useCollectionDownload'
 import { useDownloads } from '@/hooks/downloads/useDownloads'
@@ -358,7 +357,12 @@ export default function LibraryScreen() {
         {!isDesktop && <IconButton icon="search" label="Search library" size={44} iconSize={22} onPress={() => router.navigate('/search')} />}
         <IconButton icon="plus" label="New playlist" size={44} iconSize={24} onPress={() => setCreating(true)} />
       </View>
-      <LibraryChips view={view} onChange={(next) => router.setParams({ view: next })} />
+      <LibraryChips
+        view={view}
+        onChange={(next) => router.setParams({ view: next })}
+        onOpenPodcasts={() => router.push('/podcasts')}
+        onOpenAudiobooks={() => router.push('/audiobooks')}
+      />
       {renderContent()}
       {creating && (
         <TextInputModal
