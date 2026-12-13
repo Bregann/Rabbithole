@@ -1,0 +1,40 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+  <application>
+    <!-- Tells Android Auto that Rabbithole is a media app -->
+    <meta-data
+      android:name="com.google.android.gms.car.application"
+      android:resource="@xml/automotive_app_desc" />
+
+    <!-- What the car browses and plays: Media3 for new cars, MediaBrowserService for older Android Auto -->
+    <service
+      android:name="expo.modules.androidauto.RabbitholeCarService"
+      android:exported="true"
+      android:foregroundServiceType="mediaPlayback">
+      <intent-filter>
+        <action android:name="androidx.media3.session.MediaLibraryService" />
+        <action android:name="android.media.browse.MediaBrowserService" />
+      </intent-filter>
+    </service>
+
+    <!-- Bluetooth and steering-wheel play buttons with nothing loaded resume the saved queue -->
+    <receiver
+      android:name="androidx.media3.session.MediaButtonReceiver"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MEDIA_BUTTON" />
+      </intent-filter>
+    </receiver>
+
+    <!-- Covers for the car's screen, read with permission granted per link -->
+    <provider
+      android:name="expo.modules.androidauto.CarArtworkProvider"
+      android:authorities="${applicationId}.carartwork"
+      android:exported="false"
+      android:grantUriPermissions="true" />
+  </application>
+</manifest>
