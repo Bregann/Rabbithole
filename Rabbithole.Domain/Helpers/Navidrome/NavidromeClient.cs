@@ -258,7 +258,11 @@ namespace Rabbithole.Domain.Helpers.Navidrome
 
         public Task<NavidromeBinaryResponse?> Stream(NavidromeCredentials credentials, string songId, int maxBitRate, string? format, string? range)
         {
-            List<(string, string)> parameters = [("id", songId), ("maxBitRate", maxBitRate.ToString())];
+            // A transcoded stream otherwise comes chunked with no length, and an MP3 piped out of ffmpeg carries no
+            // duration either, so Android's player can't tell how long the song is or seek in it (the notification's
+            // progress sits at the end). Navidrome then sends the length it expects and keeps the body to that length.
+            // Files that aren't transcoded already have their real length
+            List<(string, string)> parameters = [("id", songId), ("maxBitRate", maxBitRate.ToString()), ("estimateContentLength", "true")];
 
             if (format != null)
             {
