@@ -33,6 +33,8 @@ permissions:
 
 env:
   PACKAGE_NAME: com.bregan.rabbithole.app
+  # Baked into the JS bundle, so the app drops data it saved under an older build (helpers/api/queryPersister)
+  EXPO_PUBLIC_BUILD_ID: ${{ github.sha }}
 
 jobs:
   release:

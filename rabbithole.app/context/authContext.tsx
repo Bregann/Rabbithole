@@ -1,4 +1,5 @@
 import { authApiClient, isUnreachableError, noAuthApiClient, resetAuthState } from '@/helpers/api/apiClient'
+import { clearSavedQueries } from '@/helpers/api/queryPersister'
 import { sessionEvents } from '@/helpers/auth/sessionEvents'
 import { sessionTransport } from '@/helpers/auth'
 import { carLink } from '@/helpers/car'
@@ -67,6 +68,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void rememberUser(null)
     setUser(null)
     queryClient.clear()
+    void clearSavedQueries()
   }), [queryClient])
 
   const value = useMemo<AuthContextType>(() => ({
@@ -114,6 +116,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await rememberUser(null)
       setUser(null)
       queryClient.clear()
+      await clearSavedQueries()
     },
   }), [user, isLoading, queryClient])
 

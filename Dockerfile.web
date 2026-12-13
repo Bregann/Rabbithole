@@ -7,6 +7,9 @@ WORKDIR /src/rabbithole.app
 COPY ["rabbithole.app/package.json", "rabbithole.app/package-lock.json", "./"]
 RUN npm ci
 COPY rabbithole.app/ ./
+# Which build this is (the commit), so the app drops data it saved under an older build (helpers/api/queryPersister)
+ARG BUILD_ID=dev
+ENV EXPO_PUBLIC_BUILD_ID=$BUILD_ID
 RUN npx expo export -p web
 
 # Runs as a normal user and listens on 8080, like the API image
