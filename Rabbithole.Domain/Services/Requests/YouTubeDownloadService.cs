@@ -11,14 +11,16 @@ using Serilog;
 namespace Rabbithole.Domain.Services.Requests
 {
     /// <summary>
-    /// Runs a queued YouTube download with yt-dlp, saving its progress every couple of seconds so the Requests page can
-    /// show it. Navidrome finds the new files on its next scan.
+    /// Runs a queued YouTube download with yt-dlp: reads what the link is (title, channel, cover and how many of a
+    /// playlist to save), then saves it, updating its progress every couple of seconds so the Requests page can show it.
+    /// Navidrome finds the new files on its next scan.
     /// </summary>
     public class YouTubeDownloadService(AppDbContext context, IYtDlpClient ytDlpClient, TimeProvider timeProvider) : IYouTubeDownloadService
     {
         public static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(2);
 
         private const int MaxMessageLength = 1000;
+        private const string NothingThere = "Couldn't find anything to download at that link";
 
         /// <summary>A failed download isn't retried: the error is shown and the user can paste the link again</summary>
         [AutomaticRetry(Attempts = 0)]
@@ -33,14 +35,45 @@ namespace Rabbithole.Domain.Services.Requests
             }
 
             await Update(downloadId, YouTubeDownloadStatus.Downloading, 0, null, null);
-            Log.Information($"[YouTube] Downloading {download.Title} for user {download.UserId}");
 
             double latest = 0;
             double saved = 0;
+            var title = download.Title;
+            var itemCount = download.ItemCount;
 
             try
             {
-                var task = ytDlpClient.Download(download.Url, download.ItemCount, progress => Interlocked.Exchange(ref latest, progress));
+                // Before reading the link, which takes a while, so a folder that can't be written to says so at once
+                ytDlpClient.CheckDownloadFolder();
+
+                // A queued download hasn't been read yet (an item count of 0), unless this is Hangfire running it again
+                if (itemCount == 0)
+                {
+                    var info = await ytDlpClient.GetInfo(download.Url);
+
+                    if (info == null || info.IsEmptyPlaylist())
+                    {
+                        await Update(downloadId, YouTubeDownloadStatus.Failed, null, NothingThere, timeProvider.GetUtcNow().UtcDateTime);
+                        Log.Warning($"[YouTube] Nothing to download at {download.Url}");
+                        return;
+                    }
+
+                    title = info.DisplayTitle().Truncate(512) ?? download.Url;
+                    itemCount = info.ItemCount(YouTubeRequestService.MaxPlaylistItems);
+                    var channel = info.DisplayChannel().Truncate(512);
+                    var thumbnailUrl = info.ThumbnailUrl() is { Length: <= 2048 } thumbnail ? thumbnail : null;
+
+                    await context.YouTubeDownloads
+                        .Where(x => x.Id == downloadId)
+                        .ExecuteUpdateAsync(x => x
+                            .SetProperty(d => d.Title, title)
+                            .SetProperty(d => d.Channel, channel)
+                            .SetProperty(d => d.ThumbnailUrl, thumbnailUrl)
+                            .SetProperty(d => d.ItemCount, itemCount));
+                }
+
+                Log.Information($"[YouTube] Downloading {title} ({itemCount} item(s)) for user {download.UserId}");
+                var task = ytDlpClient.Download(download.Url, itemCount, progress => Interlocked.Exchange(ref latest, progress));
 
                 while (await Task.WhenAny(task, Task.Delay(ProgressInterval)) != task)
                 {
@@ -59,26 +92,26 @@ namespace Rabbithole.Domain.Services.Requests
                 if (result.SavedCount == 0)
                 {
                     await Update(downloadId, YouTubeDownloadStatus.Failed, null, result.Error ?? "Nothing was saved", finishedAt);
-                    Log.Warning($"[YouTube] {download.Title} failed: {result.Error}");
+                    Log.Warning($"[YouTube] {title} failed: {result.Error}");
                     return;
                 }
 
-                var message = result.SavedCount < download.ItemCount
-                    ? $"Saved {result.SavedCount} of {download.ItemCount}{(result.Error != null ? $". {result.Error}" : "")}"
+                var message = result.SavedCount < itemCount
+                    ? $"Saved {result.SavedCount} of {itemCount}{(result.Error != null ? $". {result.Error}" : "")}"
                     : null;
 
                 await Update(downloadId, YouTubeDownloadStatus.Done, 1, message, finishedAt);
-                Log.Information($"[YouTube] Saved {result.SavedCount} file(s) from {download.Title}");
+                Log.Information($"[YouTube] Saved {result.SavedCount} file(s) from {title}");
             }
             catch (ExternalServiceException ex)
             {
                 await Update(downloadId, YouTubeDownloadStatus.Failed, null, ex.Message, timeProvider.GetUtcNow().UtcDateTime);
-                Log.Error(ex, $"[YouTube] {download.Title} failed");
+                Log.Error(ex, $"[YouTube] {title} failed");
             }
             catch (Exception ex)
             {
                 await Update(downloadId, YouTubeDownloadStatus.Failed, null, "Something went wrong saving it", timeProvider.GetUtcNow().UtcDateTime);
-                Log.Error(ex, $"[YouTube] {download.Title} failed");
+                Log.Error(ex, $"[YouTube] {title} failed");
             }
         }
 

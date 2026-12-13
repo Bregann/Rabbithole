@@ -37,7 +37,6 @@ import { GetReleasesDto } from '@/interfaces/api/requests/GetReleasesDto'
 import { GetRequestArtistDto } from '@/interfaces/api/requests/GetRequestArtistDto'
 import { GetRequestsDto } from '@/interfaces/api/requests/GetRequestsDto'
 import { GetYouTubeDownloadsDto } from '@/interfaces/api/requests/GetYouTubeDownloadsDto'
-import { GetYouTubeInfoDto } from '@/interfaces/api/requests/GetYouTubeInfoDto'
 import { GetSoulseekStatusDto } from '@/interfaces/api/requests/GetSoulseekStatusDto'
 import { SearchRequestablesDto } from '@/interfaces/api/requests/SearchRequestablesDto'
 import { SearchSongAlbumDto } from '@/interfaces/api/requests/SearchSongAlbumDto'
@@ -278,18 +277,6 @@ export const requestsQuery = () => queryOptions({
   queryKey: [QueryKeys.Requests],
   queryFn: () => getData<GetRequestsDto>('/api/Requests/GetRequests'),
   refetchInterval: 5000,
-})
-
-// yt-dlp has to solve YouTube's JavaScript challenge to read a link, which can take well over the usual 20 seconds on a
-// home server; the API gives it two minutes
-const YOUTUBE_INFO_TIMEOUT_MS = 150_000
-
-/** What a pasted link is. yt-dlp is slow to answer, so a link isn't looked up twice */
-export const youTubeInfoQuery = (url: string) => queryOptions({
-  queryKey: [QueryKeys.YouTubeInfo, url],
-  queryFn: () => getData<GetYouTubeInfoDto>('/api/Requests/GetYouTubeInfo', { url }, YOUTUBE_INFO_TIMEOUT_MS),
-  staleTime: 10 * 60 * 1000,
-  retry: false,
 })
 
 /** Checks often while something is downloading, so the progress bars move */

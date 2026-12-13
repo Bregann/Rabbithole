@@ -50,6 +50,11 @@ namespace Rabbithole.Domain.MockYtDlp
             });
         }
 
+        /// <summary>Saves nothing, so there's no folder to check</summary>
+        public void CheckDownloadFolder()
+        {
+        }
+
         public async Task<YtDlpDownloadResult> Download(string url, int maxItems, Action<double> onProgress)
         {
             var fails = url.Contains("fail", StringComparison.OrdinalIgnoreCase);

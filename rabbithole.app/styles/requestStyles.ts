@@ -94,14 +94,18 @@ export const makeRequestStyles = (theme: Theme) => StyleSheet.create({
   },
 
   // YouTube
-  youTubePreview: {
+  youTubeForm: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: theme.colours.border,
+    alignItems: 'flex-end',
+    gap: 12,
+    maxWidth: 720,
+  },
+  youTubeFormCompact: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  youTubeField: {
+    flex: 1,
   },
   youTubeHint: {
     fontFamily: theme.fonts.body,

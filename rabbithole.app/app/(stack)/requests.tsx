@@ -6,7 +6,7 @@ import RequestRow from '@/components/requests/RequestRow'
 import RequestSearchResults from '@/components/requests/RequestSearchResults'
 import SoulseekStatusBar from '@/components/requests/SoulseekStatusBar'
 import YouTubeDownloadRow from '@/components/requests/YouTubeDownloadRow'
-import YouTubePreview from '@/components/requests/YouTubePreview'
+import YouTubeLinkForm from '@/components/requests/YouTubeLinkForm'
 import { discoverFeaturesQuery, requestSearchQuery, requestsQuery, youTubeDownloadsQuery } from '@/helpers/api/queryHelper'
 import { allowanceLabel, hasRequestsLeft } from '@/helpers/ui/requestHelper'
 import { useRequestActions } from '@/hooks/requests/useRequestActions'
@@ -40,7 +40,7 @@ export default function RequestsScreen() {
   const actions = useRequestActions()
   const youTube = useQuery(youTubeDownloadsQuery())
   const youTubeEnabled = youTube.data?.enabled === true
-  const youTubeLink = useYouTubeLink(youTubeEnabled)
+  const youTubeLink = useYouTubeLink()
 
   const data = requests.data
   const canRequest = data !== undefined && hasRequestsLeft(data.weeklyLimit, data.usedThisWeek)
@@ -90,25 +90,14 @@ export default function RequestsScreen() {
       {youTubeEnabled && youTube.data !== undefined && (
         <View style={section}>
           <SectionHeader number={data?.enabled === true ? '02' : '01'} title="From YouTube" />
-          <TextField
-            placeholder="Paste a YouTube or YouTube Music link"
+          <YouTubeLinkForm
             value={youTubeLink.text}
-            onChangeText={youTubeLink.setText}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
+            canDownload={youTubeLink.canDownload}
+            downloading={youTubeLink.downloading}
+            onChange={youTubeLink.setText}
+            onDownload={youTubeLink.startDownload}
           />
           {youTubeLink.notALink && <Text style={requestStyles.youTubeHint}>That isn&apos;t a YouTube link</Text>}
-          {youTubeLink.info.isFetching && (
-            <>
-              <StateView kind="loading" />
-              <Text style={requestStyles.youTubeHint}>Reading the link. YouTube can take up to a minute</Text>
-            </>
-          )}
-          {youTubeLink.info.isError && !youTubeLink.info.isFetching && <Text style={requestStyles.youTubeHint}>{youTubeLink.errorMessage}</Text>}
-          {youTubeLink.info.data !== undefined && !youTubeLink.notALink && youTubeLink.text.length > 0 && (
-            <YouTubePreview info={youTubeLink.info.data} downloading={youTubeLink.downloading} onDownload={youTubeLink.startDownload} />
-          )}
           {youTube.data.downloads.length === 0
             ? <Text style={requestStyles.youTubeHint}>Videos are saved as audio into the YouTube folder, and Navidrome adds them to the library.</Text>
             : (
