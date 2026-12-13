@@ -3,8 +3,9 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
-android/
-ios/
+# The generated native projects; modules/*/android is our own code and is tracked
+/android/
+/ios/
 *.jks
 *.keystore
 .env*.local

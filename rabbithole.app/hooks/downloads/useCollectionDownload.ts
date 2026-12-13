@@ -1,6 +1,7 @@
 import { downloadManager } from '@/downloads/downloadManager'
 import { downloadedSongs } from '@/downloads/downloadedCollections'
-import { LARGE_DOWNLOAD_BYTES, estimateDownloadBytes, formatBytes } from '@/helpers/ui/downloadHelper'
+import { LARGE_DOWNLOAD_BYTES, estimateDownloadBytes } from '@/helpers/ui/downloadHelper'
+import { formatBytes } from '@/helpers/ui/formatHelper'
 import { qualityLabels } from '@/helpers/ui/playerHelper'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { useDownloadStatus } from '@/hooks/downloads/useDownloadStatus'

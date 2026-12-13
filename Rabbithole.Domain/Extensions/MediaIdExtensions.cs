@@ -1,0 +1,44 @@
+using System.Globalization;
+
+namespace Rabbithole.Domain.Extensions
+{
+    /// <summary>
+    /// Podcast episodes and audiobooks play through the same stream and cover art endpoints as songs, so they get ids those
+    /// endpoints can tell apart from Navidrome's: "episode-12" for an episode, "podcast-3" for a podcast's artwork,
+    /// "bookpart-40" for one file of an audiobook and "audiobook-5" for a book's cover. Navidrome's own ids never look like these
+    /// </summary>
+    public static class MediaIdExtensions
+    {
+        private const string EpisodePrefix = "episode-";
+        private const string PodcastPrefix = "podcast-";
+        private const string AudiobookPartPrefix = "bookpart-";
+        private const string AudiobookPrefix = "audiobook-";
+
+        public static string ToEpisodeMediaId(this int episodeId) => $"{EpisodePrefix}{episodeId.ToString(CultureInfo.InvariantCulture)}";
+
+        public static string ToPodcastCoverArtId(this int podcastId) => $"{PodcastPrefix}{podcastId.ToString(CultureInfo.InvariantCulture)}";
+
+        public static bool TryGetEpisodeId(this string mediaId, out int episodeId) => TryParse(mediaId, EpisodePrefix, out episodeId);
+
+        public static bool TryGetPodcastCoverId(this string coverArtId, out int podcastId) => TryParse(coverArtId, PodcastPrefix, out podcastId);
+
+        public static string ToAudiobookPartMediaId(this int audiobookFileId) => $"{AudiobookPartPrefix}{audiobookFileId.ToString(CultureInfo.InvariantCulture)}";
+
+        public static string ToAudiobookCoverArtId(this int audiobookId) => $"{AudiobookPrefix}{audiobookId.ToString(CultureInfo.InvariantCulture)}";
+
+        public static bool TryGetAudiobookPartId(this string mediaId, out int audiobookFileId) => TryParse(mediaId, AudiobookPartPrefix, out audiobookFileId);
+
+        public static bool TryGetAudiobookCoverId(this string coverArtId, out int audiobookId) => TryParse(coverArtId, AudiobookPrefix, out audiobookId);
+
+        /// <summary>Episodes and audiobook parts: Rabbithole's own media, which Navidrome doesn't know (no scrobbling, not in its play queue)</summary>
+        public static bool IsSpokenWordMediaId(this string mediaId) => mediaId.TryGetEpisodeId(out _) || mediaId.TryGetAudiobookPartId(out _);
+
+        private static bool TryParse(string id, string prefix, out int value)
+        {
+            value = 0;
+            return id.StartsWith(prefix, StringComparison.Ordinal)
+                && int.TryParse(id.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out value)
+                && value > 0;
+        }
+    }
+}

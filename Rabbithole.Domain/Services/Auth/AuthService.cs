@@ -139,6 +139,29 @@ namespace Rabbithole.Domain.Services.Auth
             }
         }
 
+        public async Task<Result<LoginUserResponse>> CreateCarSession()
+        {
+            var userId = userContextHelper.GetUserId();
+            var user = await context.Users.FirstOrDefaultAsync(x => x.Id == userId);
+
+            if (user == null)
+            {
+                return Result.UnauthorizedFail<LoginUserResponse>("User not found");
+            }
+
+            // A token family of its own: the car service rotates it on its own schedule, so it never revokes the app's
+            var refreshToken = GenerateRefreshToken();
+            await SaveRefreshToken(refreshToken, user.Id);
+
+            Log.Information($"[Auth] {user.Username} linked Android Auto ({Fingerprint(refreshToken)})");
+
+            return Result.Ok(new LoginUserResponse
+            {
+                AccessToken = GenerateJwtToken(user),
+                RefreshToken = refreshToken
+            });
+        }
+
         public async Task<Result<GetCurrentUserDto>> GetCurrentUser()
         {
             var userId = userContextHelper.GetUserId();

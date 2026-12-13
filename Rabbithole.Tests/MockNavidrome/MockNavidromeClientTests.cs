@@ -274,5 +274,66 @@ namespace Rabbithole.Tests.MockNavidrome
             // Assert
             Assert.That(lyrics, Is.Null);
         }
+
+        [Test]
+        public async Task GetGenres_ShouldCountEveryAlbumTaggedWithEachGenre()
+        {
+            // Act
+            var genres = await _client.GetGenres(_credentials);
+
+            // Assert
+            var indiePop = genres.Single(x => x.Value == "Indie Pop");
+            Assert.That(indiePop.AlbumCount, Is.EqualTo(3));
+            Assert.That(indiePop.SongCount, Is.EqualTo(19));
+            Assert.That(genres.Select(x => x.Value), Is.EqualTo(new[] { "Dream Pop", "Electronic", "Folk", "Indie Pop", "Jazz", "Rock" }));
+        }
+
+        [Test]
+        public async Task GetAlbumsByGenre_ShouldIncludeAlbumsWhoseSecondGenreMatches()
+        {
+            // Act
+            var albums = await _client.GetAlbumsByGenre(_credentials, "Dream Pop", 60, 0);
+
+            // Assert
+            Assert.That(albums.Select(x => x.Name), Is.EqualTo(new[] { "Low Orbit", "Paper Moons" }));
+        }
+
+        [Test]
+        public async Task GetSongsByGenre_ShouldPageThroughTheGenresSongs()
+        {
+            // Act
+            var firstPage = await _client.GetSongsByGenre(_credentials, "Folk", 10, 0);
+            var secondPage = await _client.GetSongsByGenre(_credentials, "Folk", 10, 10);
+
+            // Assert
+            Assert.That(firstPage, Has.Length.EqualTo(10));
+            Assert.That(secondPage, Has.Length.EqualTo(3));
+            Assert.That(firstPage.Concat(secondPage).Select(x => x.AlbumId).Distinct(), Is.EquivalentTo(new[] { "al-2", "al-6" }));
+        }
+
+        [Test]
+        public async Task GetAlbumsByYear_ShouldReturnTheRangeOldestFirst()
+        {
+            // Act
+            var nineties = await _client.GetAlbumsByYear(_credentials, 1990, 1999, 60, 0);
+            var range = await _client.GetAlbumsByYear(_credentials, 2000, 2019, 60, 0);
+
+            // Assert
+            Assert.That(nineties.Select(x => x.Name), Is.EqualTo(new[] { "Northbound" }));
+            Assert.That(range.Select(x => x.Year), Is.EqualTo(new int?[] { 2009, 2014 }));
+        }
+
+        [Test]
+        public async Task GetRandomSongs_WithFilters_ShouldOnlyReturnMatchingSongs()
+        {
+            // Act
+            var nineties = await _client.GetRandomSongs(_credentials, 500, null, 1990, 1999);
+            var jazz = await _client.GetRandomSongs(_credentials, 500, "Jazz", null, null);
+
+            // Assert
+            Assert.That(nineties, Has.Length.EqualTo(7));
+            Assert.That(nineties.Select(x => x.Year), Is.All.EqualTo(1998));
+            Assert.That(jazz.Select(x => x.AlbumId), Is.All.EqualTo("al-5"));
+        }
     }
 }

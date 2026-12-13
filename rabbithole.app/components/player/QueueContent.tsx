@@ -1,6 +1,7 @@
 import Cover from '@/components/common/Cover'
 import QueueRow from '@/components/player/QueueRow'
 import { useSongActions } from '@/context/songActionsContext'
+import { songByline } from '@/helpers/ui/playerHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { makeCommonStyles } from '@/styles/commonStyles'
@@ -34,7 +35,7 @@ export default function QueueContent({ currentSong, upcoming, upcomingStart, onP
               <Cover coverArtId={currentSong.coverArtId} size={56} radius={3} />
               <View style={styles.songText}>
                 <Text style={styles.queueNowTitle} numberOfLines={1}>{currentSong.title}</Text>
-                <Text style={styles.songArtist} numberOfLines={1}>{`${currentSong.artistName} · ${currentSong.albumName}`}</Text>
+                <Text style={styles.songArtist} numberOfLines={1}>{songByline(currentSong)}</Text>
               </View>
             </View>
           )}

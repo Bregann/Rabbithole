@@ -15,11 +15,19 @@ export enum QueryKeys {
   Artists = 'artists',
   Artist = 'artist',
   LikedSongs = 'likedSongs',
+  Genres = 'genres',
+  Genre = 'genre',
+  GenreAlbums = 'genreAlbums',
+  GenreSongs = 'genreSongs',
+  Years = 'years',
+  YearAlbums = 'yearAlbums',
+  YearSongs = 'yearSongs',
   Search = 'search',
 
   // ── Playlists ──
   Playlists = 'playlists',
   Playlist = 'playlist',
+  PlaylistSuggestions = 'playlistSuggestions',
 
   // ── Player ──
   PlayQueue = 'playQueue',
@@ -47,6 +55,19 @@ export enum QueryKeys {
   YouTubeInfo = 'youTubeInfo',
   YouTubeDownloads = 'youTubeDownloads',
 
+  // ── Wrap-up ──
+  WrapUpYears = 'wrapUpYears',
+  WrapUp = 'wrapUp',
+
+  // ── Podcasts ──
+  Podcasts = 'podcasts',
+  Podcast = 'podcast',
+  PodcastSearch = 'podcastSearch',
+
+  // ── Audiobooks ──
+  Audiobooks = 'audiobooks',
+  Audiobook = 'audiobook',
+
   // ── Settings ──
   AccountSettings = 'accountSettings',
 
@@ -57,4 +78,6 @@ export enum QueryKeys {
   // ── Downloads ──
   /** Room left on the device; not from the API */
   DownloadFreeSpace = 'downloadFreeSpace',
+  // ── Feedback ──
+  NotForMe = 'notForMe',
 }

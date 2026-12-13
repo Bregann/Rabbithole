@@ -1,6 +1,8 @@
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { throwIfFailed } from '@/helpers/api/apiError'
+import { GetAudiobookDto } from '@/interfaces/api/audiobooks/GetAudiobookDto'
+import { GetAudiobooksDto } from '@/interfaces/api/audiobooks/GetAudiobooksDto'
 import { GetArtistGraphDto } from '@/interfaces/api/discover/GetArtistGraphDto'
 import { GetArtistTopTracksDto } from '@/interfaces/api/discover/GetArtistTopTracksDto'
 import { GetDiscordSettingsDto } from '@/interfaces/api/discord/GetDiscordSettingsDto'
@@ -9,16 +11,26 @@ import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist } from '@/dow
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetDiscoverFeaturesDto } from '@/interfaces/api/discover/GetDiscoverFeaturesDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
+import { GetBlockedDto } from '@/interfaces/api/feedback/GetBlockedDto'
 import { AlbumSort } from '@/interfaces/api/enums/AlbumSort'
 import { GetHomeDto } from '@/interfaces/api/home/GetHomeDto'
 import { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import { GetAlbumsDto } from '@/interfaces/api/library/GetAlbumsDto'
 import { GetArtistDto } from '@/interfaces/api/library/GetArtistDto'
 import { GetArtistsDto } from '@/interfaces/api/library/GetArtistsDto'
+import { GetGenreDto } from '@/interfaces/api/library/GetGenreDto'
+import { GetGenreSongsDto } from '@/interfaces/api/library/GetGenreSongsDto'
+import { GetGenresDto } from '@/interfaces/api/library/GetGenresDto'
 import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
+import { GetYearSongsDto } from '@/interfaces/api/library/GetYearSongsDto'
+import { GetYearsDto } from '@/interfaces/api/library/GetYearsDto'
 import { SearchLibraryDto } from '@/interfaces/api/library/SearchLibraryDto'
 import { GetLyricsDto } from '@/interfaces/api/lyrics/GetLyricsDto'
+import { GetPodcastDto } from '@/interfaces/api/podcasts/GetPodcastDto'
+import { GetPodcastsDto } from '@/interfaces/api/podcasts/GetPodcastsDto'
+import { SearchPodcastsDto } from '@/interfaces/api/podcasts/SearchPodcastsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
+import { GetPlaylistSuggestionsDto } from '@/interfaces/api/playlists/GetPlaylistSuggestionsDto'
 import { GetPlaylistsDto } from '@/interfaces/api/playlists/GetPlaylistsDto'
 import { GetRadioDto } from '@/interfaces/api/radio/GetRadioDto'
 import { GetReleasesDto } from '@/interfaces/api/requests/GetReleasesDto'
@@ -30,6 +42,8 @@ import { GetSoulseekStatusDto } from '@/interfaces/api/requests/GetSoulseekStatu
 import { SearchRequestablesDto } from '@/interfaces/api/requests/SearchRequestablesDto'
 import { SearchSongAlbumDto } from '@/interfaces/api/requests/SearchSongAlbumDto'
 import { GetAccountSettingsDto } from '@/interfaces/api/settings/GetAccountSettingsDto'
+import { GetWrapUpDto } from '@/interfaces/api/wrapUp/GetWrapUpDto'
+import { GetWrapUpYearsDto } from '@/interfaces/api/wrapUp/GetWrapUpYearsDto'
 import { RadioSeed } from '@/interfaces/radio/RadioSeed'
 import { SongToRequest } from '@/interfaces/requests/SongToRequest'
 import { QueryClient, QueryExecuteOptions, QueryKey, infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
@@ -105,6 +119,53 @@ export const likedSongsQuery = () => queryOptions({
   initialDataUpdatedAt: 0,
 })
 
+export const genresQuery = () => queryOptions({
+  queryKey: [QueryKeys.Genres],
+  queryFn: () => getData<GetGenresDto>('/api/Library/GetGenres'),
+})
+
+export const genreQuery = (genre: string) => queryOptions({
+  queryKey: [QueryKeys.Genre, genre],
+  queryFn: () => getData<GetGenreDto>('/api/Library/GetGenre', { genre }),
+})
+
+export const genreAlbumsQuery = (genre: string) => infiniteQueryOptions({
+  queryKey: [QueryKeys.GenreAlbums, genre],
+  queryFn: ({ pageParam }) => getData<GetAlbumsDto>('/api/Library/GetGenreAlbums', { genre, offset: pageParam, size: ALBUM_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
+})
+
+export const SONG_PAGE_SIZE = 100
+
+export const genreSongsQuery = (genre: string) => infiniteQueryOptions({
+  queryKey: [QueryKeys.GenreSongs, genre],
+  queryFn: ({ pageParam }) => getData<GetGenreSongsDto>('/api/Library/GetGenreSongs', { genre, offset: pageParam, size: SONG_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * SONG_PAGE_SIZE : undefined),
+})
+
+/** The server reads every album to count them by year, so the overview is kept a while */
+export const yearsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Years],
+  queryFn: () => getData<GetYearsDto>('/api/Library/GetYears'),
+  staleTime: 10 * 60 * 1000,
+})
+
+export const yearAlbumsQuery = (fromYear: number, toYear: number) => infiniteQueryOptions({
+  queryKey: [QueryKeys.YearAlbums, fromYear, toYear],
+  queryFn: ({ pageParam }) => getData<GetAlbumsDto>('/api/Library/GetYearAlbums', { fromYear, toYear, offset: pageParam, size: ALBUM_PAGE_SIZE }),
+  initialPageParam: 0,
+  getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length * ALBUM_PAGE_SIZE : undefined),
+})
+
+/** A big range comes back as a random selection, so it's kept a while rather than reshuffled on every visit */
+export const yearSongsQuery = (fromYear: number, toYear: number) => queryOptions({
+  queryKey: [QueryKeys.YearSongs, fromYear, toYear],
+  queryFn: () => getData<GetYearSongsDto>('/api/Library/GetYearSongs', { fromYear, toYear }),
+  staleTime: 10 * 60 * 1000,
+})
+
 /** Keeps the last results on screen while the next search loads */
 export const searchQuery = (query: string) => queryOptions({
   queryKey: [QueryKeys.Search, query],
@@ -124,6 +185,13 @@ export const playlistQuery = (playlistId: string) => queryOptions({
   queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
   initialData: () => downloadedPlaylist(playlistId),
   initialDataUpdatedAt: 0,
+})
+
+/** Several similar-song lookups per call, so it isn't refetched on every visit; adding a song invalidates it */
+export const playlistSuggestionsQuery = (playlistId: string) => queryOptions({
+  queryKey: [QueryKeys.PlaylistSuggestions, playlistId],
+  queryFn: () => getData<GetPlaylistSuggestionsDto>('/api/Playlists/GetPlaylistSuggestions', { playlistId }),
+  staleTime: 10 * 60 * 1000,
 })
 
 // ── Lyrics ──
@@ -161,6 +229,22 @@ export const discoverQuery = () => queryOptions({
 export const madeForYouPlaylistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.MadeForYouPlaylist, playlistId],
   queryFn: () => getData<GetMadeForYouPlaylistDto>('/api/Discover/GetMadeForYouPlaylist', { playlistId }),
+  staleTime: 10 * 60 * 1000,
+})
+
+// ── Wrap-up ──
+
+/** Years are counted in the listener's own time zone, so the query is per time zone */
+export const wrapUpYearsQuery = (timeZone: string) => queryOptions({
+  queryKey: [QueryKeys.WrapUpYears, timeZone],
+  queryFn: () => getData<GetWrapUpYearsDto>('/api/WrapUp/GetWrapUpYears', { timeZone }),
+  staleTime: 10 * 60 * 1000,
+})
+
+/** Matching the top songs, albums and artists to the library takes a moment, and a year only changes slowly */
+export const wrapUpQuery = (year: number, timeZone: string) => queryOptions({
+  queryKey: [QueryKeys.WrapUp, year, timeZone],
+  queryFn: () => getData<GetWrapUpDto>('/api/WrapUp/GetWrapUp', { year, timeZone }),
   staleTime: 10 * 60 * 1000,
 })
 
@@ -263,11 +347,48 @@ export const soulseekStatusQuery = () => queryOptions({
   refetchInterval: 4000,
 })
 
+// ── Podcasts ──
+
+export const podcastsQuery = () => queryOptions({
+  queryKey: [QueryKeys.Podcasts],
+  queryFn: () => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'),
+})
+
+export const podcastQuery = (podcastId: number) => queryOptions({
+  queryKey: [QueryKeys.Podcast, podcastId],
+  queryFn: () => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }),
+})
+
+/** The directory's results barely change, so the same search isn't sent again for a while */
+export const podcastSearchQuery = (query: string) => queryOptions({
+  queryKey: [QueryKeys.PodcastSearch, query],
+  queryFn: () => getData<SearchPodcastsDto>('/api/Podcasts/SearchPodcasts', { query }),
+  placeholderData: keepPreviousData,
+  staleTime: 10 * 60 * 1000,
+})
+
+// ── Audiobooks ──
+
+export const audiobooksQuery = () => queryOptions({
+  queryKey: [QueryKeys.Audiobooks],
+  queryFn: () => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'),
+})
+
+export const audiobookQuery = (audiobookId: number) => queryOptions({
+  queryKey: [QueryKeys.Audiobook, audiobookId],
+  queryFn: () => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }),
+})
+
 // ── Settings ──
 
 export const accountSettingsQuery = () => queryOptions({
   queryKey: [QueryKeys.AccountSettings],
   queryFn: () => getData<GetAccountSettingsDto>('/api/Settings/GetAccountSettings'),
+})
+
+export const notForMeQuery = () => queryOptions({
+  queryKey: [QueryKeys.NotForMe],
+  queryFn: () => getData<GetBlockedDto>('/api/Feedback/GetBlocked'),
 })
 
 // ── Discord ──

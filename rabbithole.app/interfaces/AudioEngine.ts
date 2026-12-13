@@ -53,5 +53,7 @@ export interface AudioEngine {
   pause: () => void
   seek: (_seconds: number) => void
   setVolume: (_volume: number) => void
+  /** 1 is normal speed. Cast engines ignore it: speakers play at normal speed */
+  setRate: (_rate: number) => void
   stop: () => void
 }

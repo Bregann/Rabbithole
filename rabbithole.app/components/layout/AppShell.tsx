@@ -9,6 +9,7 @@ import { useAuth } from '@/context/authContext'
 import { usePlayer } from '@/context/playerContext'
 import { useRemote } from '@/context/remoteContext'
 import { NavDestination, activeDestination } from '@/helpers/ui/navigationHelper'
+import { SKIP_BACK_SECONDS } from '@/helpers/ui/podcastHelper'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
@@ -63,6 +64,12 @@ export default function AppShell({ children }: AppShellProps) {
       case 'playlists':
         router.navigate({ pathname: '/library', params: { view: 'playlists' } })
         break
+      case 'podcasts':
+        router.navigate('/podcasts')
+        break
+      case 'audiobooks':
+        router.navigate('/audiobooks')
+        break
       case 'settings':
         router.navigate('/settings')
         break
@@ -105,6 +112,7 @@ export default function AppShell({ children }: AppShellProps) {
           onNext={player.next}
           onPrevious={player.previous}
           onToggleFavourite={() => player.currentSong && toggleFavourite(player.currentSong)}
+          onSkipBack={() => player.skipBy(-SKIP_BACK_SECONDS)}
         />
       )}
       {phoneChrome && <PhoneTabBar active={active} bottomInset={insets.bottom} onNavigate={navigate} />}

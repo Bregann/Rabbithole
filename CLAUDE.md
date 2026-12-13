@@ -35,6 +35,7 @@ Rabbithole.sln
 │   ├── RateLimitPolicies.cs
 │   └── Program.cs
 ├── Rabbithole.Domain/               # All business logic
+│   ├── Assets/Fonts/                # The app's fonts (SIL OFL), embedded for images the API draws (the wrap-up share image)
 │   ├── Database/
 │   │   ├── Context/AppDbContext.cs
 │   │   ├── Models/
@@ -47,11 +48,13 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Auth, AudioMuse, Deezer, Discord, Http, Lidarr, ListenBrainz, Lrclib, Navidrome, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, YouTube
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Audiobooks, Auth, AudioMuse, Deezer, Discord, Http, Images, Lidarr, ListenBrainz, Lrclib, Navidrome, Podcasts, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, WrapUp, YouTube
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
 │   ├── MockListenBrainz/            # DEBUG-only stand-in ListenBrainz, used alongside the mock Navidrome
+│   ├── MockPodcasts/                # DEBUG-only podcast feeds, directory search and episode audio, used alongside the mock Navidrome
+│   ├── MockAudiobooks/              # DEBUG-only audiobooks folder, written to the temp folder when AUDIOBOOKS_PATH isn't set
 │   ├── MockAudioMuse/               # DEBUG-only stand-in AudioMuse, used alongside the mock Navidrome
 │   ├── MockLidarr/                  # DEBUG-only stand-in Lidarr (catalogue, releases, downloads), when LidarrUrl is empty
 │   ├── MockSlskd/                   # DEBUG-only stand-in slskd that drops its Soulseek connection now and then
@@ -66,6 +69,7 @@ Rabbithole.sln
 │   ├── Helpers/<Area>/              # Helper and client tests (e.g. NavidromeClientTests with a mocked HttpMessageHandler)
 │   ├── MockNavidrome/               # MockNavidromeClientTests
 │   ├── MockListenBrainz/            # MockListenBrainzClientTests
+│   ├── MockPodcasts/                # MockPodcastClientsTests
 │   ├── MockAudioMuse/               # MockAudioMuseClientTests
 │   ├── MockLidarr/, MockSlskd/, MockDeezer/
 │   ├── MockLrclib/                  # MockLrclibClientTests
@@ -86,14 +90,23 @@ Rabbithole.sln
 ```
 
 Features (use these names for folders across Domain, Tests and the app; never name a feature `System`, it shadows the .NET namespace):
-- **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
+- **v1:** `Auth`, `Home`, `Library` (artists, albums, songs, genres, release years and decades, search, cover art), `Playlists`, `Player` (stream, scrobble, play queue), `Settings`.
 - **Discovery (in progress):** `Discover` (ListenBrainz made-for-you playlists and top artists, matched to the library),
   `Radio` (similar songs from the library for a song, album or artist: AudioMuse, else Navidrome), the artist graph
   (Deezer related artists and previews, in `Discover`) and `Requests` (Lidarr requests with an optional weekly cap, artist pages like Lidarr's that add an artist unmonitored when opened and never remove or unmonitor anything, interactive release
-  search and Soulseek status from slskd).
-- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing).
+  search and Soulseek status from slskd). "Songs that fit this playlist" (`PlaylistSuggestionsService`, under `Playlists`)
+  reuses radio's similar songs, seeded from songs spread through the playlist.
+- **After v1:** `Lyrics` (Navidrome's lyrics, then LRCLIB's; synced lyrics follow the song on now playing),
+  `Feedback` ("Not for me": songs and artists that radio, library shuffle and Made for you leave out; `IBlocklistService` gives
+  other features the list, matched by id and by `NormaliseArtistName()` / `NormaliseTitle()`),
+  `Podcasts` (Rabbithole's own: Navidrome has none. Follow by directory search or feed link, hourly refresh job, per-user progress,
+  episodes in the same queue as songs),
+  `Audiobooks` (Rabbithole's own, from a folder mounted into the API: a scan job, chapters from tags or files, per-user
+  progress, parts in the same queue as songs, and uploads from the app),
+  `WrapUp` (the yearly wrap-up, from Rabbithole's listen history plus earlier listens copied from ListenBrainz; saves the
+  year's top 100 songs in the library as a playlist, and draws a story-sized share image with SkiaSharp: the logo, top five
+  songs and artists, minutes listened and songs played; a download on the web and desktop, the share sheet on Android).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
-- **Later:** `Feedback` (blocklist), `Podcasts`.
 - **Remote** (remote control between devices): a SignalR hub, not a controller. See *Remote control* below.
 
 DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSummaryItem`) live in `DTOs/Shared`.
@@ -167,6 +180,11 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   nothing there with "unavailable"), and its downloads take ten seconds and save nothing ("fail" in the link fails half way).
   DEBUG seeds those settings from `LIDARR_URL`, `LIDARR_API_KEY`, `SLSKD_URL`, `SLSKD_API_KEY`, `DEEZER_URL` and
   `YOUTUBE_DOWNLOAD_PATH` (empty = mock).
+  The podcast clients are `MockPodcasts` too: four made-up feeds at `https://feeds.mock.rabbithole/<slug>.xml`, a directory search
+  ("podcast" finds them all), generated artwork and short generated episode audio.
+- **Audiobooks folder in DEBUG.** `DatabaseSeedHelper` sets `AudiobooksPath` from `AUDIOBOOKS_PATH` in `.env`, or when that's empty to a small
+  folder `MockAudiobooks/MockAudiobookLibrary` writes to the temp folder: a tagged book with a file per chapter, a single file with
+  chapter marks, and an untagged book in CD folders. The real scanner reads it, so it's not a mock client.
 
 ### Controllers (`Rabbithole.Core/Controllers`)
 - Thin. One service call per action. **No business logic, no try/catch, no DbContext.**
@@ -228,7 +246,7 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 
 | Interface | Talks to | When |
 |---|---|---|
-| `INavidromeClient` | Navidrome Subsonic API: ping, browse, search, playlists, stream, cover art, scrobble, star, play queue, lyrics | v1 |
+| `INavidromeClient` | Navidrome Subsonic API: ping, browse (incl. genres and years), search, playlists, stream, cover art, scrobble, star, play queue, lyrics | v1 |
 | `ILrclibClient` | LRCLIB public API, no key: lyrics for songs Navidrome has none for. Off unless the `LrclibUrl` setting is there | lyrics |
 | `IDeezerClient` | Public API, no key: artist search, related artists, top tracks, previews. Off until the `DeezerUrl` setting exists | graph |
 | `IListenBrainzClient` | Public API, no key: user check, made-for-you playlists (JSPF), top artist stats | discovery |
@@ -236,6 +254,22 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 | `ISlskdClient` | slskd with `X-API-Key`: Soulseek connection state (`/api/v0/application`, any key), reconnect (`PUT /api/v0/server`, needs slskd's primary key). Off until `SlskdUrl` + `SlskdApiKey` exist | requests |
 | `IAudioMuseClient` | Sonic similarity (`/api/similar_tracks`). Optional: off until the `AudioMuseUrl` setting exists | radio |
 | `IYtDlpClient` | Not HTTP: runs yt-dlp in the container through `IProcessRunner` (arguments, never a shell) to read a link and save it as m4a into `YouTubeDownloadPath`. Only YouTube links reach it (`IsYouTubeUrl()`). Off until that setting exists | requests |
+| `IPodcastFeedClient` | Any podcast's RSS feed (parsed by `IPodcastFeedParser`). Through `PublicNetworkHandler`: never home network addresses | podcasts |
+| `IPodcastSearchClient` | The iTunes Search API, no key. Optional: off until the `PodcastSearchUrl` setting exists (then podcasts are added by link only) | podcasts |
+| `IPodcastMediaClient` | Episode audio (Range passed through) and podcast artwork from the podcast's own hosts, through `PublicNetworkHandler` | podcasts |
+
+Audiobooks aren't an external API: `Helpers/Audiobooks` reads the folder in the `AudiobooksPath` setting. `IAudiobookPathHelper` resolves
+stored paths and never lets one leave the folder, `IAudiobookFolderScanner` finds the books (a folder of audio is a book; `CD 1`, `Disc 2`
+and `Part 3` folders join the book above; differently named `.m4b` files in one folder are a book each), `IAudioTagReader` reads tags
+and chapter marks with ATL.NET, `IAudiobookMetadataReader` turns them into a book (tags first, then the Author/Title folders), and
+`Helpers/Http/ILocalFileStreamer` serves a file with Range support. The scan job runs at start and every 6 hours; an unchanged book
+(same files, sizes and times) isn't reread, and a missing or empty folder removes nothing, as it's more likely an unmounted share.
+Anyone signed in can upload a book (`AudiobookUploadsController`): start it with the title, author and file list, send each file in
+8 MB chunks (`PUT UploadChunk`, the raw body, in order), then complete it. `IAudiobookUploadStore` stages files in the hidden
+`.uploads` folder inside the audiobooks folder (the scan skips hidden folders), named by index so an uploaded name never touches the
+disk unchecked. Completing reads every file (`IAudiobookUploadVerifier`: real audio with a length, a cover that decodes), discards the
+whole upload if one fails, moves the book into `Author/Title` (`ToSafeFileName()`) and scans so it's there straight away. There's no
+admin approval: the checks are the vetting. Unfinished uploads untouched for a day are cleared by `AudiobookUploadCleanup` (hourly).
 
 - Clients only translate HTTP ↔ `DTOs/<Upstream>` types. No business rules in clients.
 - Typed `HttpClient` with an explicit timeout.
@@ -259,8 +293,11 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 - Updates and deletes use `ExecuteUpdateAsync` / `ExecuteDeleteAsync`; check the affected row count and return `Result.NotFoundFail(...)` when it's 0.
 - Store all times as UTC.
 - Migrations live in `Database/Migrations`. **Ben creates them with `dotnet ef`; never hand-write or edit a migration.**
-- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings. Library data, playlists,
-  stars and the play queue stay in Navidrome.
+- Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, podcasts (feeds,
+  episodes, resized artwork, who follows what and each user's place in each episode) and audiobooks (what the scan found: books,
+  files, chapters, resized covers, and each user's place as a file index and position, so it survives a rescan, plus who uploaded which
+  book), and the listen history (Navidrome only keeps a play count per song). Library data, playlists, stars and the play
+  queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
 - Requests: `DTOs/<Feature>/Requests/<Action>Request.cs`, namespace `...DTOs.<Feature>.Requests`.
@@ -278,6 +315,8 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 - **Web:** access token and HttpOnly refresh token in cookies; refresh on 401 via `RefreshToken`.
 - **Android/desktop:** tokens returned in `LoginUserResponse`, kept in `expo-secure-store`, sent as `Authorization: Bearer`;
   refresh via `RefreshAppToken` with the refresh token in the body.
+- **Android Auto:** the car service has a sign-in of its own (`CreateCarSession`, a separate refresh token family), kept encrypted with an
+  Android Keystore key, so its refreshes never revoke the app's. Signing out of the app revokes it too.
 - Login is rate limited (`RateLimitPolicies.Login`).
 
 ### Scheduled jobs
@@ -368,6 +407,7 @@ rabbithole.app/
 ├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
 ├── helpers/storage/                 # preferenceStorage
 ├── helpers/downloads/               # downloadStorage: native/ (documentDirectory/downloads) and web/ (Cache Storage), one interface
+├── helpers/images/                  # imageSaver for images the API draws: native/ (share sheet) and web/ (a download)
 ├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
 ├── helpers/ui/                      # pure formatting/label functions (formatHelper, <feature>Helper), notificationHelper
 ├── hooks/ui/                        # useThemedStyles, useResponsive, usePagePadding, useContextMenuProps, ...
@@ -379,7 +419,8 @@ rabbithole.app/
 ├── downloads/                       # downloadManager (pinned offline albums, playlists, liked songs), downloadedCollections, downloadedPages
 ├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
 ├── remote/                          # remoteManager (SignalR connection, device list, commands) and deviceId
-├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices)
+├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (makes Android scan for Cast devices),
+│                                    # android-auto (the car's media library service, player and sign-in)
 └── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ```
 
@@ -405,6 +446,13 @@ rabbithole.app/
 - Playback is **expo-audio** on every platform. The engine holds a small playlist (the current song, one before, three after) so the
   next song starts natively with the screen off, and gives lock-screen, notification and media-key controls (Media Session on the web).
   The player context owns the queue and keeps that playlist in step with it. Background playback on Android needs a development build.
+- **Episodes and audiobooks are queue items too.** A podcast episode is a `SongItem` with `kind: 'Episode'` and media id `episode-<id>`
+  (its podcast's cover is `podcast-<id>`); each file of an audiobook is one with `kind: 'AudiobookPart'` and media id `bookpart-<id>`
+  (the book's cover is `audiobook-<id>`). They stream, cast and show their artwork through the song endpoints (audiobooks untranscoded,
+  from the folder). For spoken word (`isSpokenWord`) the player doesn't scrobble or prefetch, saves the place
+  (`player/spokenProgressTracker.ts`: every 15 s, on pause and when moving on, to the podcast or audiobook endpoint), plays at the
+  device's spoken-word speed, and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
+  An audiobook plays as its whole list of parts; a chapter is a part plus a start time, so a single-file book's chapters are seeks.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
   Write single quotes, no semicolons. No `setState` inside `useEffect` to sync from props: seed state from props and remount with a `key`.
 
@@ -436,6 +484,9 @@ rabbithole.app/
   audio through signed cast links (`helpers/api/castLinks.ts`), never with the user's token.
 - `context/remoteContext.tsx`: the user's other signed-in devices and the one being controlled, over `remote/remoteManager.ts`.
   It reports this device's state to the hub and runs commands from other devices through `usePlayer()`.
+- **Android Auto** (`modules/android-auto`): a Media3 `MediaLibraryService` with its own ExoPlayer, so the car browses and plays with
+  the app closed. It scrobbles and saves the play queue itself. `helpers/car` links it after sign in; `useCarHandOff` hands it the
+  queue when a car connects and takes the queue back (`GetPlayQueue`) when the app is opened after the car has played.
 
 ### Remote control
 - One SignalR hub, `Core/Hubs/RemoteHub` at `/hubs/remote`, `[Authorize]`, thin like a controller: it calls `IRemoteControlService`

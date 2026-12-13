@@ -5,13 +5,18 @@ using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Shared;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
+using Rabbithole.Domain.Interfaces.Api.Feedback;
 using Rabbithole.Domain.Interfaces.Api.Home;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 
 namespace Rabbithole.Domain.Services.Home
 {
-    public class HomeService(AppDbContext context, INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : IHomeService
+    public class HomeService(
+        AppDbContext context,
+        INavidromeClient navidromeClient,
+        IBlocklistService blocklistService,
+        ICurrentUserHelper currentUserHelper) : IHomeService
     {
         /// <summary>Enough albums to fill one row of a wide screen; the app shows as many as fit</summary>
         private const int ShelfSize = 20;
@@ -54,9 +59,18 @@ namespace Rabbithole.Domain.Services.Home
         {
             var credentials = await currentUserHelper.GetCredentials();
 
-            var songs = source == ShuffleSource.Liked
-                ? (await navidromeClient.GetStarred(credentials)).Song.OrderBy(_ => Random.Shared.Next()).Take(ShuffleSize).ToArray()
-                : await navidromeClient.GetRandomSongs(credentials, ShuffleSize);
+            NavidromeSong[] songs;
+
+            if (source == ShuffleSource.Liked)
+            {
+                // Liked songs were chosen by the user, so "Not for me" doesn't apply to them
+                songs = [.. (await navidromeClient.GetStarred(credentials)).Song.OrderBy(_ => Random.Shared.Next()).Take(ShuffleSize)];
+            }
+            else
+            {
+                var blocklist = await blocklistService.GetBlocklist();
+                songs = [.. (await navidromeClient.GetRandomSongs(credentials, ShuffleSize)).Where(x => !blocklist.IsBlocked(x))];
+            }
 
             return new GetShuffleDto { Songs = [.. songs.Select(x => x.ToSongItem())] };
         }

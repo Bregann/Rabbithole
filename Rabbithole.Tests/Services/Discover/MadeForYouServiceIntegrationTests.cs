@@ -1,11 +1,13 @@
 using Moq;
 using Rabbithole.Domain.DTOs.ListenBrainz;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Discover;
+using Rabbithole.Domain.Services.Feedback;
 using Rabbithole.Tests.Infrastructure;
 using System.Text.Json;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
@@ -36,7 +38,7 @@ namespace Rabbithole.Tests.Services.Discover
         {
             var currentUserHelper = MockFactory.CreateCurrentUserHelper(userId).Object;
             var libraryMatchService = new LibraryMatchService(_navidromeClient.Object, currentUserHelper);
-            return new MadeForYouService(DbContext, _listenBrainzClient.Object, libraryMatchService, currentUserHelper);
+            return new MadeForYouService(DbContext, _listenBrainzClient.Object, libraryMatchService, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
         }
 
         private void SetUpPlaylist(string createdFor, params ListenBrainzTrack[] tracks)
@@ -93,6 +95,29 @@ namespace Rabbithole.Tests.Services.Discover
             Assert.That(result.Value.Songs[0].DurationSeconds, Is.EqualTo(198));
             Assert.That(result.Value.Songs[0].LibrarySong, Is.Null);
             Assert.That(result.Value.Songs[1].LibrarySong?.Id, Is.EqualTo("s-9"));
+        }
+
+        [Test]
+        public async Task GetMadeForYouPlaylist_ShouldLeaveOutSongsMarkedNotForMe()
+        {
+            // Arrange
+            var userId = DbContext.Users.Single().Id;
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, userId, BlockedItemKind.Artist, "ar-1", "The Hollow Sound");
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, userId, BlockedItemKind.Song, "s-9", "Sea Glass", "Ada Wren");
+            SetUpPlaylist("rob",
+                Track("Copper Wire", "The Hollow Sound", "Copper Wire", 198400),
+                Track("Sea Glass", "Ada Wren", "Glass Harbour", 214000),
+                Track("Keeper", "Juno Grey", "Lanterns", 180000));
+            _navidromeClient
+                .Setup(x => x.Search(It.IsAny<NavidromeCredentials>(), "Ada Wren Sea Glass", 0, 0, 20))
+                .ReturnsAsync(new NavidromeSearchResult { Song = [new NavidromeSong { Id = "s-9", Title = "Sea Glass", Artist = "Ada Wren", Album = "Glass Harbour", Duration = 214 }] });
+
+            // Act
+            var result = await _madeForYouService.GetMadeForYouPlaylist(PlaylistId);
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.Songs.Select(x => x.Title), Is.EqualTo(new[] { "Keeper" }));
         }
 
         [Test]

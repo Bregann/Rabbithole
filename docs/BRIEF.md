@@ -318,15 +318,26 @@ in the player bar and on now playing. Pick another device to control it (play/pa
 *This device* to move what's playing here (the other device pauses and saves the queue; this one picks it up at the same spot).
 It runs over a SignalR websocket; the device list is in memory, so it needs a single API instance.
 
-**Android Auto and car auto-play** come after casting: both need a native media library service in the Android app (playback
-resumption when the car connects, and the browse tree Android Auto shows), which expo-audio doesn't provide.
+**Android Auto and car auto-play** (`modules/android-auto`): a native Media3 media library service with its own player, since
+expo-audio has no browse tree. The car shows four tabs (Home with "Carry on listening" and the shuffles, Playlists, Albums, Liked),
+supports search and voice ("play … on Rabbithole"), and resumes the saved queue when the car connects or a Bluetooth play button is
+pressed. It signs in with its own refresh token (`Auth/CreateCarSession`), linked by the app after sign in, so it works with the app
+closed. When the car connects while the app is open, the app hands over its queue and position and pauses; opening the app again
+after the car has played loads the car's saved queue. Covers reach the car through a content provider that downloads them signed
+in. Not yet tried in a car: check it with the Desktop Head Unit (DHU) before the first release that has it.
 
 ## Later (v2+)
 
 1. Pinned offline downloads ("keep this album/playlist on the device").
-2. Discovery: ListenBrainz private weekly playlist, AudioMuse "songs that fit this playlist", "not for me". (The Rabbithole graph,
-   Deezer previews and Lidarr requests with a weekly cap and Soulseek status are built.)
-3. Podcasts (subscriptions, refresh job, progress, same queue as songs).
+2. Discovery: ListenBrainz private weekly playlist. (The Rabbithole graph, Deezer previews, Lidarr requests with a weekly cap and
+   Soulseek status, and AudioMuse "songs that fit this playlist" under your own playlists, with one-tap add, are built, and so is
+   "not for me": song and artist menus, a list under Settings; radio, library shuffle and Made for you leave them out, and they
+   come out of the queue straight away.)
+3. ~~Podcasts (subscriptions, refresh job, progress, same queue as songs).~~ Built: follow by iTunes search (`PodcastSearchUrl`) or
+   feed link, hourly refresh, per-user progress, speed and skip buttons, episodes in the same queue as songs.
+   Audiobooks built the same way, without another server: a folder mounted into `rabbitholeapi` (path in the
+   `AudiobooksPath` setting), scanned at start and every 6 hours, chapters from the files' chapter marks or one per file, and each
+   user's place saved as they listen. Audiobookshelf stays an option if its apps are ever wanted.
 4. Lyrics (OpenSubsonic `getLyricsBySongId`, LRCLIB fallback), remote control between devices (built), household Jam, yearly wrap-up.
 
 ## Open questions

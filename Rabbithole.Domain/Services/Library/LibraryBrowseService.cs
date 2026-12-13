@@ -58,6 +58,9 @@ namespace Rabbithole.Domain.Services.Library
                 CoverArtId = album.CoverArt,
                 Year = album.Year,
                 Genre = album.Genre,
+                Genres = album.Genres.Length > 0
+                    ? [.. album.Genres.Select(x => x.Name).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct()]
+                    : string.IsNullOrWhiteSpace(album.Genre) ? [] : [album.Genre],
                 SongCount = album.SongCount,
                 DurationSeconds = album.Duration,
                 IsFavourite = album.Starred != null,

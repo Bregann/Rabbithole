@@ -82,6 +82,11 @@ Attach a short video (a YouTube link): start a song, lock the phone, show it sti
 **Account deletion:** if Play asks (signing in creates a Rabbithole account, even though accounts are made in Navidrome), give the privacy policy link (`https://rabbithole.bregan.me/privacy`, "Deleting your data" section), which says how to ask
 for it.
 
+**Android Auto:** the bundle declares `com.google.android.gms.car.application` (media), so Play reviews it for Android Auto.
+Opt in under *Advanced settings → Form factors → Android Auto*, and check it against Google's car app quality guidelines with the
+Desktop Head Unit first. Reviewers need a way in: give them the demo account (see *App access*) so the car's "sign in on your
+phone" message can be cleared.
+
 ## Data safety
 
 **Does the app collect or share any of the required user data types?** Yes.
@@ -96,13 +101,16 @@ the app's own backend.
 | Personal info → **User IDs** (Navidrome username) | Yes | Required | App functionality, Account management |
 | App activity → **App interactions** (songs played, playlists played) | Yes | Required | App functionality |
 | App info and performance → **Diagnostics** (server logs) | Yes | Required | App functionality |
+| Files and docs → **Files and docs** (audiobooks the user uploads, with who uploaded them) | Yes | Optional | App functionality |
 
-Not collected: location, name, email, contacts, photos, files, audio recordings (no microphone permission), health,
+Not collected: location, name, email, contacts, photos, audio recordings (no microphone permission), health,
 financial info, messages, calendar, web history, device IDs.
 
 Notes for the form:
 - The Navidrome password is sent to the server to sign in and kept encrypted there. Google has no "password" data type; it is
   part of account management under User IDs.
+- Uploading an audiobook sends only the files the user picks in the system file picker (no storage permission). They're
+  kept on the household's server as part of its audiobook library, so they count as collected; only uploading is optional.
 - Searches go to the server and Navidrome to get results and aren't kept, apart from the server logs. Google treats data that is
   only processed in passing as not collected.
 - Casting to Chromecast on Android goes through Google Play services (the Cast SDK). Check Google's current data disclosure for
@@ -117,6 +125,8 @@ plugin with `recordAudioAndroid: false`):
 - `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`: keep playing in the background (declared above).
 - `MODIFY_AUDIO_SETTINGS`: expo-audio's audio focus and routing.
 - `VIBRATE`: haptics.
+- `CHANGE_WIFI_MULTICAST_STATE`: finding Sonos and DLNA speakers (SSDP) on phones that filter multicast on Wi-Fi.
+- `WAKE_LOCK`: the car player keeps streaming with the screen off.
 
 Removed: `RECORD_AUDIO` (expo-audio adds it for recording, which Rabbithole doesn't do; Play would otherwise ask about the
 microphone), `SYSTEM_ALERT_WINDOW`, and `READ`/`WRITE_EXTERNAL_STORAGE` (downloaded songs go in the app's own cache).

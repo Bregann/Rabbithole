@@ -5,13 +5,15 @@ import { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
 import { ArtistSummaryItem } from '@/interfaces/api/shared/ArtistSummaryItem'
 import { PlaylistSummaryItem } from '@/interfaces/api/shared/PlaylistSummaryItem'
 
-export type LibraryView = 'playlists' | 'albums' | 'artists' | 'songs' | 'downloads'
+export type LibraryView = 'playlists' | 'albums' | 'artists' | 'songs' | 'genres' | 'years' | 'downloads'
 
 export const libraryViews: { view: LibraryView, label: string }[] = [
   { view: 'playlists', label: 'Playlists' },
   { view: 'albums', label: 'Albums' },
   { view: 'artists', label: 'Artists' },
   { view: 'songs', label: 'Songs' },
+  { view: 'genres', label: 'Genres' },
+  { view: 'years', label: 'Years' },
   // Kept on the device: what plays without a connection
   { view: 'downloads', label: 'Downloaded' },
 ]
@@ -39,5 +41,5 @@ export const playlistMeta = (playlist: PlaylistSummaryItem): string =>
 
 export const artistMeta = (artist: ArtistSummaryItem): string => pluralise(artist.albumCount, 'ALBUM')
 
-export const collectionMeta = (songCount: number, durationSeconds: number, year?: number | null): string =>
-  [year ?? null, pluralise(songCount, 'SONG'), formatTotalDuration(durationSeconds)].filter((part) => part !== null).join(' · ')
+export const collectionMeta = (songCount: number, durationSeconds: number): string =>
+  `${pluralise(songCount, 'SONG')} · ${formatTotalDuration(durationSeconds)}`

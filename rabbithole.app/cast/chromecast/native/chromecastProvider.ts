@@ -53,7 +53,7 @@ export const chromecastProvider: CastProvider = {
     const subscription = discoveryManager.onDevicesUpdated((devices) => onDevices(devices.map(toCastDevice)))
 
     // The library's startDiscovery does nothing on Android; this makes Android actually look (see CastScanModule)
-    castScan?.start()
+    castScan?.start().catch(() => {})
     discoveryManager.startDiscovery()
       .then(() => discoveryManager.getDevices())
       .then((devices) => onDevices(devices.map(toCastDevice)))
@@ -61,7 +61,7 @@ export const chromecastProvider: CastProvider = {
 
     return () => {
       subscription.remove()
-      castScan?.stop()
+      castScan?.stop().catch(() => {})
       discoveryManager.stopDiscovery().catch(() => {})
     }
   },
