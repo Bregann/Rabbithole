@@ -64,6 +64,102 @@ namespace Rabbithole.Tests.Services.Requests
         }
 
         [Test]
+        public async Task RunDownload_WhenTheLinkHasNotBeenRead_ShouldReadItSaveItsDetailsThenDownload()
+        {
+            // Arrange
+            const string url = "https://music.youtube.com/playlist?list=OLAK5uy_abc";
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId, url, itemCount: 0, title: url);
+            _ytDlpClient.Setup(x => x.GetInfo(url)).ReturnsAsync(new YtDlpInfo
+            {
+                Type = "playlist",
+                Id = "OLAK5uy_abc",
+                Title = "Late Night Sessions",
+                Channel = "Kestrel & Vine - Topic",
+                PlaylistCount = 140,
+                Thumbnails = [new YtDlpThumbnail { Url = "https://i.ytimg.com/small.jpg" }, new YtDlpThumbnail { Url = "https://i.ytimg.com/large.jpg" }]
+            });
+            SetUpDownload(new YtDlpDownloadResult { SavedCount = 100 });
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            var saved = await Reload(download.Id);
+            Assert.That(saved.Title, Is.EqualTo("Late Night Sessions"));
+            Assert.That(saved.Channel, Is.EqualTo("Kestrel & Vine"));
+            Assert.That(saved.ThumbnailUrl, Is.EqualTo("https://i.ytimg.com/large.jpg"));
+            Assert.That(saved.ItemCount, Is.EqualTo(YouTubeRequestService.MaxPlaylistItems));
+            Assert.That(saved.Status, Is.EqualTo(YouTubeDownloadStatus.Done));
+            _ytDlpClient.Verify(x => x.Download(url, YouTubeRequestService.MaxPlaylistItems, It.IsAny<Action<double>>()), Times.Once);
+        }
+
+        [Test]
+        public async Task RunDownload_WhenTheLinkWasAlreadyRead_ShouldNotReadItAgain()
+        {
+            // Arrange
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId, itemCount: 1);
+            SetUpDownload(new YtDlpDownloadResult { SavedCount = 1 });
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            _ytDlpClient.Verify(x => x.GetInfo(It.IsAny<string>()), Times.Never);
+            Assert.That((await Reload(download.Id)).Title, Is.EqualTo("Harbour Lights"));
+        }
+
+        [Test]
+        public async Task RunDownload_WhenThereIsNothingAtTheLink_ShouldMarkItFailedWithoutDownloading()
+        {
+            // Arrange
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId, itemCount: 0);
+            _ytDlpClient.Setup(x => x.GetInfo(download.Url)).ReturnsAsync((YtDlpInfo?)null);
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            var saved = await Reload(download.Id);
+            Assert.That(saved.Status, Is.EqualTo(YouTubeDownloadStatus.Failed));
+            Assert.That(saved.Message, Is.EqualTo("Couldn't find anything to download at that link"));
+            Assert.That(saved.FinishedAt, Is.Not.Null);
+            _ytDlpClient.Verify(x => x.Download(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<Action<double>>()), Times.Never);
+        }
+
+        [Test]
+        public async Task RunDownload_ForAnEmptyPlaylist_ShouldMarkItFailed()
+        {
+            // Arrange
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId, itemCount: 0);
+            _ytDlpClient.Setup(x => x.GetInfo(download.Url)).ReturnsAsync(new YtDlpInfo { Type = "playlist", Id = "empty", PlaylistCount = 0 });
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            var saved = await Reload(download.Id);
+            Assert.That(saved.Status, Is.EqualTo(YouTubeDownloadStatus.Failed));
+            Assert.That(saved.Message, Is.EqualTo("Couldn't find anything to download at that link"));
+        }
+
+        [Test]
+        public async Task RunDownload_WhenTheFolderCantBeWritten_ShouldFailWithTheReasonBeforeReadingTheLink()
+        {
+            // Arrange
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId, itemCount: 0);
+            _ytDlpClient.Setup(x => x.CheckDownloadFolder()).Throws(new ExternalServiceException("Rabbithole can't save into the YouTube folder (/youtube)"));
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            var saved = await Reload(download.Id);
+            Assert.That(saved.Status, Is.EqualTo(YouTubeDownloadStatus.Failed));
+            Assert.That(saved.Message, Is.EqualTo("Rabbithole can't save into the YouTube folder (/youtube)"));
+            _ytDlpClient.Verify(x => x.GetInfo(It.IsAny<string>()), Times.Never);
+        }
+
+        [Test]
         public async Task RunDownload_WhenSomeOfAPlaylistFails_ShouldSayHowManyWereSaved()
         {
             // Arrange

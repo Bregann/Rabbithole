@@ -81,6 +81,39 @@ namespace Rabbithole.Tests.Helpers.YouTube
         }
 
         [Test]
+        public void CheckDownloadFolder_WhenTheFolderCanBeWritten_ShouldLeaveNothingBehind()
+        {
+            // Arrange
+            var client = CreateClient();
+
+            // Act
+            client.CheckDownloadFolder();
+
+            // Assert
+            Assert.That(Directory.EnumerateFileSystemEntries(_folder), Is.Empty);
+        }
+
+        [Test]
+        public void CheckDownloadFolder_WhenTheFolderIsMissing_ShouldThrow()
+        {
+            // Arrange
+            var client = CreateClient(Path.Combine(_folder, "not-mounted"));
+
+            // Act / Assert
+            Assert.Throws<ExternalServiceException>(() => client.CheckDownloadFolder());
+        }
+
+        [Test]
+        public void CheckDownloadFolder_WhenNotSetUp_ShouldThrow()
+        {
+            // Arrange
+            var client = CreateClient(null);
+
+            // Act / Assert
+            Assert.Throws<InvalidOperationException>(() => client.CheckDownloadFolder());
+        }
+
+        [Test]
         public async Task GetInfo_ForAVideo_ShouldReadYtDlpsDetails()
         {
             // Arrange

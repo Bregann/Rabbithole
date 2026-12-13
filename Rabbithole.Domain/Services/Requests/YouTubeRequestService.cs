@@ -4,7 +4,6 @@ using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.DTOs.Requests.Requests;
 using Rabbithole.Domain.DTOs.Requests.Responses;
-using Rabbithole.Domain.DTOs.YouTube;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Requests;
@@ -16,8 +15,9 @@ using Serilog;
 namespace Rabbithole.Domain.Services.Requests
 {
     /// <summary>
-    /// Pasting a YouTube link on the Requests page: see what it is, then queue it for <see cref="YouTubeDownloadService"/>.
-    /// YouTube downloads don't count towards the weekly request limit, which is there for Lidarr's searches.
+    /// Pasting a YouTube link on the Requests page queues it for <see cref="YouTubeDownloadService"/> straight away: reading a
+    /// link with yt-dlp takes a while, so the job does that rather than the request. YouTube downloads don't count towards
+    /// the weekly request limit, which is there for Lidarr's searches.
     /// </summary>
     public class YouTubeRequestService(
         AppDbContext context,
@@ -32,57 +32,33 @@ namespace Rabbithole.Domain.Services.Requests
         private const int MaxDownloadsListed = 50;
         private const string NotSetUp = "YouTube downloads aren't set up";
         private const string NotYouTube = "That isn't a YouTube link";
-        private const string NotFound = "Couldn't find anything to download at that link";
-
-        public async Task<Result<GetYouTubeInfoDto>> GetInfo(string url)
-        {
-            var info = await LookUp(url);
-
-            if (!info.Success)
-            {
-                return Forward<GetYouTubeInfoDto>(info);
-            }
-
-            var isPlaylist = IsPlaylist(info.Value);
-            var total = isPlaylist ? info.Value.PlaylistCount ?? info.Value.Entries.Length : 1;
-
-            return Result.Ok(new GetYouTubeInfoDto
-            {
-                Title = TitleOf(info.Value),
-                Channel = ChannelOf(info.Value),
-                ThumbnailUrl = ThumbnailOf(info.Value),
-                IsPlaylist = isPlaylist,
-                DurationSeconds = isPlaylist || info.Value.Duration == null ? null : (int)Math.Round(info.Value.Duration.Value),
-                ItemCount = Math.Min(total, MaxPlaylistItems),
-                TotalCount = total > MaxPlaylistItems ? total : null
-            });
-        }
 
         public async Task<Result<DownloadYouTubeDto>> Download(DownloadYouTubeRequest request)
         {
             var url = request.Url.Trim();
+
+            if (!ytDlpClient.IsConfigured)
+            {
+                return Result.Fail<DownloadYouTubeDto>(NotSetUp);
+            }
+
+            if (!url.IsYouTubeUrl())
+            {
+                return Result.Fail<DownloadYouTubeDto>(NotYouTube);
+            }
 
             if (await context.YouTubeDownloads.AnyAsync(x => x.Url == url && (x.Status == YouTubeDownloadStatus.Queued || x.Status == YouTubeDownloadStatus.Downloading)))
             {
                 return Result.ConflictFail<DownloadYouTubeDto>("That's already downloading");
             }
 
-            var info = await LookUp(url);
-
-            if (!info.Success)
-            {
-                return Forward<DownloadYouTubeDto>(info);
-            }
-
-            var isPlaylist = IsPlaylist(info.Value);
+            // Until the job has read the link, its title is the link and its item count 0 (see YouTubeDownloadService)
             var download = new YouTubeDownload
             {
                 UserId = currentUserHelper.UserId,
                 Url = url,
-                Title = TitleOf(info.Value).Truncate(512),
-                Channel = ChannelOf(info.Value).Truncate(512),
-                ThumbnailUrl = ThumbnailOf(info.Value) is { Length: <= 2048 } thumbnail ? thumbnail : null,
-                ItemCount = isPlaylist ? Math.Min(info.Value.PlaylistCount ?? info.Value.Entries.Length, MaxPlaylistItems) : 1,
+                Title = url.Truncate(512),
+                ItemCount = 0,
                 Status = YouTubeDownloadStatus.Queued,
                 RequestedAt = timeProvider.GetUtcNow().UtcDateTime
             };
@@ -91,7 +67,7 @@ namespace Rabbithole.Domain.Services.Requests
             await context.SaveChangesAsync();
 
             backgroundJobClient.Enqueue<IYouTubeDownloadService>(x => x.RunDownload(download.Id));
-            Log.Information($"[YouTube] User {download.UserId} queued {download.Title} ({download.ItemCount} item(s))");
+            Log.Information($"[YouTube] User {download.UserId} queued {url}");
 
             return Result.Ok(new DownloadYouTubeDto { Id = download.Id });
         }
@@ -130,44 +106,5 @@ namespace Rabbithole.Domain.Services.Requests
                     .ToArrayAsync()
             };
         }
-
-        /// <summary>The checks both endpoints share: set up, a YouTube link, and something there to download</summary>
-        private async Task<Result<YtDlpInfo>> LookUp(string url)
-        {
-            if (!ytDlpClient.IsConfigured)
-            {
-                return Result.Fail<YtDlpInfo>(NotSetUp);
-            }
-
-            if (!url.IsYouTubeUrl())
-            {
-                return Result.Fail<YtDlpInfo>(NotYouTube);
-            }
-
-            var info = await ytDlpClient.GetInfo(url.Trim());
-
-            if (info == null || (IsPlaylist(info) && info.Entries.Length == 0 && (info.PlaylistCount ?? 0) == 0))
-            {
-                return Result.NotFoundFail<YtDlpInfo>(NotFound);
-            }
-
-            return Result.Ok(info);
-        }
-
-        /// <summary>LookUp's failures are a bad link (400) or nothing there (404)</summary>
-        private static Result<T> Forward<T>(Result failed) =>
-            failed.ErrorType == ResultErrorType.NotFound ? Result.NotFoundFail<T>(failed.Error) : Result.Fail<T>(failed.Error);
-
-        private static bool IsPlaylist(YtDlpInfo info) => string.Equals(info.Type, "playlist", StringComparison.OrdinalIgnoreCase);
-
-        private static string TitleOf(YtDlpInfo info) => info.Track ?? info.Title ?? info.Id;
-
-        private static string? ChannelOf(YtDlpInfo info) =>
-            (info.Artist ?? info.Channel ?? info.Uploader)?.Replace(" - Topic", "", StringComparison.Ordinal);
-
-        private static string? ThumbnailOf(YtDlpInfo info) =>
-            info.Thumbnail
-            ?? info.Thumbnails.LastOrDefault(x => x.Url != null)?.Url
-            ?? info.Entries.FirstOrDefault()?.Thumbnails.LastOrDefault(x => x.Url != null)?.Url;
     }
 }

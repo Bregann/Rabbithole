@@ -52,7 +52,6 @@ export enum QueryKeys {
   RequestArtist = 'requestArtist',
   Releases = 'releases',
   SoulseekStatus = 'soulseekStatus',
-  YouTubeInfo = 'youTubeInfo',
   YouTubeDownloads = 'youTubeDownloads',
 
   // ── Wrap-up ──

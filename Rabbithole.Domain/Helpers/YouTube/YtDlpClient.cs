@@ -64,19 +64,26 @@ namespace Rabbithole.Domain.Helpers.YouTube
             }
         }
 
+        public void CheckDownloadFolder()
+        {
+            var folder = GetDownloadFolder();
+            var check = Path.Combine(folder, ".rabbithole-write-check");
+
+            try
+            {
+                File.WriteAllText(check, "");
+                File.Delete(check);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                // The API runs as a normal user (uid 1654), which a folder made by another container may not let write
+                throw new ExternalServiceException($"Rabbithole can't save into the YouTube folder ({folder}). Let the container's user (uid 1654) write to it", ex);
+            }
+        }
+
         public async Task<YtDlpDownloadResult> Download(string url, int maxItems, Action<double> onProgress)
         {
-            var folder = GetDownloadPath();
-
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new InvalidOperationException("YouTube downloads aren't set up: add the YouTubeDownloadPath setting");
-            }
-
-            if (!Directory.Exists(folder))
-            {
-                throw new ExternalServiceException($"The YouTube download folder ({folder}) isn't there. Check it's mounted into the container");
-            }
+            var folder = GetDownloadFolder();
 
             var saved = 0;
             var result = await processRunner.Run(ExecutableName, BuildDownloadArguments(url, folder, maxItems), _downloadTimeout, line =>
@@ -96,6 +103,24 @@ namespace Rabbithole.Domain.Helpers.YouTube
                 SavedCount = saved,
                 Error = result.ExitCode == 0 ? null : result.Error.FirstError() ?? $"yt-dlp stopped with exit code {result.ExitCode}"
             };
+        }
+
+        /// <summary>The download folder, which must be set up and mounted</summary>
+        private string GetDownloadFolder()
+        {
+            var folder = GetDownloadPath();
+
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                throw new InvalidOperationException("YouTube downloads aren't set up: add the YouTubeDownloadPath setting");
+            }
+
+            if (!Directory.Exists(folder))
+            {
+                throw new ExternalServiceException($"The YouTube download folder ({folder}) isn't there. Check it's mounted into the container");
+            }
+
+            return folder;
         }
 
         public async Task Update()

@@ -11,6 +11,12 @@ namespace Rabbithole.Domain.Interfaces.Helpers.YouTube
         /// <summary>The video's or playlist's details; null when YouTube says it doesn't exist or can't be watched</summary>
         Task<YtDlpInfo?> GetInfo(string url);
 
+        /// <summary>
+        /// Throws when the download folder isn't mounted or the API can't write to it, so a download fails straight away
+        /// rather than after yt-dlp has read the link
+        /// </summary>
+        void CheckDownloadFolder();
+
         /// <summary>Saves a video, or the first <paramref name="maxItems"/> of a playlist, as audio into the download folder</summary>
         Task<YtDlpDownloadResult> Download(string url, int maxItems, Action<double> onProgress);
 

@@ -71,13 +71,6 @@ namespace Rabbithole.Core.Controllers
             return Ok(await youTubeRequestService.GetDownloads());
         }
 
-        [HttpGet]
-        public async Task<ActionResult<GetYouTubeInfoDto>> GetYouTubeInfo([FromQuery] string url)
-        {
-            var result = await youTubeRequestService.GetInfo(url);
-            return result.ToActionResult();
-        }
-
         [HttpPost]
         public async Task<ActionResult<DownloadYouTubeDto>> DownloadYouTube([FromBody] DownloadYouTubeRequest request)
         {

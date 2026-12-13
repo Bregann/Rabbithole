@@ -38,7 +38,10 @@ namespace Rabbithole.Domain.Database.Models
         [MaxLength(2048)]
         public string? ThumbnailUrl { get; set; }
 
-        /// <summary>1 for a video; how many of a playlist's videos will be saved</summary>
+        /// <summary>
+        /// 1 for a video; how many of a playlist's videos will be saved. 0 until the download job has read the link (the title
+        /// is the link until then)
+        /// </summary>
         [Required]
         public int ItemCount { get; set; }
 
