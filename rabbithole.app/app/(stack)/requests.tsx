@@ -99,8 +99,13 @@ export default function RequestsScreen() {
             keyboardType="url"
           />
           {youTubeLink.notALink && <Text style={requestStyles.youTubeHint}>That isn&apos;t a YouTube link</Text>}
-          {youTubeLink.info.isFetching && <StateView kind="loading" />}
-          {youTubeLink.info.isError && !youTubeLink.info.isFetching && <Text style={requestStyles.youTubeHint}>{youTubeLink.info.error.message}</Text>}
+          {youTubeLink.info.isFetching && (
+            <>
+              <StateView kind="loading" />
+              <Text style={requestStyles.youTubeHint}>Reading the link. YouTube can take up to a minute</Text>
+            </>
+          )}
+          {youTubeLink.info.isError && !youTubeLink.info.isFetching && <Text style={requestStyles.youTubeHint}>{youTubeLink.errorMessage}</Text>}
           {youTubeLink.info.data !== undefined && !youTubeLink.notALink && youTubeLink.text.length > 0 && (
             <YouTubePreview info={youTubeLink.info.data} downloading={youTubeLink.downloading} onDownload={youTubeLink.startDownload} />
           )}
