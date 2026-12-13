@@ -11,48 +11,96 @@
 </p>
 
 Everyone signs in with their own **Navidrome** account and plays their own library and playlists, on the web at
-`rabbithole.bregan.me`, on Android, and in a desktop app. Navidrome stays the music server; Rabbithole is the player.
+`rabbithole.bregan.me`, on Android, and in a desktop app. Navidrome stays the music server; Rabbithole is the player, plus
+discovery, requests, podcasts, audiobooks and a yearly wrap-up around it.
 
 The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and coding conventions are in [`CLAUDE.md`](CLAUDE.md).
 
-## Screenshots
-
 ![Home on desktop](docs/screenshots/desktop-home.png)
 
-| Album, with the queue | Now playing |
-|---|---|
-| ![Album on desktop](docs/screenshots/desktop-album.png) | ![Now playing on desktop](docs/screenshots/desktop-now-playing.png) |
-| **Search** | **Light theme, Teal accent** |
-| ![Search on desktop](docs/screenshots/desktop-search.png) | ![Light theme on desktop](docs/screenshots/desktop-light-teal.png) |
-
 <p align="center">
-  <img src="docs/screenshots/phone-home.png" alt="Home on a phone" width="240" />
-  <img src="docs/screenshots/phone-album.png" alt="Album on a phone" width="240" />
-  <img src="docs/screenshots/phone-now-playing.png" alt="Now playing on a phone" width="240" />
+  <img src="docs/screenshots/phone-home.png" alt="Home on a phone" width="200" />
+  <img src="docs/screenshots/phone-album.png" alt="Album on a phone" width="200" />
+  <img src="docs/screenshots/phone-now-playing.png" alt="Now playing on a phone" width="200" />
+  <img src="docs/screenshots/phone-lyrics.png" alt="Synced lyrics on a phone" width="200" />
 </p>
 
-## What it does (v1)
+## Features
+
+### Listening
 
 - **Sign in with Navidrome.** No separate accounts; the first person to sign in is the admin.
-- **Home:** recently played (albums and playlists), recently added, on repeat, and shuffle the library or your liked songs.
-- **Library:** albums, artists, playlists and liked songs, with search across all of them.
-- **Playlists:** create, rename, delete, add songs, remove songs and reorder, saved straight to Navidrome.
+- **Home:** your year so far, recently played, recently added, on repeat, and shuffle the library or your liked songs.
+- **Library:** playlists, albums, artists, songs, genres, release years and decades, with search across all of them.
+- **Playlists:** create, rename, delete, add, remove and reorder, saved straight to Navidrome. "Songs that fit this playlist"
+  suggests more from your library.
 - **Player:** queue with shuffle and repeat, play next / add to queue, seeking, media keys and lock-screen controls.
   The queue is saved to Navidrome, so it follows you between devices.
-- **Caching:** the next few songs are downloaded ahead so playback doesn't stall; the queue shows which are cached.
+- **Synced lyrics** on now playing, from Navidrome or LRCLIB, that follow the song.
+- **Radio** from any song, album or artist: songs that sound alike from your own library (AudioMuse, else Navidrome).
+- **Not for me:** hide songs and artists from radio, library shuffle and Made for you.
+- **Caching and downloads:** the next few songs are cached so playback doesn't stall, and albums, playlists and liked songs
+  can be downloaded to play with no connection.
+- **Casting** to Chromecast, Sonos and DLNA/UPnP speakers, and **remote control** of your other signed-in devices.
+- **Android Auto**, with its own player so the car browses and plays with the app closed.
+- **Discord Rich Presence** in the desktop app.
 - **Scrobbling:** plays go to Navidrome, which forwards them to ListenBrainz if you've set that up.
-- **Settings:** five themes (Dark, Light, Midnight, OLED, Slate), six accents, stream quality and how many songs to cache ahead.
+- **Settings:** five themes (Dark, Light, Midnight, OLED, Slate), six accents, stream and download quality, and how many
+  songs to cache ahead.
 
-Discovery (Deezer, ListenBrainz, Lidarr, AudioMuse) and podcasts come after v1.
+| Album, with the queue | Synced lyrics |
+|---|---|
+| ![Album on desktop](docs/screenshots/desktop-album.png) | ![Lyrics on desktop](docs/screenshots/desktop-lyrics.png) |
+| **Search** | **Browse by genre** |
+| ![Search on desktop](docs/screenshots/desktop-search.png) | ![A genre on desktop](docs/screenshots/desktop-genre.png) |
+
+### Finding new music
+
+- **Discover:** ListenBrainz's made-for-you playlists (matched to your library) and your top artists this month.
+- **Artist graph:** related artists from Deezer, with 30-second previews of the ones you don't have.
+- **Requests:** request albums and artists through Lidarr (with an optional weekly limit), choose a release yourself,
+  and see whether Soulseek (slskd) is connected.
+- **YouTube downloads:** paste a YouTube or YouTube Music link and it's saved as audio into a folder Navidrome reads.
+
+| Discover | Artist graph |
+|---|---|
+| ![Discover on desktop](docs/screenshots/desktop-discover.png) | ![Artist graph on desktop](docs/screenshots/desktop-graph.png) |
+| **Requests and YouTube downloads** | **Settings** |
+| ![Requests on desktop](docs/screenshots/desktop-requests.png) | ![Settings on desktop](docs/screenshots/desktop-settings.png) |
+
+### Podcasts, audiobooks and your year
+
+- **Podcasts:** follow by directory search or feed link. Feeds refresh hourly, each person's place in each episode is saved,
+  and episodes play in the same queue as songs, with speed control and 15 s back / 30 s forward.
+- **Audiobooks** from a folder mounted into the API: chapters from tags or files, each person's place saved, and uploads
+  from the app.
+- **Wrap-up:** your year in Rabbithole (minutes listened, top songs, artists and albums, earlier listens imported from
+  ListenBrainz), saved as a playlist and drawn as an image to share.
+
+| Podcasts | An audiobook |
+|---|---|
+| ![Podcasts on desktop](docs/screenshots/desktop-podcasts.png) | ![An audiobook on desktop](docs/screenshots/desktop-audiobook.png) |
+
+![Wrap-up on desktop](docs/screenshots/desktop-wrap-up.png)
+
+<p align="center">
+  <img src="docs/screenshots/phone-discover.png" alt="Discover on a phone" width="200" />
+  <img src="docs/screenshots/phone-wrap-up.png" alt="Wrap-up on a phone" width="200" />
+  <img src="docs/screenshots/phone-podcast-list.png" alt="Podcasts on a phone" width="200" />
+  <img src="docs/screenshots/phone-audiobooks.png" alt="Audiobooks on a phone" width="200" />
+</p>
 
 ## Running it
 
 Rabbithole ships as **two Docker images**, `rabbitholeapi` (the API) and `rabbitholeweb` (the web app), and needs a Postgres
-database. It's created and migrated on first start. Put the API at `rabbitholeapi.bregan.me` (with `proxy_buffering off;`) and the
-web app at `rabbithole.bregan.me`.
+database. It's created and migrated on first start. Put the API at `rabbitholeapi.bregan.me` (with `proxy_buffering off;` and
+websockets on) and the web app at `rabbithole.bregan.me`.
 
 - **Unraid:** use `unraid/rabbitholeapi.xml` and `unraid/rabbitholeweb.xml`.
 - **Docker Compose:** see `docker-compose.example.yml`.
+- **Android:** released to Google Play from `release-android.yml`.
+- **Desktop (Windows):** every change to `rabbithole.desktop` is released to GitHub Releases (`desktop-v<date>.<n>`), and the
+  app updates itself.
 
 Only the bootstrap values are environment variables:
 
@@ -63,16 +111,27 @@ Only the bootstrap values are environment variables:
 | `JwtValidIssuer` | e.g. `https://rabbithole.bregan.me` |
 | `JwtValidAudience` | e.g. `rabbithole` |
 
-Everything else is a row in the `EnvironmentalSettings` table (`Key`, `Value`). Add these before the first start:
+Everything else is a row in the `EnvironmentalSettings` table (`Key`, `Value`). The first four are needed; every other
+feature stays hidden until its setting is there.
 
 | Key | What it's for |
 |---|---|
 | `NavidromeUrl` | Navidrome server everyone signs in with and streams from |
+| `WebAppUrl` | The web app's address, e.g. `https://rabbithole.bregan.me`: the only site allowed to call the API with cookies (CORS). Several are comma separated |
 | `HangfireUsername`, `HangfirePassword` | Job dashboard at `/hangfire` |
-| `ProjectMonitorApiKey` | Optional: heartbeat to Project Monitor |
-| `WebAppUrl` | The web app's address, e.g. `https://rabbithole.bregan.me`: the only site allowed to call the API with cookies (CORS) |
+| `LrclibUrl` | Lyrics Navidrome doesn't have, e.g. `https://lrclib.net` |
+| `AudioMuseUrl`, `AudioMuseApiToken` | AudioMuse-AI for radio. Without it, radio uses Navidrome's similar songs |
+| `DeezerUrl` | The artist graph and previews: `https://api.deezer.com` |
+| `LidarrUrl`, `LidarrApiKey` | Requests. Optional: `LidarrQualityProfileId`, `LidarrMetadataProfileId`, `LidarrRootFolderPath`, `LidarrWeeklyRequestLimit` |
+| `SlskdUrl`, `SlskdApiKey` | Soulseek status on Requests. slskd's primary key also lets Reconnect work |
+| `YouTubeDownloadPath` | YouTube downloads, e.g. `/youtube`: mount the folder Navidrome reads there, writable by the container's user (uid 1654) |
+| `PodcastSearchUrl` | Podcast directory search: `https://itunes.apple.com`. Without it, podcasts are added by feed link |
+| `AudiobooksPath` | Audiobooks, e.g. `/audiobooks`: mount the folder there, one folder per book (`Author/Title`) |
+| `DiscordClientId` | A Discord application id, for the desktop app's Rich Presence |
+| `ProjectMonitorApiKey` | Heartbeat to Project Monitor |
 
-Put Nginx Proxy Manager in front with `proxy_buffering off;` so seeking works.
+Scheduled jobs (on the dashboard): podcast refresh (hourly), audiobook scan (every 6 hours), clearing unfinished audiobook
+uploads (hourly), importing ListenBrainz listens (daily) and updating yt-dlp (daily).
 
 ## Developing
 
@@ -90,15 +149,11 @@ cd rabbithole.app && npx expo start     # web and Android
 dotnet test                             # integration tests against a throwaway Postgres container
 ```
 
-In development the settings table is seeded on every start. Set `NAVIDROME_URL` in your shell before starting the API to use a
-real Navidrome. Without it, the API serves a **mock library** instead (a few albums, artists and playlists with generated covers
-and short audio clips), so the app runs with no server at all. Sign in with any username and password.
-
-To try the production web build against the API, export it into the API's `wwwroot` (ignored by git):
-
-```bash
-cd rabbithole.app && npx expo export -p web && rm -rf ../Rabbithole.Core/wwwroot && cp -r dist ../Rabbithole.Core/wwwroot
-```
+In development the settings table is seeded on every start from a local `.env` file (copy `.env.example`; it lists every
+variable). Anything left empty uses a **mock** instead: with an empty file the whole app runs with no servers at all. The mock
+Navidrome serves a few albums, artists and playlists with generated covers and short audio clips (sign in with any username
+and password), and Lidarr, slskd, Deezer, ListenBrainz, AudioMuse, LRCLIB, yt-dlp and the podcast directory each have one too.
+Audiobooks come from a small generated folder.
 
 Playback uses `expo-audio` on the web and Android. Background playback and the lock-screen controls on Android need a development build.
 
