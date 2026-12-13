@@ -3,7 +3,7 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
-# The generated native projects; local modules under modules/ keep their android/ sources
+# The generated native projects; modules/*/android is our own code and is tracked
 /android/
 /ios/
 *.jks
