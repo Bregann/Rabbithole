@@ -27,12 +27,12 @@ export default function TopArtistTile({ name, meta, coverArtId, inLibrary, explo
       onPress={onPress}
       disabled={!pressable}
       accessibilityRole={pressable ? 'link' : 'text'}
-      accessibilityLabel={inLibrary ? `${name}, ${meta}` : `${name}, ${meta}, not in your library`}
+      // Named by what it shows: the name, then the plays or NOT IN YOUR LIBRARY
       style={({ pressed }) => [commonStyles.tile, styles.artistTile, width !== undefined && { width }, pressed && commonStyles.buttonPressed]}
     >
       <Cover coverArtId={coverArtId} size={width} requestSize={300} radius={999} fallbackIcon="person" />
       <Text style={styles.artistName} numberOfLines={1}>{name}</Text>
-      <Text style={[styles.artistMeta, !inLibrary && styles.artistMetaMissing]} numberOfLines={1}>{inLibrary ? meta : explorable === true ? 'NOT IN YOUR LIBRARY · EXPLORE' : 'NOT IN YOUR LIBRARY'}</Text>
+      <Text style={styles.artistMeta} numberOfLines={1}>{inLibrary ? meta : explorable === true ? 'NOT IN YOUR LIBRARY · EXPLORE' : 'NOT IN YOUR LIBRARY'}</Text>
     </Pressable>
   )
 }

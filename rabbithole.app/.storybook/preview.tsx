@@ -37,5 +37,12 @@ export default definePreview({
     layout: 'fullscreen',
     // A story fails its test when it has an accessibility problem, not just a warning in the panel
     a11y: { test: 'error' },
+    // Tests run at 1200 × 900, the desktop layout. A story picks the phone layout with globals: { viewport: { value: 'phone' } }
+    viewport: {
+      options: {
+        phone: { name: 'Phone', styles: { width: '412px', height: '915px' }, type: 'mobile' },
+        desktop: { name: 'Desktop', styles: { width: '1200px', height: '900px' }, type: 'desktop' },
+      },
+    },
   },
 })

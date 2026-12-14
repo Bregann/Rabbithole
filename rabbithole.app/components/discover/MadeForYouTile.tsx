@@ -20,7 +20,7 @@ export default function MadeForYouTile({ title, subtitle, coverLabel, coverVaria
     <Pressable
       onPress={onPress}
       accessibilityRole="link"
-      accessibilityLabel={`${title}, ${subtitle}`}
+      // Named by its title and subtitle; the cover's word is hidden from screen readers
       style={({ pressed }) => [styles.tile, width !== undefined && { width }, pressed && styles.buttonPressed]}
     >
       <MadeForYouCover label={coverLabel} variant={coverVariant} size={width} />
