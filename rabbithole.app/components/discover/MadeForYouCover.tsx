@@ -30,7 +30,8 @@ export default function MadeForYouCover({ label, variant, size, style }: MadeFor
   const dimensions = size !== undefined ? { width: size, height: size } : undefined
 
   return (
-    <View style={[styles.madeForYouCover, dimensions, style]}>
+    // Decorative: the tile around it is named by the playlist's title
+    <View style={[styles.madeForYouCover, dimensions, style]} aria-hidden>
       <Svg width="100%" height="100%" viewBox="0 0 100 100">
         <Circle cx={hole.x} cy={hole.y} r={58} fill="none" stroke={theme.colours.accent} strokeWidth={1.5} strokeOpacity={0.25} />
         <Circle cx={hole.x + 2} cy={hole.y + 2} r={44} fill="none" stroke={theme.colours.accent} strokeWidth={2} strokeOpacity={0.45} />

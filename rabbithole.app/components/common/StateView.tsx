@@ -19,7 +19,7 @@ export default function StateView({ kind, title, message, onRetry }: StateViewPr
   if (kind === 'loading') {
     return (
       <View style={styles.stateContainer}>
-        <ActivityIndicator color={theme.colours.accent} />
+        <ActivityIndicator color={theme.colours.accent} accessibilityLabel="Loading" />
       </View>
     )
   }

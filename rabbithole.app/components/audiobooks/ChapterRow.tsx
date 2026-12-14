@@ -20,8 +20,11 @@ export default function ChapterRow({ chapter, number, isCurrent, onPress }: Chap
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Play from ${chapter.title}`}
+      // Named by what it shows (number, title, times), so the name matches what's on screen
+      accessibilityHint="Plays the book from this chapter"
+      // accessibilityState for Android; React Native Web only reads the aria props
       accessibilityState={{ selected: isCurrent }}
+      aria-current={isCurrent ? 'true' : undefined}
       style={({ pressed }) => [styles.chapterRow, pressed && styles.chapterRowPressed]}
     >
       <Text style={[styles.chapterNumber, isCurrent && styles.chapterTitleCurrent]}>{String(number).padStart(2, '0')}</Text>

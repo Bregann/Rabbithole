@@ -20,7 +20,8 @@ export default function ThemeSwatch({ name, accent, selected, onPress }: ThemeSw
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      // The web drops accessibilityState, so the choice is an aria prop
+      aria-checked={selected}
       accessibilityLabel={`${themePalettes[name].label} theme`}
       style={[styles.themeSwatch, selected && styles.swatchSelected]}
     >

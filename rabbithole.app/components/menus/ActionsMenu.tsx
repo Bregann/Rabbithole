@@ -29,11 +29,11 @@ export default function ActionsMenu({ anchor, title, subtitle, coverArtId, round
   const { isDesktop } = useResponsive()
 
   if (anchor !== null && isDesktop) {
-    return <ContextMenu anchor={anchor} onClose={onClose}><View>{children(true)}</View></ContextMenu>
+    return <ContextMenu anchor={anchor} label={title} onClose={onClose}>{children(true)}</ContextMenu>
   }
 
   return (
-    <ModalSheet visible onClose={onClose}>
+    <ModalSheet visible label={title} onClose={onClose}>
       <View style={styles.menuHeader}>
         <Cover coverArtId={coverArtId} size={48} radius={round ? 24 : 3} fallbackIcon={fallbackIcon} />
         <View style={styles.trackText}>
@@ -41,7 +41,7 @@ export default function ActionsMenu({ anchor, title, subtitle, coverArtId, round
           <Text style={styles.trackArtist} numberOfLines={1}>{subtitle}</Text>
         </View>
       </View>
-      <View>{children(false)}</View>
+      <View accessibilityRole="menu" accessibilityLabel={title}>{children(false)}</View>
     </ModalSheet>
   )
 }

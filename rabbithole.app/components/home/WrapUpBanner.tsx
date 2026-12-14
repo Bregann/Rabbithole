@@ -20,7 +20,7 @@ export default function WrapUpBanner({ year, isFinished, onOpen }: WrapUpBannerP
   const title = isFinished ? `Your ${year} in Rabbithole` : `Your ${year} so far`
 
   return (
-    <Pressable onPress={onOpen} accessibilityRole="link" accessibilityLabel={title} style={({ pressed }) => [styles.banner, pressed && commonStyles.buttonPressed]}>
+    <Pressable onPress={onOpen} accessibilityRole="link" style={({ pressed }) => [styles.banner, pressed && commonStyles.buttonPressed]}>
       <Text style={styles.bannerYear}>{year}</Text>
       <View style={styles.bannerText}>
         <Text style={styles.bannerTitle} numberOfLines={1}>{title}</Text>

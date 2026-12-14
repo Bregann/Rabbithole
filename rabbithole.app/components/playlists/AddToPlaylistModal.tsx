@@ -25,11 +25,13 @@ export default function AddToPlaylistModal({ songCount, playlists, busy, onPick,
   const [newName, setNewName] = useState('')
   const trimmed = newName.trim()
 
+  const title = songCount === 1 ? 'Add to playlist' : `Add ${songCount} songs to a playlist`
+
   return (
-    <ModalSheet visible onClose={onClose}>
-      <Text style={styles.modalTitle}>{songCount === 1 ? 'Add to playlist' : `Add ${songCount} songs to a playlist`}</Text>
+    <ModalSheet visible label={title} onClose={onClose}>
+      <Text style={styles.modalTitle}>{title}</Text>
       {playlists === undefined
-        ? <ActivityIndicator color={theme.colours.accent} />
+        ? <ActivityIndicator color={theme.colours.accent} accessibilityLabel="Loading playlists" />
         : (
           <ScrollView style={{ maxHeight: 280 }}>
             {playlists.map((playlist) => (

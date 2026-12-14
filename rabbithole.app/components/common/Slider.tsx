@@ -41,7 +41,10 @@ export default function Slider({ value, secondaryValue, knobSize = 12, fill = 'a
       onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(shown * 100) }}
+      // The aria props, not accessibilityValue: React Native Web leaves accessibilityValue off the page
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(shown * 100)}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}

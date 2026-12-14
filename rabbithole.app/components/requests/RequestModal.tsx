@@ -24,7 +24,7 @@ export default function RequestModal({ visible, title, note, text, allowance, on
   const styles = useThemedStyles(makeRequestStyles)
 
   return (
-    <ModalSheet visible={visible} onClose={onClose} wide>
+    <ModalSheet visible={visible} label={title} onClose={onClose} wide>
       <Text style={commonStyles.modalTitle}>{title}</Text>
       {allowance !== null && <Text style={styles.allowance}>{allowance}</Text>}
       {note !== null && <Text style={styles.note}>{note}</Text>}

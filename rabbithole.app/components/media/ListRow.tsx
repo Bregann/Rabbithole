@@ -28,8 +28,8 @@ export default function ListRow({ title, meta, coverArtId, round, fallbackIcon, 
   return (
     <Pressable
       onPress={onPress}
+      // Named by its title and meta line, as shown
       accessibilityRole="link"
-      accessibilityLabel={title}
       style={({ pressed }) => [styles.listRow, pressed && styles.trackRowPressed]}
       {...contextMenu}
     >

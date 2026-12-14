@@ -24,8 +24,8 @@ export default function WrapUpSongRow({ rank, title, artistName, meta, coverArtI
     <Pressable
       onPress={onPress}
       disabled={!inLibrary}
+      // Named from what it shows (rank, song, artist, plays), so a screen reader reads the words on screen
       accessibilityRole={inLibrary ? 'button' : 'text'}
-      accessibilityLabel={`Number ${rank}, ${title} by ${artistName}, ${meta}${inLibrary ? '' : ', not in your library'}`}
       style={({ pressed }) => [styles.songRow, pressed && commonStyles.buttonPressed]}
     >
       <Text style={[styles.songRank, rank === 1 && styles.songRankTop]}>{rank}</Text>

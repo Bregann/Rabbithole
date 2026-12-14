@@ -17,13 +17,16 @@ interface WrapUpBarChartProps {
 
 /**
  * One series of columns from a single baseline: neutral bars with the peak in the accent. The readout above names the
- * peak, or whichever bar is hovered or tapped, so every value can be read without colour.
+ * peak, or whichever bar is hovered or tapped, so every value can be read without colour. A tap pins its bar until it's
+ * tapped again; hovering shows a bar without pinning it (a click comes after a hover, so one state for both undid it).
  */
 export default function WrapUpBarChart({ title, values, labels, names, height }: WrapUpBarChartProps) {
   const styles = useThemedStyles(makeWrapUpStyles)
-  const [selected, setSelected] = useState<number | null>(null)
+  const [pinned, setPinned] = useState<number | null>(null)
+  const [hovered, setHovered] = useState<number | null>(null)
   const peak = peakIndex(values)
   const max = peak === null ? 0 : values[peak]
+  const selected = hovered ?? pinned
   const shown = selected ?? peak
 
   return (
@@ -37,9 +40,9 @@ export default function WrapUpBarChart({ title, values, labels, names, height }:
           <Pressable
             key={index}
             style={[styles.chartSlot, { height }]}
-            onPress={() => setSelected(selected === index ? null : index)}
-            onHoverIn={() => setSelected(index)}
-            onHoverOut={() => setSelected(null)}
+            onPress={() => setPinned(pinned === index ? null : index)}
+            onHoverIn={() => setHovered(index)}
+            onHoverOut={() => setHovered(null)}
             accessibilityRole="button"
             accessibilityLabel={`${names[index]}: ${minutesLabel(value).toLowerCase()}`}
           >

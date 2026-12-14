@@ -23,7 +23,7 @@ export default function TextInputModal({ title, label, initialValue, confirmLabe
   const trimmed = value.trim()
 
   return (
-    <ModalSheet visible onClose={onClose}>
+    <ModalSheet visible label={title} onClose={onClose}>
       <Text style={styles.modalTitle}>{title}</Text>
       <TextField
         label={label}

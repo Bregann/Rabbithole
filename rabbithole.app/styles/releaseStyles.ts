@@ -123,7 +123,8 @@ export const makeReleaseStyles = (theme: Theme) => StyleSheet.create({
     fontFamily: theme.fonts.mono,
     fontSize: 10,
     letterSpacing: 1,
-    color: theme.colours.faint,
+    // Faint is too dim for text this small
+    color: theme.colours.subtle,
   },
   row: {
     flexDirection: 'row',
@@ -133,8 +134,9 @@ export const makeReleaseStyles = (theme: Theme) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: theme.colours.raised,
   },
-  rowUnavailable: {
-    opacity: 0.45,
+  // An unavailable release mutes its title rather than fading the whole row, which left its small text too faint to read
+  titleUnavailable: {
+    color: theme.colours.muted,
   },
   card: {
     gap: 8,

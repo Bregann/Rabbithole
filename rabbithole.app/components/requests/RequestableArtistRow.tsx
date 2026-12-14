@@ -21,7 +21,8 @@ export default function RequestableArtistRow({ artist, onOpen }: RequestableArti
   const badge = artist.requestId !== null ? 'REQUESTED' : artist.libraryArtist !== null ? 'IN YOUR LIBRARY' : null
 
   return (
-    <Pressable style={styles.row} onPress={() => onOpen(artist.foreignArtistId)} accessibilityRole="link" accessibilityLabel={`Open ${artist.name}`}>
+    // Named from what it shows, so a screen reader reads the same words as are on screen
+    <Pressable style={styles.row} onPress={() => onOpen(artist.foreignArtistId)} accessibilityRole="link" accessibilityHint="Opens their discography">
       <Cover coverArtId={null} imageUrl={artist.imageUrl} size={64} radius={32} fallbackIcon="person" />
       <View style={styles.rowText}>
         <Text style={styles.rowTitle} numberOfLines={1}>{artist.name}</Text>

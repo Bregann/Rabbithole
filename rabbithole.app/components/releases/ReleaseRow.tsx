@@ -22,12 +22,12 @@ export default function ReleaseRow({ release, expectedTrackCount, grabbing, disa
   const styles = useThemedStyles(makeReleaseStyles)
 
   return (
-    <View style={[styles.row, release.isUnavailable && styles.rowUnavailable]}>
+    <View style={styles.row}>
       <View style={styles.colProtocol}>
         <ProtocolBadge protocol={release.protocol} />
       </View>
       <View style={styles.colTitle}>
-        <Text style={styles.releaseTitle} numberOfLines={2}>{release.title}</Text>
+        <Text style={[styles.releaseTitle, release.isUnavailable && styles.titleUnavailable]} numberOfLines={2}>{release.title}</Text>
         <Text style={styles.releaseIndexer} numberOfLines={1}>
           {release.indexer.toUpperCase()}
           {release.isRecommended && <Text style={styles.recommendedTag}>  ·  RECOMMENDED</Text>}

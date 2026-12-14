@@ -105,7 +105,8 @@ export const makeWrapUpStyles = (theme: Theme) => StyleSheet.create({
     width: 34,
     fontFamily: theme.fonts.heading,
     fontSize: 22,
-    color: theme.colours.faint,
+    // Faint is too dim for text under 24px
+    color: theme.colours.subtle,
     textAlign: 'right',
   },
   songRankTop: {

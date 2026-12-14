@@ -24,9 +24,9 @@ export default function RemoteDeviceRow({ icon, name, subtitle, selected, onPres
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="menuitem"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`${name}, ${subtitle}`}
+      // One choice of several, in the picker's radio group; named by its name and what it's playing
+      accessibilityRole="radio"
+      aria-checked={selected}
       style={({ pressed }) => [styles.deviceRow, pressed && common.buttonPressed]}
     >
       <Icon name={icon} size={22} colour={colour} />

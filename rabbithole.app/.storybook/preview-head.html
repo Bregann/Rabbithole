@@ -1,0 +1,10 @@
+<!-- The story area fills the window, so the theme's background does too -->
+<style>
+  html, body, #storybook-root { height: 100%; }
+
+  /* Sheets fade in and out with CSS animations; stories show (and test) them settled */
+  *, *::before, *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+</style>

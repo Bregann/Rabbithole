@@ -23,6 +23,7 @@ export const makeCastStyles = (theme: Theme) => StyleSheet.create({
     fontFamily: theme.fonts.mono,
     fontSize: 11,
     letterSpacing: 0.8,
-    color: theme.colours.accent,
+    // The icon beside it carries the accent: accent text on the mini player's surface is too faint to read
+    color: theme.colours.text,
   },
 })

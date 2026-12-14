@@ -27,7 +27,8 @@ export default function EpisodeRow({ episode, showPodcast, isCurrent, onPlay, on
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
   const contextMenu = useContextMenuProps(onMore)
-  // Played episodes fade back so the ones left to hear stand out; the buttons stay clear to unmark them
+  // Played episodes fade back so the ones left to hear stand out: the artwork dims and the title is muted.
+  // The text itself doesn't dim, as the smaller lines would be too faint to read. The buttons stay clear to unmark them
   const played = episode.isPlayed && !isCurrent
 
   return (
@@ -43,7 +44,7 @@ export default function EpisodeRow({ episode, showPodcast, isCurrent, onPlay, on
           <Cover coverArtId={episode.coverArtId} size={isDesktop ? 64 : 52} radius={4} fallbackIcon="podcast" />
         </View>
       )}
-      <View style={[styles.episodeText, played && styles.episodePlayed]}>
+      <View style={styles.episodeText}>
         <Text style={styles.episodeKicker} numberOfLines={1}>{episodeKicker(episode, showPodcast)}</Text>
         <Text
           style={[styles.episodeTitle, episode.isPlayed && styles.episodeTitlePlayed, isCurrent && styles.episodeTitleCurrent]}

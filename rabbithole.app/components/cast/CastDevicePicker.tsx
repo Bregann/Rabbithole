@@ -27,19 +27,21 @@ export default function CastDevicePicker({ visible, devices, status, current, on
   const listed = current !== null && !devices.some((device) => device.id === current.id) ? [current, ...devices] : devices
 
   return (
-    <ModalSheet visible={visible} onClose={onClose}>
+    <ModalSheet visible={visible} label="Play on" onClose={onClose}>
       <Text style={common.modalTitle}>Play on</Text>
       <View style={styles.pickerList}>
-        <MenuItem icon="phone" label="This device" selected={status === 'idle'} onPress={onSelectThisDevice} />
-        {listed.map((device) => (
-          <MenuItem
-            key={device.id}
-            icon={castDeviceIcon(device)}
-            label={castDeviceLabel(device, status === 'connecting' && current?.id === device.id)}
-            selected={status !== 'idle' && current?.id === device.id}
-            onPress={() => onSelectDevice(device)}
-          />
-        ))}
+        <View style={styles.pickerList} accessibilityRole="radiogroup" accessibilityLabel="Play on">
+          <MenuItem icon="phone" label="This device" selected={status === 'idle'} onPress={onSelectThisDevice} />
+          {listed.map((device) => (
+            <MenuItem
+              key={device.id}
+              icon={castDeviceIcon(device)}
+              label={castDeviceLabel(device, status === 'connecting' && current?.id === device.id)}
+              selected={status !== 'idle' && current?.id === device.id}
+              onPress={() => onSelectDevice(device)}
+            />
+          ))}
+        </View>
         <Text style={styles.pickerSearching}>LOOKING FOR SPEAKERS AND TVS ON YOUR NETWORK…</Text>
       </View>
     </ModalSheet>

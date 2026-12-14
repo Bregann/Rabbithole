@@ -164,14 +164,14 @@ export default function SettingsScreen() {
 
       <SettingsSection title="Appearance">
         <SettingRow label="Theme">
-          <View style={settingsStyles.swatches} accessibilityRole="radiogroup">
+          <View style={settingsStyles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Theme">
             {(Object.keys(themePalettes) as ThemeName[]).map((name) => (
               <ThemeSwatch key={name} name={name} accent={accentName} selected={themeName === name} onPress={() => setThemeName(name)} />
             ))}
           </View>
         </SettingRow>
         <SettingRow label="Accent" hint={accentLabels[accentName]}>
-          <View style={settingsStyles.swatches} accessibilityRole="radiogroup">
+          <View style={settingsStyles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Accent">
             {(Object.keys(accentLabels) as AccentName[]).map((accent) => (
               <AccentSwatch key={accent} accent={accent} themeName={themeName} selected={accentName === accent} onPress={() => setAccentName(accent)} />
             ))}

@@ -33,7 +33,7 @@ export default function MediaTile({ title, subtitle, meta, coverArtId, badge, ro
     <Pressable
       onPress={onPress}
       accessibilityRole="link"
-      accessibilityLabel={`${title}, ${subtitle}`}
+      // Named by what it shows: badge, title, subtitle and meta
       style={({ pressed }) => [styles.tile, width !== undefined && { width }, pressed && styles.buttonPressed, style]}
       {...contextMenu}
     >

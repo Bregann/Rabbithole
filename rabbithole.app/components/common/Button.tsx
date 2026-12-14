@@ -37,7 +37,7 @@ export default function Button({ label, onPress, variant = 'outline', size = 'me
         style,
       ]}
     >
-      {loading ? <ActivityIndicator size="small" color={labelColour} /> : icon && <Icon name={icon} size={16} colour={iconColour ?? labelColour} />}
+      {loading ? <ActivityIndicator size="small" color={labelColour} accessibilityLabel={`${label}, loading`} /> : icon && <Icon name={icon} size={16} colour={iconColour ?? labelColour} />}
       <Text style={[styles.buttonLabel, isPrimary && styles.buttonLabelPrimary]}>{label}</Text>
     </Pressable>
   )

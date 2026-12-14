@@ -23,7 +23,7 @@ export default function EpisodeToolbar({ filter, sort, onFilterChange, onSortPre
 
   return (
     <View style={styles.episodeToolbar}>
-      <View style={styles.episodeFilters} accessibilityRole="tablist">
+      <View style={styles.episodeFilters} accessibilityRole="toolbar" accessibilityLabel="Show episodes">
         {episodeFilters.map((item) => (
           <Chip key={item.filter} label={item.label} active={filter === item.filter} onPress={() => onFilterChange(item.filter)} />
         ))}

@@ -17,8 +17,8 @@ import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { pluralise } from '@/helpers/ui/formatHelper'
 import { deviceTimeZone } from '@/helpers/ui/timeZoneHelper'
 import {
-  HOUR_LABELS, MONTH_LABELS, MONTH_NAMES, WEEKDAY_LABELS, WEEKDAY_NAMES,
-  emptyWrapUpMessage, hourName, listeningPersona, listeningTime, localDateTime, longDate, rankedPlays, shortDate, wrapUpTitle,
+  HOUR_LABELS, HOUR_NAMES, MONTH_LABELS, MONTH_NAMES, WEEKDAY_LABELS, WEEKDAY_NAMES,
+  emptyWrapUpMessage, listeningPersona, listeningTime, localDateTime, longDate, rankedPlays, shortDate, wrapUpTitle,
 } from '@/helpers/ui/wrapUpHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
@@ -32,8 +32,6 @@ import { makeWrapUpStyles } from '@/styles/wrapUpStyles'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { ScrollView, Text, View } from 'react-native'
-
-const HOUR_NAMES = Array.from({ length: 24 }, (_, hour) => `${hourName(hour)} to ${hourName((hour + 1) % 24)}`)
 
 export default function WrapUpScreen() {
   const styles = useThemedStyles(makePageStyles)

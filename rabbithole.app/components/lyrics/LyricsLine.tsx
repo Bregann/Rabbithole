@@ -23,7 +23,6 @@ export default function LyricsLine({ text, state, large, onLayout, onPress }: Ly
   const style = [
     styles.line,
     large && styles.lineLarge,
-    state === 'past' && styles.linePast,
     state === 'active' && styles.lineActive,
     state === 'plain' && styles.linePlain,
   ]

@@ -17,14 +17,12 @@ export const makeLyricsStyles = (theme: Theme) => StyleSheet.create({
     fontSize: 22,
     lineHeight: 30,
     letterSpacing: -0.3,
-    color: theme.colours.faint,
+    // Past and upcoming lines alike: faint is too dim to read, and only the current line needs to stand out
+    color: theme.colours.subtle,
   },
   lineLarge: {
     fontSize: 26,
     lineHeight: 34,
-  },
-  linePast: {
-    color: theme.colours.subtle,
   },
   lineActive: {
     color: theme.colours.text,

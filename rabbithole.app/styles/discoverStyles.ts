@@ -49,10 +49,6 @@ export const makeDiscoverStyles = (theme: Theme) => StyleSheet.create({
     color: theme.colours.subtle,
     textAlign: 'center',
   },
-  artistMetaMissing: {
-    color: theme.colours.faint,
-  },
-
   // Made-for-you page
   madeForYouDescription: {
     maxWidth: 640,

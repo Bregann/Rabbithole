@@ -18,7 +18,7 @@ export default function ConfirmModal({ visible, title, message, confirmLabel, lo
   const styles = useThemedStyles(makeCommonStyles)
 
   return (
-    <ModalSheet visible={visible} onClose={onClose}>
+    <ModalSheet visible={visible} label={title} onClose={onClose}>
       <Text style={styles.modalTitle}>{title}</Text>
       <Text style={styles.modalMessage}>{message}</Text>
       <View style={styles.modalActions}>

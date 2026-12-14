@@ -52,6 +52,9 @@ export default function Cover({ coverArtId, imageUrl, size, requestSize, radius 
           recyclingKey={imageKey}
           onError={() => setFailedUri(source.uri)}
           accessibilityIgnoresInvertColors
+          // Decorative: a cover always sits beside its title, so screen readers skip it (an empty alt on the web)
+          accessible={false}
+          accessibilityLabel=""
         />
       )}
       {badge !== undefined && (
