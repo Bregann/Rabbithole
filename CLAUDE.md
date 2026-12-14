@@ -460,14 +460,25 @@ rabbithole.app/
   device's spoken-word speed, and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
   An audiobook plays as its whole list of parts; a chapter is a part plus a start time, so a single-file book's chapters are seeks.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
-- **Stories.** Render-only components get a `<Component>.stories.tsx` beside them (Storybook with React Native Web and Vite):
-  one story per state worth seeing (loading, empty, failed, long names, spoken word, ...), args built from the `interfaces/api`
-  types, callbacks as `fn()`. `npm run storybook` shows them, with the theme and accent picked in the toolbar
-  (`.storybook/StoryTheme` provides a fixed `ThemeContext`). `npm test` runs every story in Chromium through Vitest: a story fails
-  if it throws, has an accessibility violation (`a11y: { test: 'error' }`), or its `play` steps fail. Use `play` for behaviour
-  worth pinning down (which callback a button calls, what's hidden when). Find elements by role and accessible name, as a
-  screen reader would. Locally Vitest uses Playwright's Chromium (`npx playwright install chromium`), or the one at `CHROMIUM_PATH`.
-  Stories don't replace logic tests: they only see props in, pixels and callbacks out.
+- **Stories.** Every component in `components/` has a `<Component>.stories.tsx` beside it (Storybook with React Native Web and
+  Vite); `components/storyCoverage.test.ts` fails when one is missing. One story per state worth seeing (loading, empty, failed,
+  long names, spoken word, phone, ...), args built from the `interfaces/api` types, callbacks as `fn()`. `npm run storybook`
+  shows them, with the theme and accent picked in the toolbar (`.storybook/StoryTheme` provides a fixed `ThemeContext`).
+  `npm test` runs every story in Chromium through Vitest: a story fails if it throws, has an accessibility violation
+  (`a11y: { test: 'error' }`), or its `play` steps fail. Use `play` for behaviour worth pinning down (which callback a button
+  calls, what's hidden when). Find elements by role and accessible name, as a screen reader would; modals render outside the
+  story, so look for them with `screen`. Locally Vitest uses Playwright's Chromium (`npx playwright install chromium`), or the
+  one at `CHROMIUM_PATH`. Stories don't replace logic tests: they only see props in, pixels and callbacks out.
+  - Tests run at desktop width (1200 × 900); `globals: { viewport: { value: 'phone' } }` gives the phone layout.
+  - Components that read the app's contexts get them from the story world (`.storybook/world`, swapped in by the aliases in
+    `.storybook/main.ts`): set `parameters.world` (player, remote, cast, downloads, route, ...) and assert on `worldActions`.
+    Shared sample songs, albums, episodes, releases and so on are in `.storybook/world/sampleData.ts` (import it relatively).
+  - What the accessibility checks have taught: React Native Web drops `accessibilityState` and `accessibilityValue`, so use
+    `aria-selected`, `aria-checked`, `aria-pressed`, `aria-current`, `aria-busy` and `aria-valuenow` (etc.). A pressable that
+    shows text takes its name from that text (put the action in `accessibilityHint`): a label that doesn't contain all the
+    visible text fails. A `tablist` holds only tabs (chips are a `toolbar`), a `menuitem` sits in a `menu`, a choice in a list
+    is a `radio` in a labelled `radiogroup`, and every `ModalSheet` has a `label`. Small text in `faint`, the accent on
+    `raised`, or faded with opacity fails contrast: use `subtle` or the text colour, and dim artwork rather than text.
   Write single quotes, no semicolons. No `setState` inside `useEffect` to sync from props: seed state from props and remount with a `key`.
 
 ### Styling and themes
@@ -583,4 +594,4 @@ rabbithole.app/
 5. Expected failures are `Result`s, not exceptions.
 6. No colours outside `constants/theme.ts`; platform differences only in `.native.ts` / `.web.ts` files.
 7. `dotnet format`, `dotnet test`, `npx expo lint`, `npx tsc --noEmit`, `npm test` and `npx expo export -p web` all pass.
-8. New or changed render-only components have stories for their states.
+8. Every new or changed component has stories for its states, and they pass `npm test` (accessibility included).
