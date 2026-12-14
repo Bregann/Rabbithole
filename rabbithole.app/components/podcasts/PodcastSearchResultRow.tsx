@@ -27,9 +27,10 @@ export default function PodcastSearchResultRow({ result, busy, opening, onOpen, 
       <Pressable
         onPress={onOpen}
         disabled={opening}
+        // Named from its title and author; the web drops accessibilityState, so busy is an aria prop
         accessibilityRole="link"
-        accessibilityLabel={`Open ${result.title}`}
-        accessibilityState={{ busy: opening }}
+        accessibilityHint="Opens the podcast's episodes"
+        aria-busy={opening}
         style={({ pressed }) => [styles.searchResultMain, (pressed || opening) && styles.searchResultMainPressed]}
       >
         <Cover coverArtId={null} imageUrl={result.imageUrl} size={56} radius={4} fallbackIcon="podcast" />
