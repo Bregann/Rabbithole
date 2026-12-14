@@ -20,7 +20,8 @@ export default function ChapterRow({ chapter, number, isCurrent, onPress }: Chap
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Play from ${chapter.title}`}
+      // Named by what it shows (number, title, times), so the name matches what's on screen
+      accessibilityHint="Plays the book from this chapter"
       accessibilityState={{ selected: isCurrent }}
       style={({ pressed }) => [styles.chapterRow, pressed && styles.chapterRowPressed]}
     >

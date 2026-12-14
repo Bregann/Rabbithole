@@ -16,7 +16,7 @@ const THEME_KEY = 'rabbithole_theme'
 const ACCENT_KEY = 'rabbithole_accent'
 const FOLLOW_SYSTEM_KEY = 'rabbithole_follow_system'
 
-interface ThemeContextType {
+export interface ThemeContextType {
   theme: Theme
   themeName: ThemeName
   accentName: AccentName
@@ -31,7 +31,8 @@ interface ThemeProviderProps {
   children: React.ReactNode
 }
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
+/** Exported for Storybook, which provides a fixed theme from its toolbar. The app uses ThemeProvider */
+export const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
 const isThemeName = (value: string | null): value is ThemeName => value !== null && value in themePalettes
 const isAccentName = (value: string | null): value is AccentName => value !== null && value in accentLabels

@@ -421,7 +421,9 @@ rabbithole.app/
 ├── remote/                          # remoteManager (SignalR connection, device list, commands) and deviceId
 ├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (finds Cast devices and starts a cast on one),
 │                                    # android-auto (the car's media library service, player and sign-in)
-└── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
+├── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
+├── .storybook/                      # Storybook config: main.ts, preview.tsx (theme and accent toolbar), StoryTheme
+└── vitest.config.mts                # runs every story as a test in Chromium (`npm test`)
 ```
 
 ### Rules
@@ -458,6 +460,14 @@ rabbithole.app/
   device's spoken-word speed, and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
   An audiobook plays as its whole list of parts; a chapter is a part plus a start time, so a single-file book's chapters are seeks.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
+- **Stories.** Render-only components get a `<Component>.stories.tsx` beside them (Storybook with React Native Web and Vite):
+  one story per state worth seeing (loading, empty, failed, long names, spoken word, ...), args built from the `interfaces/api`
+  types, callbacks as `fn()`. `npm run storybook` shows them, with the theme and accent picked in the toolbar
+  (`.storybook/StoryTheme` provides a fixed `ThemeContext`). `npm test` runs every story in Chromium through Vitest: a story fails
+  if it throws, has an accessibility violation (`a11y: { test: 'error' }`), or its `play` steps fail. Use `play` for behaviour
+  worth pinning down (which callback a button calls, what's hidden when). Find elements by role and accessible name, as a
+  screen reader would. Locally Vitest uses Playwright's Chromium (`npx playwright install chromium`), or the one at `CHROMIUM_PATH`.
+  Stories don't replace logic tests: they only see props in, pixels and callbacks out.
   Write single quotes, no semicolons. No `setState` inside `useEffect` to sync from props: seed state from props and remount with a `key`.
 
 ### Styling and themes
@@ -537,7 +547,8 @@ rabbithole.app/
 - Nginx Proxy Manager in front of both: SSL. On the API, `proxy_buffering off;` (Range requests for seeking) and websockets on.
 - **`ci.yml`** (PRs and pushes to main):
   - **api:** `dotnet restore` → `dotnet format --verify-no-changes` → `dotnet build -c Release` → `dotnet test`.
-  - **app:** `npm ci` → `npx expo lint -- --max-warnings 0` → `npx tsc --noEmit` → `npx expo export -p web` → advisory `npx expo install --check`.
+  - **app:** `npm ci` → `npx expo lint -- --max-warnings 0` → `npx tsc --noEmit` → `npm test` (the stories, in Chromium) →
+    `npx expo export -p web` → advisory `npx expo install --check`.
   - **desktop:** `npm ci` → lint → build.
   - **images:** `docker build -f Dockerfile.api .` and `docker build -f Dockerfile.web .`
 - **`PushToDocker.yml`**: build and push `192.168.1.100:5000/rabbitholeapi:latest` and `rabbitholeweb:latest` on main via the
@@ -571,4 +582,5 @@ rabbithole.app/
 4. New app data has an interface in `interfaces/api`, a `QueryKeys` entry, and uses `apiClient` and the mutation hooks.
 5. Expected failures are `Result`s, not exceptions.
 6. No colours outside `constants/theme.ts`; platform differences only in `.native.ts` / `.web.ts` files.
-7. `dotnet format`, `dotnet test`, `npx expo lint`, `npx tsc --noEmit` and `npx expo export -p web` all pass.
+7. `dotnet format`, `dotnet test`, `npx expo lint`, `npx tsc --noEmit`, `npm test` and `npx expo export -p web` all pass.
+8. New or changed render-only components have stories for their states.

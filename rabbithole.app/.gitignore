@@ -11,3 +11,6 @@ expo-env.d.ts
 .env*.local
 npm-debug.*
 .DS_Store
+
+*storybook.log
+storybook-static

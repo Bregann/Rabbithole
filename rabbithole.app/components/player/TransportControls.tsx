@@ -70,6 +70,7 @@ export default function TransportControls(props: TransportControlsProps) {
         />
         {isBuffering && isPlaying && (
           <ActivityIndicator
+            accessibilityLabel="Buffering"
             color={theme.colours.accent}
             style={{ position: 'absolute', top: -4, left: -4, width: playSize + 8, height: playSize + 8 }}
             pointerEvents="none"
