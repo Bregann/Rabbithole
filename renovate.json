@@ -149,6 +149,13 @@
         "eslint"
       ],
       "allowedVersions": "<10"
+    },
+    {
+      "description": "Hold TypeScript below 7 until typescript-eslint (the ESLint parser) supports it: its peer range is <6.1.0 as of 8.74. Remove this rule then.",
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<7"
     }
   ],
   "lockFileMaintenance": {
