@@ -33,7 +33,8 @@ export default function MenuItem({ icon, label, onPress, destructive, compact, s
       ]}
     >
       <Icon name={icon} size={compact ? 18 : 20} colour={colour} />
-      <Text style={[styles.menuItemLabel, compact && styles.menuItemLabelCompact, { color: colour }]} numberOfLines={1}>{label}</Text>
+      {/* The icon carries the accent: accent text on the menu's surface is too faint to read at this size */}
+      <Text style={[styles.menuItemLabel, compact && styles.menuItemLabelCompact]} numberOfLines={1}>{label}</Text>
       {selected && <Icon name="check" size={compact ? 16 : 18} colour={colour} />}
     </Pressable>
   )

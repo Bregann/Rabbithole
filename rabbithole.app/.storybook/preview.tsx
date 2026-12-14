@@ -42,7 +42,15 @@ export default definePreview({
   parameters: {
     layout: 'fullscreen',
     // A story fails its test when it has an accessibility problem, not just a warning in the panel
-    a11y: { test: 'error' },
+    a11y: {
+      test: 'error',
+      config: {
+        rules: [
+          // React Native Web gives a sheet's backdrop aria-modal a moment before its dialog role, while it opens
+          { id: 'aria-allowed-attr', selector: '*:not([aria-modal]:not([role]))' },
+        ],
+      },
+    },
     // Tests run at 1200 × 900, the desktop layout. A story picks the phone layout with globals: { viewport: { value: 'phone' } }
     viewport: {
       options: {

@@ -29,7 +29,7 @@ export default function ActionsMenu({ anchor, title, subtitle, coverArtId, round
   const { isDesktop } = useResponsive()
 
   if (anchor !== null && isDesktop) {
-    return <ContextMenu anchor={anchor} onClose={onClose}><View accessibilityRole="menu" accessibilityLabel={title}>{children(true)}</View></ContextMenu>
+    return <ContextMenu anchor={anchor} label={title} onClose={onClose}>{children(true)}</ContextMenu>
   }
 
   return (
