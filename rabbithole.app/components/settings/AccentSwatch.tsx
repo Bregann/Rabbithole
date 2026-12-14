@@ -22,7 +22,8 @@ export default function AccentSwatch({ accent, themeName, selected, onPress }: A
     <Pressable
       onPress={onPress}
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      // The web drops accessibilityState, so the choice is an aria prop
+      aria-checked={selected}
       accessibilityLabel={`${accentLabels[accent]} accent`}
       style={[styles.accentSwatch, selected && { borderColor: colour }]}
     >
