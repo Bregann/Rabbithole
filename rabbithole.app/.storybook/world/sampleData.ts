@@ -5,6 +5,8 @@ import type { LyricsLineItem } from '@/interfaces/api/lyrics/GetLyricsDto'
 import type { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import type { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import type { ReleaseItem } from '@/interfaces/api/requests/GetReleasesDto'
+import type { GetRequestArtistDto, RequestArtistAlbumItem } from '@/interfaces/api/requests/GetRequestArtistDto'
+import type { RequestableAlbumItem, RequestableArtistItem } from '@/interfaces/api/requests/SearchRequestablesDto'
 import type { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
 import type { ArtistSummaryItem } from '@/interfaces/api/shared/ArtistSummaryItem'
 import type { PlaylistSummaryItem } from '@/interfaces/api/shared/PlaylistSummaryItem'
@@ -258,3 +260,74 @@ export const releases: ReleaseItem[] = [
   release({ guid: 'release-3', indexer: 'NZBgeek', protocol: 'Usenet', title: 'The.Lowlands-Paper.Moons-WEB-2024', trackCount: 8, ageHours: 2_200 }),
   release({ guid: 'release-4', indexer: 'Nyaa', protocol: 'Torrent', title: 'The Lowlands - Paper Moons (FLAC, transcoded)', sizeBytes: 60_000_000, kbps: 140, sizeVerdict: 'SuspiciouslySmall', seeders: 0, leechers: 0, rejections: ['Not an upgrade for existing album file(s)'] }),
 ]
+
+export const requestArtistAlbum = (overrides: Partial<RequestArtistAlbumItem> = {}): RequestArtistAlbumItem => ({
+  foreignAlbumId: 'mb-album-1',
+  title: 'Harbour Wall',
+  albumType: 'Album',
+  secondaryTypes: [],
+  releaseDate: '2023-04-14',
+  coverUrl: null,
+  trackFileCount: 0,
+  trackCount: 11,
+  state: 'Missing',
+  progress: null,
+  monitored: true,
+  libraryAlbumId: null,
+  requestId: null,
+  requestedBySomeoneElse: false,
+  ...overrides,
+})
+
+export const requestArtistAlbums: RequestArtistAlbumItem[] = [
+  requestArtistAlbum(),
+  requestArtistAlbum({ foreignAlbumId: 'mb-album-2', title: 'Low Tide', releaseDate: '2021-09-03', state: 'Complete', trackFileCount: 10, trackCount: 10, libraryAlbumId: 'al-9' }),
+  requestArtistAlbum({ foreignAlbumId: 'mb-album-3', title: 'Signal Fires', releaseDate: '2019-02-22', state: 'Downloading', progress: 0.42, requestId: 12 }),
+  requestArtistAlbum({ foreignAlbumId: 'mb-album-4', title: 'Shoreline', albumType: 'EP', releaseDate: '2018-06-01', trackCount: 5, trackFileCount: 3, state: 'Partial', requestId: 13 }),
+  requestArtistAlbum({ foreignAlbumId: 'mb-album-5', title: 'Glasshouse', albumType: 'Single', releaseDate: '2024-01-12', trackCount: 2, monitored: false, requestedBySomeoneElse: true }),
+]
+
+export const requestArtist = (overrides: Partial<GetRequestArtistDto> = {}): GetRequestArtistDto => ({
+  foreignArtistId: 'mb-artist-1',
+  name: 'Marlow Pike',
+  disambiguation: 'UK indie band',
+  artistType: 'Group',
+  status: 'continuing',
+  overview: 'Marlow Pike are a four-piece from the north-east coast, writing slow-building songs about harbour towns, night shifts and the sea. Their second album Low Tide was recorded in a disused lifeboat station over one winter, and their third is on its way.',
+  genres: ['Indie', 'Rock', 'Shoegaze'],
+  imageUrl: null,
+  fanartUrl: null,
+  monitored: false,
+  monitoringNewReleases: false,
+  libraryArtistId: null,
+  lidarrUrl: null,
+  requestId: null,
+  refreshing: false,
+  albums: requestArtistAlbums,
+  ...overrides,
+})
+
+export const requestableArtist = (overrides: Partial<RequestableArtistItem> = {}): RequestableArtistItem => ({
+  foreignArtistId: 'mb-artist-1',
+  name: 'Marlow Pike',
+  disambiguation: 'UK indie band',
+  artistType: 'Group',
+  imageUrl: null,
+  genres: ['Indie', 'Rock'],
+  libraryArtist: null,
+  requestId: null,
+  ...overrides,
+})
+
+export const requestableAlbum = (overrides: Partial<RequestableAlbumItem> = {}): RequestableAlbumItem => ({
+  foreignAlbumId: 'mb-album-1',
+  title: 'Harbour Wall',
+  artistName: 'Marlow Pike',
+  foreignArtistId: 'mb-artist-1',
+  year: 2023,
+  albumType: 'Album',
+  coverUrl: null,
+  libraryAlbumId: null,
+  requestId: null,
+  ...overrides,
+})
