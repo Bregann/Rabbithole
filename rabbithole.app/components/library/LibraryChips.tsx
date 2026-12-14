@@ -16,7 +16,7 @@ export default function LibraryChips({ view, onChange, onOpenPodcasts, onOpenAud
   const styles = useThemedStyles(makeLibraryStyles)
 
   return (
-    <View style={styles.chips} accessibilityRole="tablist">
+    <View style={styles.chips} accessibilityRole="toolbar" accessibilityLabel="Library">
       {libraryViews.map((item) => (
         <Chip key={item.view} label={item.label} active={view === item.view} onPress={() => onChange(item.view)} />
       ))}
