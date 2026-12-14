@@ -17,7 +17,7 @@ export default function IconRail({ active, username, onNavigate }: IconRailProps
   const styles = useThemedStyles(makeLayoutStyles)
 
   return (
-    <View style={styles.rail} accessibilityRole="menu" accessibilityLabel="Main">
+    <View style={styles.rail} role="navigation" accessibilityLabel="Main">
       <View style={styles.railLogo}>
         <Logo size={36} />
       </View>

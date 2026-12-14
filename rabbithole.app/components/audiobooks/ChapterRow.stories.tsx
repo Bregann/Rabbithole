@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
-import { fn } from 'storybook/test'
+import { expect, fn } from 'storybook/test'
 import ChapterRow from './ChapterRow'
 
 const meta = {
@@ -17,7 +17,12 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-export const Current: Story = { args: { isCurrent: true } }
+export const Current: Story = {
+  args: { isCurrent: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: /A Storm from the West/ })).toHaveAttribute('aria-current', 'true')
+  },
+}
 
 /** A long book: the times run past an hour */
 export const HoursIn: Story = {

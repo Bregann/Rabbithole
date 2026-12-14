@@ -3,11 +3,15 @@ import addonA11y from '@storybook/addon-a11y'
 import addonDocs from '@storybook/addon-docs'
 import { definePreview } from '@storybook/react-native-web-vite'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import StoryTheme from './StoryTheme'
 import { StoryWorldOverrides, WorldProvider, clearWorldActions, mergeWorld } from './world/world'
 
 const themeItems = (Object.keys(themePalettes) as ThemeName[]).map((name) => ({ value: name, title: themePalettes[name].label }))
 const accentItems = (Object.keys(accentLabels) as AccentName[]).map((name) => ({ value: name, title: accentLabels[name] }))
+
+// A browser window has no notch or home bar
+const noInsets = { frame: { x: 0, y: 0, width: 0, height: 0 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }
 
 export default definePreview({
   addons: [addonDocs(), addonA11y()],
@@ -25,11 +29,13 @@ export default definePreview({
   decorators: [
     (Story, { globals, parameters }) => (
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <WorldProvider world={mergeWorld(parameters.world as StoryWorldOverrides | undefined)}>
-          <StoryTheme themeName={globals.theme as ThemeName} accentName={globals.accent as AccentName}>
-            <Story />
-          </StoryTheme>
-        </WorldProvider>
+        <SafeAreaProvider initialMetrics={noInsets}>
+          <WorldProvider world={mergeWorld(parameters.world as StoryWorldOverrides | undefined)}>
+            <StoryTheme themeName={globals.theme as ThemeName} accentName={globals.accent as AccentName}>
+              <Story />
+            </StoryTheme>
+          </WorldProvider>
+        </SafeAreaProvider>
       </GestureHandlerRootView>
     ),
   ],

@@ -27,7 +27,7 @@ export default function PhoneTabBar({ active, bottomInset, onNavigate }: PhoneTa
             onPress={() => onNavigate(item.id)}
             accessibilityRole="tab"
             accessibilityLabel={item.label}
-            accessibilityState={{ selected: isActive }}
+            aria-selected={isActive}
           >
             {isActive && <View style={styles.tabIndicator} />}
             <Icon name={item.icon} size={24} colour={isActive ? theme.colours.text : theme.colours.muted} />

@@ -20,7 +20,8 @@ export default function RailButton({ icon, label, active, onPress }: RailButtonP
       onPress={onPress}
       accessibilityRole="link"
       accessibilityLabel={label}
-      accessibilityState={{ selected: active }}
+      // The page you're on, as a web page marks it in its navigation
+      aria-current={active ? 'page' : undefined}
       style={({ pressed }) => [styles.railButton, (active || pressed) && styles.railButtonActive]}
     >
       <Icon name={icon} size={22} colour={active ? theme.colours.text : theme.colours.muted} />

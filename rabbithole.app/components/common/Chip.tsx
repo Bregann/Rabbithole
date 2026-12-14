@@ -15,7 +15,9 @@ export default function Chip({ label, active, onPress }: ChipProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      // accessibilityState for Android; React Native Web only reads the aria props
       accessibilityState={{ selected: active }}
+      aria-pressed={active}
       style={({ pressed }) => [styles.chip, active && styles.chipActive, pressed && styles.buttonPressed]}
     >
       <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{label}</Text>
