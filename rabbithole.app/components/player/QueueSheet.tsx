@@ -90,7 +90,8 @@ export default function QueueSheet({ onClose, ...content }: QueueSheetProps) {
   return (
     <View style={styles.queueSheetLayer}>
       <Animated.View style={[styles.queueSheetBackdrop, backdropStyle]}>
-        <Pressable style={styles.queueSheetBackdropPress} onPress={() => slideOut()} accessibilityLabel="Close queue" />
+        {/* Tap behind the sheet to close it; screen readers have the close button */}
+        <Pressable style={styles.queueSheetBackdropPress} onPress={() => slideOut()} accessible={false} />
       </Animated.View>
       <Animated.View style={[styles.queueSheet, { top: insets.top + TOP_GAP }, sheetStyle]} accessibilityLabel="Queue">
         <GestureDetector gesture={pan}>

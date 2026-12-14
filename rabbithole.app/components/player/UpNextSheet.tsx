@@ -23,7 +23,7 @@ export default function UpNextSheet({ upcoming, upcomingStart, onOpenQueue, onPl
 
   return (
     <View style={styles.upNext}>
-      <Pressable onPress={onOpenQueue} accessibilityRole="button" accessibilityLabel="Show the whole queue">
+      <Pressable onPress={onOpenQueue} accessibilityRole="button" accessibilityHint="Shows the whole queue">
         <View style={styles.upNextHandle} />
         <View style={styles.upNextHeader}>
           <Text style={common.monoLabel}>UP NEXT · SWIPE UP FOR QUEUE</Text>

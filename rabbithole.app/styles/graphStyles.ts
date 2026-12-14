@@ -70,7 +70,7 @@ export const makeGraphStyles = (theme: Theme) => StyleSheet.create({
     fontFamily: theme.fonts.mono,
     fontSize: 10,
     letterSpacing: 0.8,
-    color: theme.colours.faint,
+    color: theme.colours.subtle,
   },
 
   // Panel

@@ -5,7 +5,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono'
 import { useFonts } from 'expo-font'
 import { useMemo } from 'react'
-import { View } from 'react-native'
+import { View, useWindowDimensions } from 'react-native'
 
 interface StoryThemeProps {
   themeName: ThemeName
@@ -26,6 +26,8 @@ export default function StoryTheme({ themeName, accentName, children }: StoryThe
     JetBrainsMono_500Medium,
   })
 
+  const { height } = useWindowDimensions()
+
   const value = useMemo<ThemeContextType>(() => ({
     theme: buildTheme(themeName, accentName),
     themeName,
@@ -39,7 +41,8 @@ export default function StoryTheme({ themeName, accentName, children }: StoryThe
 
   return (
     <ThemeContext.Provider value={value}>
-      <View style={{ flex: 1, padding: 24, backgroundColor: value.theme.colours.background }}>{children}</View>
+      {/* At least the window's height: the test runner's container is only as tall as its content */}
+      <View style={{ flex: 1, minHeight: height, padding: 24, backgroundColor: value.theme.colours.background }}>{children}</View>
     </ThemeContext.Provider>
   )
 }

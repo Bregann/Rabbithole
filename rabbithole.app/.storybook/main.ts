@@ -34,7 +34,11 @@ const toAliasList = (alias: unknown): Alias[] => Array.isArray(alias)
 export default defineMain({
   stories: ['../components/**/*.stories.tsx'],
   addons: ['@storybook/addon-vitest', '@storybook/addon-a11y', '@storybook/addon-docs'],
-  framework: '@storybook/react-native-web-vite',
+  framework: {
+    name: '@storybook/react-native-web-vite',
+    // Expo's bundler runs the worklets Babel plugin; without it Reanimated's animated styles never update on the web
+    options: { pluginReactOptions: { babel: { plugins: ['react-native-worklets/plugin'] } } },
+  },
   core: { disableTelemetry: true },
   viteFinal: (config) => ({
     ...config,

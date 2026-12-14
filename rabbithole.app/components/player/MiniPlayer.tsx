@@ -31,7 +31,7 @@ export default function MiniPlayer({ song, isPlaying, bottom, onOpen, onTogglePl
   return (
     <View style={[styles.mini, { bottom }]}>
       <PlayerSwipeArea style={styles.miniSwipe} onNext={onNext} onPrevious={onPrevious} onSwipeUp={onOpen}>
-        <Pressable style={styles.miniInfo} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Now playing: ${song.title}. Open player`}>
+        <Pressable style={styles.miniInfo} onPress={onOpen} accessibilityRole="button" accessibilityHint="Opens the player">
           <Cover coverArtId={song.coverArtId} size={42} radius={3} />
           <View style={styles.songText}>
             <Text style={styles.miniTitle} numberOfLines={1}>{song.title}</Text>
