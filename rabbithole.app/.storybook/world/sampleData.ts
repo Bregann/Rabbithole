@@ -1,3 +1,6 @@
+import { coverArtUrl } from '@/helpers/api/mediaUrls'
+import type { GetArtistGraphDto, GraphArtistItem } from '@/interfaces/api/discover/GetArtistGraphDto'
+import type { TopTrackItem } from '@/interfaces/api/discover/GetArtistTopTracksDto'
 import type { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import type { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import type { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
@@ -180,3 +183,38 @@ export const playlistDetail = (overrides: Partial<GetPlaylistDto> = {}): GetPlay
   songs: albumSongs.map((s, i) => ({ ...s, artistName: artists[i % artists.length].name, artistId: artists[i % artists.length].id })),
   ...overrides,
 })
+
+const graphArtist = (deezerId: number, name: string, ring: number, fanCount: number, libraryArtist: ArtistSummaryItem | null = null): GraphArtistItem => ({
+  deezerId,
+  name,
+  pictureUrl: coverArtUrl(`deezer-${deezerId}`, 120),
+  fanCount,
+  ring,
+  libraryArtist,
+})
+
+/** The artist graph around The Lowlands: five related artists (two in the library), and a few of theirs */
+export const artistGraph: GetArtistGraphDto = {
+  centre: graphArtist(1, 'The Lowlands', 0, 48_200, artists[0]),
+  artists: [
+    graphArtist(2, 'Marlow Pike', 1, 31_900, artists[1]),
+    graphArtist(3, 'Fenwick Lane', 1, 12_400),
+    graphArtist(4, 'Harbour Wall', 1, 88_000),
+    graphArtist(5, 'Neon Orchard', 1, 6_100, artists[2]),
+    graphArtist(6, 'Paper Kites Club', 1, 240_500),
+    graphArtist(7, 'Slow Lanterns', 2, 3_200),
+    graphArtist(8, 'Weather Station', 2, 19_800),
+    graphArtist(9, 'The Quiet Hours', 2, 51_000),
+  ],
+  links: [
+    { fromId: 1, toId: 2 }, { fromId: 1, toId: 3 }, { fromId: 1, toId: 4 }, { fromId: 1, toId: 5 }, { fromId: 1, toId: 6 },
+    { fromId: 3, toId: 7 }, { fromId: 4, toId: 8 }, { fromId: 6, toId: 9 }, { fromId: 2, toId: 3 },
+  ],
+}
+
+export const topTracks: TopTrackItem[] = [
+  { deezerId: 31, title: 'Glass Harbour', albumTitle: 'Weather Reports', durationSeconds: 214, coverUrl: coverArtUrl('deezer-album-31', 80), hasPreview: true },
+  { deezerId: 32, title: 'North Light', albumTitle: 'Weather Reports', durationSeconds: 251, coverUrl: coverArtUrl('deezer-album-31', 80), hasPreview: true },
+  { deezerId: 33, title: 'Undertow', albumTitle: 'Small Hours', durationSeconds: 189, coverUrl: coverArtUrl('deezer-album-33', 80), hasPreview: true },
+  { deezerId: 34, title: 'Last Ferry (Live at the Old Fire Station)', albumTitle: null, durationSeconds: 302, coverUrl: null, hasPreview: false },
+]

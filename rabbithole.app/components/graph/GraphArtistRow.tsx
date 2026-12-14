@@ -19,7 +19,7 @@ export default function GraphArtistRow({ artist, onPress }: GraphArtistRowProps)
   const owned = artist.libraryArtist !== null
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={artist.name} style={styles.row}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={styles.row}>
       <Cover coverArtId={null} imageUrl={artist.pictureUrl} size={48} radius={24} fallbackIcon="person" />
       <View style={styles.rowText}>
         <Text style={styles.rowTitle} numberOfLines={1}>{artist.name}</Text>
