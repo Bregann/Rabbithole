@@ -1,3 +1,5 @@
+import type { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
+import type { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import type { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
 import type { ArtistSummaryItem } from '@/interfaces/api/shared/ArtistSummaryItem'
 import type { PlaylistSummaryItem } from '@/interfaces/api/shared/PlaylistSummaryItem'
@@ -155,5 +157,26 @@ export const remoteDevice = (overrides: Partial<RemoteDevice> = {}): RemoteDevic
   positionSeconds: 74,
   volume: 0.7,
   receivedAt: Date.now(),
+  ...overrides,
+})
+
+/** Paper Moons as its page has it */
+export const albumDetail = (overrides: Partial<GetAlbumDto> = {}): GetAlbumDto => ({
+  ...album(),
+  genre: 'Indie Pop',
+  genres: ['Indie Pop', 'Dream Pop'],
+  durationSeconds: albumSongs.reduce((total, s) => total + s.durationSeconds, 0),
+  isFavourite: false,
+  songs: albumSongs,
+  ...overrides,
+})
+
+/** Late Night Drives as its page has it: songs from across the library */
+export const playlistDetail = (overrides: Partial<GetPlaylistDto> = {}): GetPlaylistDto => ({
+  ...playlist(),
+  comment: 'For the drive home after midnight',
+  ownerName: 'ben',
+  canEdit: true,
+  songs: albumSongs.map((s, i) => ({ ...s, artistName: artists[i % artists.length].name, artistId: artists[i % artists.length].id })),
   ...overrides,
 })
