@@ -23,7 +23,7 @@ export default function WrapUpHeader({ title, years, selectedYear, importing, co
       <Text style={styles.kicker}>YOUR YEAR IN RABBITHOLE</Text>
       <Text style={[pageStyles.title, compact && pageStyles.titleCompact]} accessibilityRole="header">{title}</Text>
       {years.length > 1 && (
-        <View style={styles.years} accessibilityRole="tablist">
+        <View style={styles.years} accessibilityRole="toolbar" accessibilityLabel="Year">
           {years.map((year) => (
             <Chip key={year} label={String(year)} active={year === selectedYear} onPress={() => onSelectYear(year)} />
           ))}

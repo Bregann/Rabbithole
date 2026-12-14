@@ -22,6 +22,9 @@ export const hourName = (hour: number): string => {
   return hour < 12 ? `${hour}am` : `${hour - 12}pm`
 }
 
+/** "midnight to 1am", ... for the hour chart's readout */
+export const HOUR_NAMES = Array.from({ length: 24 }, (_, hour) => `${hourName(hour)} to ${hourName((hour + 1) % 24)}`)
+
 /** The index of the biggest value, or null when they're all zero */
 export const peakIndex = (values: number[]): number | null => {
   let best: number | null = null
