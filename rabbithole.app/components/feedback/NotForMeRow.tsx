@@ -37,7 +37,7 @@ export default function NotForMeRow({ item, onOpen, onRemove }: NotForMeRowProps
   return (
     <View style={styles.row}>
       {onOpen !== null
-        ? <Pressable style={styles.rowMain} onPress={onOpen} accessibilityRole="link" accessibilityLabel={`Go to ${item.name}`}>{main}</Pressable>
+        ? <Pressable style={styles.rowMain} onPress={onOpen} accessibilityRole="link">{main}</Pressable>
         : <View style={styles.rowMain}>{main}</View>}
       <IconButton icon="close" label={`Take ${item.name} off Not for me`} onPress={onRemove} />
     </View>
