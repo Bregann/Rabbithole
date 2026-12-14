@@ -11,7 +11,7 @@ interface MenuItemProps {
   destructive?: boolean
   /** Tighter rows with a hover highlight, for the desktop right-click menu */
   compact?: boolean
-  /** Marks the chosen option with a tick, e.g. the device that's playing */
+  /** Marks the chosen option with a tick, e.g. the device that's playing. A row with this is a radio button, so put it in a radio group */
   selected?: boolean
 }
 
@@ -23,8 +23,8 @@ export default function MenuItem({ icon, label, onPress, destructive, compact, s
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="menuitem"
-      accessibilityState={selected !== undefined ? { selected } : undefined}
+      accessibilityRole={selected !== undefined ? 'radio' : 'menuitem'}
+      aria-checked={selected}
       style={({ pressed, hovered }) => [
         styles.menuItem,
         compact && styles.menuItemCompact,

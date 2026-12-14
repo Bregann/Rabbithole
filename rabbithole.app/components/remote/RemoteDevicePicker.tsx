@@ -31,7 +31,7 @@ export default function RemoteDevicePicker(props: RemoteDevicePickerProps) {
     : `${thisIsPlaying ? '' : 'Paused · '}${thisSong.title} · ${thisSong.artistName}`
 
   return (
-    <ModalSheet visible={visible} onClose={onClose}>
+    <ModalSheet visible={visible} label="Your devices" onClose={onClose}>
       <Text style={common.modalTitle}>Your devices</Text>
       <View style={styles.pickerList}>
         <RemoteDeviceRow icon="devices" name="This device" subtitle={thisSubtitle} selected={controlledId === null} onPress={onSelectThisDevice} />

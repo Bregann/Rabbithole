@@ -108,7 +108,7 @@ export default function GraphScreen() {
       )}
 
       {!isDesktop && (
-        <ModalSheet visible={panelOpen && selected !== null} onClose={() => setPanelOpen(false)}>
+        <ModalSheet visible={panelOpen && selected !== null} label={selected?.name ?? 'Artist'} onClose={() => setPanelOpen(false)}>
           {panel}
         </ModalSheet>
       )}
