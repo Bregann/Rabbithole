@@ -22,13 +22,13 @@ export default function ReleaseCard({ release, expectedTrackCount, grabbing, dis
   const styles = useThemedStyles(makeReleaseStyles)
 
   return (
-    <View style={[styles.card, release.isUnavailable && styles.rowUnavailable]}>
+    <View style={styles.card}>
       <View style={styles.cardTop}>
         <ProtocolBadge protocol={release.protocol} />
         <Text style={styles.releaseIndexer} numberOfLines={1}>{`${release.indexer.toUpperCase()} · ${formatAge(release.ageHours)}`}</Text>
         {release.isRecommended && <Text style={styles.recommendedTag}>RECOMMENDED</Text>}
       </View>
-      <Text style={styles.releaseTitle} numberOfLines={3}>{release.title}</Text>
+      <Text style={[styles.releaseTitle, release.isUnavailable && styles.titleUnavailable]} numberOfLines={3}>{release.title}</Text>
       <View style={styles.cardFacts}>
         <Text style={styles.fact}>{release.quality}</Text>
         <ReleaseSize release={release} />

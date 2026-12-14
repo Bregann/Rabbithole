@@ -4,6 +4,7 @@ import type { TopTrackItem } from '@/interfaces/api/discover/GetArtistTopTracksD
 import type { LyricsLineItem } from '@/interfaces/api/lyrics/GetLyricsDto'
 import type { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import type { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
+import type { ReleaseItem } from '@/interfaces/api/requests/GetReleasesDto'
 import type { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
 import type { ArtistSummaryItem } from '@/interfaces/api/shared/ArtistSummaryItem'
 import type { PlaylistSummaryItem } from '@/interfaces/api/shared/PlaylistSummaryItem'
@@ -230,3 +231,30 @@ const harbourLights = [
 export const syncedLyrics: LyricsLineItem[] = harbourLights.map((text, i) => ({ startMs: 12_000 + i * 4_200, text }))
 
 export const plainLyrics: LyricsLineItem[] = harbourLights.map((text) => ({ startMs: null, text }))
+
+export const release = (overrides: Partial<ReleaseItem> = {}): ReleaseItem => ({
+  guid: 'release-1',
+  indexerId: 1,
+  indexer: 'Soulseek',
+  protocol: 'Soulseek',
+  title: 'The Lowlands - Paper Moons (2024) [FLAC 24-96]',
+  sizeBytes: 367_001_600,
+  trackCount: 10,
+  kbps: 905,
+  quality: 'FLAC 24bit',
+  seeders: null,
+  leechers: null,
+  rejections: [],
+  ageHours: 30,
+  sizeVerdict: 'Expected',
+  isUnavailable: false,
+  isRecommended: false,
+  ...overrides,
+})
+
+export const releases: ReleaseItem[] = [
+  release({ isRecommended: true }),
+  release({ guid: 'release-2', indexer: 'Nyaa', protocol: 'Torrent', title: 'The Lowlands - Paper Moons [MP3 320]', sizeBytes: 98_000_000, kbps: 320, quality: 'MP3 320', seeders: 14, leechers: 2, ageHours: 400 }),
+  release({ guid: 'release-3', indexer: 'NZBgeek', protocol: 'Usenet', title: 'The.Lowlands-Paper.Moons-WEB-2024', trackCount: 8, ageHours: 2_200 }),
+  release({ guid: 'release-4', indexer: 'Nyaa', protocol: 'Torrent', title: 'The Lowlands - Paper Moons (FLAC, transcoded)', sizeBytes: 60_000_000, kbps: 140, sizeVerdict: 'SuspiciouslySmall', seeders: 0, leechers: 0, rejections: ['Not an upgrade for existing album file(s)'] }),
+]
