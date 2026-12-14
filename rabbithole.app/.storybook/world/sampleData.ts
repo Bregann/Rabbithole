@@ -1,0 +1,159 @@
+import type { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
+import type { ArtistSummaryItem } from '@/interfaces/api/shared/ArtistSummaryItem'
+import type { PlaylistSummaryItem } from '@/interfaces/api/shared/PlaylistSummaryItem'
+import type { PodcastEpisodeItem } from '@/interfaces/api/shared/PodcastEpisodeItem'
+import type { SongItem } from '@/interfaces/api/shared/SongItem'
+import type { CastDevice } from '@/interfaces/cast/CastDevice'
+import type { RemoteDevice } from '@/interfaces/remote/RemoteDevice'
+
+/** Sample library for stories, from the mock library's made-up artists. Covers are drawn from the ids (mocks/mediaUrls) */
+export const song = (overrides: Partial<SongItem> = {}): SongItem => ({
+  id: 'so-1',
+  title: 'Harbour Lights',
+  artistName: 'The Lowlands',
+  artistId: 'ar-1',
+  albumName: 'Paper Moons',
+  albumId: 'al-1',
+  podcastId: null,
+  audiobookId: null,
+  coverArtId: 'al-1',
+  contentType: 'audio/flac',
+  durationSeconds: 222,
+  trackNumber: 1,
+  isFavourite: false,
+  playCount: 86,
+  kind: 'Song',
+  ...overrides,
+})
+
+const paperMoons = ['Harbour Lights', 'Paper Cranes', 'Driftwood', 'Quiet Engine', 'Morning Static', 'Lanterns', 'Low Tide', 'Coastline']
+
+/** Paper Moons, in order */
+export const albumSongs: SongItem[] = paperMoons.map((title, i) => song({
+  id: `so-${i + 1}`,
+  title,
+  trackNumber: i + 1,
+  durationSeconds: 170 + ((i * 47) % 110),
+  isFavourite: i === 0 || i === 5,
+  playCount: Math.max(0, 86 - i * 11),
+}))
+
+export const episode = (overrides: Partial<SongItem> = {}): SongItem => song({
+  id: 'episode-12',
+  title: 'The bakery at 3am',
+  artistName: 'Night Shift',
+  artistId: null,
+  albumName: 'Night Shift',
+  albumId: null,
+  podcastId: 4,
+  coverArtId: 'podcast-4',
+  contentType: 'audio/mpeg',
+  durationSeconds: 2_520,
+  trackNumber: null,
+  playCount: 0,
+  kind: 'Episode',
+  ...overrides,
+})
+
+export const audiobookPart = (overrides: Partial<SongItem> = {}): SongItem => song({
+  id: 'bookpart-3',
+  title: 'A Storm from the West',
+  artistName: 'Ada Wren',
+  artistId: null,
+  albumName: 'The Lantern Keeper',
+  albumId: null,
+  audiobookId: 1,
+  coverArtId: 'audiobook-1',
+  contentType: 'audio/mp4',
+  durationSeconds: 1_840,
+  trackNumber: 3,
+  playCount: 0,
+  kind: 'AudiobookPart',
+  ...overrides,
+})
+
+export const podcastEpisode = (overrides: Partial<PodcastEpisodeItem> = {}): PodcastEpisodeItem => ({
+  id: '12',
+  podcastId: 4,
+  podcastTitle: 'Night Shift',
+  title: 'The bakery at 3am',
+  summary: 'Episode 4 of Night Shift. Conversations with the people who keep things running while everyone sleeps.',
+  publishedAt: '2026-12-12T06:00:00Z',
+  durationSeconds: 2_520,
+  coverArtId: 'podcast-4',
+  contentType: 'audio/mpeg',
+  seasonNumber: 1,
+  episodeNumber: 4,
+  positionSeconds: 0,
+  isPlayed: false,
+  ...overrides,
+})
+
+export const album = (overrides: Partial<AlbumSummaryItem> = {}): AlbumSummaryItem => ({
+  id: 'al-1',
+  name: 'Paper Moons',
+  artistName: 'The Lowlands',
+  artistId: 'ar-1',
+  coverArtId: 'al-1',
+  year: 2024,
+  songCount: 8,
+  ...overrides,
+})
+
+export const albums: AlbumSummaryItem[] = [
+  album(),
+  album({ id: 'al-2', name: 'Saltwater Hymns', artistName: 'Marlow Pike', artistId: 'ar-2', coverArtId: 'al-2', year: 2023, songCount: 6 }),
+  album({ id: 'al-3', name: 'Static Bloom', artistName: 'Neon Orchard', artistId: 'ar-3', coverArtId: 'al-3', year: 2025, songCount: 7 }),
+  album({ id: 'al-4', name: 'Low Orbit', artistName: 'Kestrel & Vine', artistId: 'ar-4', coverArtId: 'al-4', year: 2022, songCount: 6 }),
+  album({ id: 'al-5', name: 'After Hours Radio', artistName: 'Juno Grey', artistId: 'ar-5', coverArtId: 'al-5', year: 2024, songCount: 5 }),
+  album({ id: 'al-6', name: 'Northbound', artistName: 'The Tall Pines', artistId: 'ar-6', coverArtId: 'al-6', year: 1998, songCount: 7 }),
+]
+
+export const artist = (overrides: Partial<ArtistSummaryItem> = {}): ArtistSummaryItem => ({
+  id: 'ar-1',
+  name: 'The Lowlands',
+  coverArtId: 'ar-1',
+  albumCount: 1,
+  ...overrides,
+})
+
+export const artists: ArtistSummaryItem[] = [
+  artist(),
+  artist({ id: 'ar-2', name: 'Marlow Pike', coverArtId: 'ar-2' }),
+  artist({ id: 'ar-3', name: 'Neon Orchard', coverArtId: 'ar-3' }),
+  artist({ id: 'ar-7', name: 'Ada Wren', coverArtId: 'ar-7', albumCount: 2 }),
+]
+
+export const playlist = (overrides: Partial<PlaylistSummaryItem> = {}): PlaylistSummaryItem => ({
+  id: 'pl-1',
+  name: 'Late Night Drives',
+  coverArtId: 'pl-1',
+  songCount: 8,
+  durationSeconds: 1_740,
+  ...overrides,
+})
+
+export const playlists: PlaylistSummaryItem[] = [
+  playlist(),
+  playlist({ id: 'pl-2', name: 'Gym Rotation', coverArtId: 'pl-2', songCount: 7, durationSeconds: 1_500 }),
+  playlist({ id: 'pl-3', name: 'Sunday Kitchen', coverArtId: 'pl-3', songCount: 6, durationSeconds: 1_440 }),
+]
+
+export const castDevices: CastDevice[] = [
+  { id: 'chromecast-1', kind: 'chromecast', name: 'Living Room', model: 'Google Nest Mini', hasScreen: false },
+  { id: 'chromecast-2', kind: 'chromecast', name: 'Bedroom TV', model: 'Chromecast with Google TV', hasScreen: true },
+  { id: 'sonos-1', kind: 'sonos', name: 'Kitchen', model: 'Sonos One', hasScreen: false },
+  { id: 'dlna-1', kind: 'dlna', name: 'Study Amp', model: null, hasScreen: false },
+]
+
+export const remoteDevice = (overrides: Partial<RemoteDevice> = {}): RemoteDevice => ({
+  deviceId: 'device-desktop',
+  name: 'Desktop on Windows',
+  kind: 'Desktop',
+  currentSong: song(),
+  isPlaying: true,
+  positionSeconds: 74,
+  volume: 0.7,
+  receivedAt: Date.now(),
+  ...overrides,
+})

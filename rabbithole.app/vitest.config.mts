@@ -5,9 +5,15 @@ import { defineConfig } from 'vitest/config'
 
 // Every story is a test: it renders in a real Chromium, fails if it throws or has an accessibility problem, and runs its
 // play function (clicks, typing, checks) if it has one. Run them with `npm test`, or from the Storybook UI.
+// The unit project holds plain tests (`*.test.ts`), such as the check that every component has stories.
 export default defineConfig({
   test: {
     projects: [
+      {
+        // Plain tests that need no browser, such as the check that every component has stories
+        extends: true,
+        test: { name: 'unit', environment: 'node', include: ['**/*.test.ts'], exclude: ['node_modules/**'] },
+      },
       {
         extends: true,
         plugins: [storybookTest({ configDir: path.join(import.meta.dirname, '.storybook') })],
