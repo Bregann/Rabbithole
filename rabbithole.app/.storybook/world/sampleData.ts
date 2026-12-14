@@ -1,6 +1,7 @@
 import { coverArtUrl } from '@/helpers/api/mediaUrls'
 import type { GetArtistGraphDto, GraphArtistItem } from '@/interfaces/api/discover/GetArtistGraphDto'
 import type { TopTrackItem } from '@/interfaces/api/discover/GetArtistTopTracksDto'
+import type { LyricsLineItem } from '@/interfaces/api/lyrics/GetLyricsDto'
 import type { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import type { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
 import type { AlbumSummaryItem } from '@/interfaces/api/shared/AlbumSummaryItem'
@@ -218,3 +219,14 @@ export const topTracks: TopTrackItem[] = [
   { deezerId: 33, title: 'Undertow', albumTitle: 'Small Hours', durationSeconds: 189, coverUrl: coverArtUrl('deezer-album-33', 80), hasPreview: true },
   { deezerId: 34, title: 'Last Ferry (Live at the Old Fire Station)', albumTitle: null, durationSeconds: 302, coverUrl: null, hasPreview: false },
 ]
+
+const harbourLights = [
+  'Down where the water meets the wall', 'The harbour lights come on', 'One by one they find the tide', 'And hold it till the dawn', '',
+  'I kept a lantern by the door', 'For every boat that came', 'You never saw it burning there', 'I left it all the same', '',
+  'So I will wait', 'By the harbour lights', 'Till the morning finds us', 'On the other side',
+]
+
+/** Harbour Lights, a line every four seconds or so; the blank lines are gaps */
+export const syncedLyrics: LyricsLineItem[] = harbourLights.map((text, i) => ({ startMs: 12_000 + i * 4_200, text }))
+
+export const plainLyrics: LyricsLineItem[] = harbourLights.map((text) => ({ startMs: null, text }))
