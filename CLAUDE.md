@@ -528,7 +528,7 @@ rabbithole.app/
 - Thin Electron shell (main process + preload), **not** electron-react-boilerplate: the UI is the web app.
 - `contextIsolation: true`, `nodeIntegration: false`, sandboxed preload. The preload exposes `window.rabbitholeDesktop` via
   `contextBridge`: what a web page can't do itself for casting (SSDP and HTTP to speakers, mDNS and Cast protocol connections)
-  for Discord Rich Presence (`discord`), and for the play controls on the window's Windows taskbar thumbnail (`taskbar`:
+  for Discord Rich Presence (`discord`), for its own version and updates (`updates`), and for the play controls on the window's Windows taskbar thumbnail (`taskbar`:
   `hooks/player/useTaskbarControls` sends the player's state, the main process draws the buttons and sends their presses back).
   Media keys work through the web app's Media Session. Desktop cache later.
 - The main process answers only the configured server's own pages and only reaches private (home network) addresses
@@ -543,7 +543,9 @@ rabbithole.app/
 - The bridge's shapes are in `src/shared/bridgeTypes.ts` and, for the web app, `interfaces/desktop/DesktopBridge.ts`; change both together.
 - First run asks for the server URL (default `https://rabbithole.bregan.me`); File > Change server (Alt shows the menu).
 - Plain TypeScript compiled with `tsc` (no bundler). `npm start` builds and runs it.
-- electron-builder (Windows NSIS), published to GitHub Releases, auto-updated with `electron-updater`.
+- electron-builder (Windows NSIS), published to GitHub Releases, auto-updated with `electron-updater`: a check at start and
+  every 4 hours, downloaded in the background, installed on quit. The bridge's `updates` gives the web app the version and
+  update state, so Settings shows "Version x", Check for updates and Restart to update, and the rail shows a ready update.
 
 ---
 

@@ -121,7 +121,7 @@ rabbithole.app/
 - A thin shell: main process + preload script. No webpack boilerplate (the UI is the Expo web build).
 - `contextIsolation: true`, `nodeIntegration: false`. The preload exposes only what's needed (media keys now, desktop cache later).
 - First run asks for the server URL (default `https://rabbithole.bregan.me`).
-- Packaged with electron-builder (Windows NSIS installer), published to GitHub Releases, auto-updated with `electron-updater`.
+- Packaged with electron-builder (Windows NSIS installer), published to GitHub Releases, auto-updated with `electron-updater` (checks at start and every 4 hours; Settings shows the version, Check for updates and Restart to update, and the rail shows when an update is ready).
 
 ### Auth
 

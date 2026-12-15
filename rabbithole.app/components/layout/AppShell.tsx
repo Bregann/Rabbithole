@@ -11,6 +11,7 @@ import { useRemote } from '@/context/remoteContext'
 import { NavDestination, activeDestination } from '@/helpers/ui/navigationHelper'
 import { SKIP_BACK_SECONDS } from '@/helpers/ui/podcastHelper'
 import { useResponsive } from '@/hooks/ui/useResponsive'
+import { useDesktopUpdates } from '@/hooks/desktop/useDesktopUpdates'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useToggleFavourite } from '@/hooks/player/useToggleFavourite'
 import { TAB_BAR_HEIGHT, makeLayoutStyles } from '@/styles/layoutStyles'
@@ -41,6 +42,8 @@ export default function AppShell({ children }: AppShellProps) {
   const controlled = remote.controlled
   const toggleFavourite = useToggleFavourite()
   const [queueOpen, setQueueOpen] = useState(true)
+  const desktopUpdates = useDesktopUpdates()
+  const updateReady = desktopUpdates.status?.state === 'ready' ? desktopUpdates.status.newVersion : null
 
   const signedIn = user !== null
   const desktopChrome = signedIn && isDesktop
@@ -79,7 +82,15 @@ export default function AppShell({ children }: AppShellProps) {
   return (
     <View style={[styles.shell, !isDesktop && { paddingTop: insets.top }]}>
       <View style={styles.shellRow}>
-        {desktopChrome && <IconRail active={active} username={user.username} onNavigate={navigate} />}
+        {desktopChrome && (
+          <IconRail
+            active={active}
+            username={user.username}
+            onNavigate={navigate}
+            updateReady={updateReady}
+            onInstallUpdate={desktopUpdates.install}
+          />
+        )}
         <View style={styles.content}>{children}</View>
         {desktopChrome && queueOpen && (
           <QueuePanel

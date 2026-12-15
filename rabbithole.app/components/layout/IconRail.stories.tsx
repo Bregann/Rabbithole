@@ -26,3 +26,12 @@ export const Settings: Story = { args: { active: 'settings' } }
 
 /** On a page the rail has no button for, like an album */
 export const NothingActive: Story = { args: { active: null } }
+
+/** In the desktop app, once an update has downloaded */
+export const UpdateReady: Story = {
+  args: { updateReady: '2026.1216.1', onInstallUpdate: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Restart to update to version 2026.1216.1' }))
+    await expect(args.onInstallUpdate).toHaveBeenCalled()
+  },
+}

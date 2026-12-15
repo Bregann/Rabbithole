@@ -68,6 +68,35 @@ export interface DesktopTaskbar {
 }
 
 /**
+ * Where updating the desktop app has got to. unavailable: a copy run from the source, which can't update itself.
+ * ready: the new version is downloaded and installs when the app restarts
+ */
+export type DesktopUpdateState = 'unavailable' | 'idle' | 'checking' | 'upToDate' | 'downloading' | 'ready' | 'failed'
+
+/** The desktop app's version and how updating it is going */
+export interface DesktopUpdateStatus {
+  version: string
+  state: DesktopUpdateState
+  /** The version being downloaded or ready to install */
+  newVersion: string | null
+  /** 0 to 100 while downloading */
+  percent: number | null
+  /** When it last finished checking, in milliseconds since 1970 */
+  checkedAt: number | null
+}
+
+/** The desktop app updates itself from GitHub Releases; the page shows how that's going and can start it */
+export interface DesktopUpdates {
+  /** Also starts sending onStatus the changes */
+  getStatus: () => Promise<DesktopUpdateStatus>
+  /** Returns the function that stops listening */
+  onStatus: (_listener: (_status: DesktopUpdateStatus) => void) => () => void
+  check: () => Promise<void>
+  /** Closes the app, installs the downloaded update and opens it again */
+  install: () => Promise<void>
+}
+
+/**
  * What the desktop app (rabbithole.desktop) adds to the web app as window.rabbitholeDesktop: the network access
  * a web page doesn't have, so it can play to speakers and show what's playing on Discord. Its preload defines the same shapes (src/shared/bridgeTypes.ts);
  * change both together.
@@ -79,4 +108,6 @@ export interface DesktopBridge {
   discord?: DesktopDiscord
   /** Missing in desktop builds from before the taskbar controls */
   taskbar?: DesktopTaskbar
+  /** Missing in desktop builds from before the version and updates in Settings */
+  updates?: DesktopUpdates
 }

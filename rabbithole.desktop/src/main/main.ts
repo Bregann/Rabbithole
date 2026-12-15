@@ -5,10 +5,11 @@ import { registerDiscordIpc } from './ipc/discordIpc'
 import { registerLocalNetworkIpc } from './ipc/localNetworkIpc'
 import { registerSetupIpc } from './ipc/setupIpc'
 import { registerTaskbarIpc } from './ipc/taskbarIpc'
+import { registerUpdatesIpc } from './ipc/updatesIpc'
 import { focusMainWindow, hasMainWindow, showServer } from './mainWindow'
 import { loadSettings } from './settings'
 import { closeSetupWindow, showSetupWindow } from './setupWindow'
-import { checkForUpdates } from './updater'
+import { startUpdater } from './updater'
 
 // One copy at a time: opening it again brings the running one forward
 if (!app.requestSingleInstanceLock()) {
@@ -22,6 +23,7 @@ if (!app.requestSingleInstanceLock()) {
     registerChromecastIpc()
     registerDiscordIpc()
     registerTaskbarIpc()
+    registerUpdatesIpc()
     registerSetupIpc((serverUrl) => {
       showServer(serverUrl)
       closeSetupWindow()
@@ -35,7 +37,7 @@ if (!app.requestSingleInstanceLock()) {
       showServer(serverUrl)
     }
 
-    checkForUpdates()
+    startUpdater()
   })
 
   app.on('window-all-closed', () => {
