@@ -33,7 +33,7 @@ namespace Rabbithole.Tests.Extensions
             var result = "The quick brown fox jumps over the lazy dog".TruncateAtWord(20);
 
             // Assert
-            Assert.That(result, Is.EqualTo("The quick brown fox…"));
+            Assert.That(result, Is.EqualTo("The quick brown fox..."));
         }
 
         [Test]
@@ -43,7 +43,7 @@ namespace Rabbithole.Tests.Extensions
             var result = "First part, then the second part".TruncateAtWord(15);
 
             // Assert
-            Assert.That(result, Is.EqualTo("First part…"));
+            Assert.That(result, Is.EqualTo("First part..."));
         }
 
         [Test]
@@ -53,7 +53,7 @@ namespace Rabbithole.Tests.Extensions
             var result = "See https://example.com/a-very-long-link".TruncateAtWord(20);
 
             // Assert
-            Assert.That(result, Is.EqualTo("See https://example…"));
+            Assert.That(result, Is.EqualTo("See https://example..."));
         }
     }
 }

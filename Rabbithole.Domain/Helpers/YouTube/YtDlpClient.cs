@@ -150,7 +150,7 @@ namespace Rabbithole.Domain.Helpers.YouTube
                 "--replace-in-metadata", "uploader,channel,artist", " - Topic$", "",
                 "--parse-metadata", "%(album,playlist_title,title)s:%(album)s",
                 "--embed-metadata", "--embed-thumbnail", "--convert-thumbnails", "jpg",
-                // A video link with a playlist on it (…&list=…) is just the video; a playlist link is capped
+                // A video link with a playlist on it (...&list=...) is just the video; a playlist link is capped
                 "--no-playlist", "--playlist-end", maxItems.ToString(),
                 "--ignore-errors", "--no-overwrites", "--no-mtime", "--no-warnings",
                 "--paths", folder, "--output", "%(title)s.%(ext)s",

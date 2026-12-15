@@ -320,7 +320,7 @@ It runs over a SignalR websocket; the device list is in memory, so it needs a si
 
 **Android Auto and car auto-play** (`modules/android-auto`): a native Media3 media library service with its own player, since
 expo-audio has no browse tree. The car shows four tabs (Home with "Carry on listening" and the shuffles, Playlists, Albums, Liked),
-supports search and voice ("play … on Rabbithole"), and resumes the saved queue when the car connects or a Bluetooth play button is
+supports search and voice ("play ... on Rabbithole"), and resumes the saved queue when the car connects or a Bluetooth play button is
 pressed. It signs in with its own refresh token (`Auth/CreateCarSession`), linked by the app after sign in, so it works with the app
 closed. When the car connects while the app is open, the app hands over its queue and position and pauses; opening the app again
 after the car has played loads the car's saved queue. Covers reach the car through a content provider that downloads them signed

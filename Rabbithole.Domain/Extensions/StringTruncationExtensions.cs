@@ -24,7 +24,7 @@ namespace Rabbithole.Domain.Extensions
 
             var cut = text[..maxLength];
             var lastSpace = cut.LastIndexOf(' ');
-            return $"{(lastSpace > maxLength / 2 ? cut[..lastSpace] : cut).TrimEnd(',', '.', ';', ':', ' ')}…";
+            return $"{(lastSpace > maxLength / 2 ? cut[..lastSpace] : cut).TrimEnd(',', '.', ';', ':', ' ')}...";
         }
     }
 }
