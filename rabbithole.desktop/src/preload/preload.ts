@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron'
-import type { CastMessage, ChromecastDevice, DiscordNowPlaying, LocalNetworkRequest, LocalNetworkResponse, SsdpResponse } from '../shared/bridgeTypes'
+import type {
+  CastMessage, ChromecastDevice, DiscordNowPlaying, LocalNetworkRequest, LocalNetworkResponse, SsdpResponse, TaskbarCommand, TaskbarPlayback,
+} from '../shared/bridgeTypes'
 
 // A sandboxed preload can only require 'electron', so the channel names are written out here (see IpcChannels)
 
@@ -52,5 +54,10 @@ contextBridge.exposeInMainWorld('rabbitholeDesktop', {
     /** Null clientId stops showing anything; null nowPlaying clears the song but stays connected */
     setNowPlaying: (clientId: string | null, nowPlaying: DiscordNowPlaying | null): Promise<void> =>
       ipcRenderer.invoke('discord:set-now-playing', clientId, nowPlaying),
+  },
+  taskbar: {
+    /** Null hides the buttons */
+    setPlayback: (playback: TaskbarPlayback | null): Promise<void> => ipcRenderer.invoke('taskbar:set-playback', playback),
+    onCommand: (listener: (_command: TaskbarCommand) => void) => listen<[TaskbarCommand]>('taskbar:command', listener),
   },
 })

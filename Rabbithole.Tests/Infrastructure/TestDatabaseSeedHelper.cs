@@ -39,9 +39,18 @@ namespace Rabbithole.Tests.Infrastructure
             return refreshToken;
         }
 
-        public static async Task SeedPlaylistPlay(AppDbContext context, int userId, string playlistId, DateTime playedAt)
+        public static async Task SeedRecentPlay(AppDbContext context, int userId, RecentlyPlayedKind kind, string itemId, string name, DateTime playedAt)
         {
-            context.PlaylistPlays.Add(new PlaylistPlay { UserId = userId, PlaylistId = playlistId, PlayedAt = playedAt });
+            context.RecentPlays.Add(new RecentPlay
+            {
+                UserId = userId,
+                Kind = kind,
+                ItemId = itemId,
+                Name = name,
+                Subtitle = kind.ToString(),
+                PlayedAt = playedAt
+            });
+
             await context.SaveChangesAsync();
         }
 

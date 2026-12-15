@@ -16,13 +16,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209204515_AddAudiobookUploads";
+    public override string LastMigrationId => "20261215144432_AddRecentPlaysAndRadioLiveSetting";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Proxies:ChangeTracking", false)
             .HasAnnotation("Proxies:CheckEquality", false)
             .HasAnnotation("Proxies:LazyLoading", true)
@@ -506,32 +506,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("MusicRequests");
             });
 
-        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PlaylistPlay", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<DateTime>("PlayedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("PlaylistId")
-                    .IsRequired()
-                    .HasColumnType("text");
-
-                b.Property<int>("UserId")
-                    .HasColumnType("integer");
-
-                b.HasKey("Id");
-
-                b.HasIndex("UserId", "PlaylistId")
-                    .IsUnique();
-
-                b.ToTable("PlaylistPlays");
-            });
-
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastEpisode", b =>
             {
                 var id = b.Property<int>("Id")
@@ -727,6 +701,56 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("PodcastSubscriptions");
             });
 
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.RecentPlay", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("CoverArtId")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("ItemId")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Meta")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<DateTime>("PlayedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Subtitle")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "PlayedAt");
+
+                b.HasIndex("UserId", "Kind", "ItemId")
+                    .IsUnique();
+
+                b.ToTable("RecentPlays");
+            });
+
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.User", b =>
             {
                 var id = b.Property<int>("Id")
@@ -754,6 +778,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ListenBrainzUsername")
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
+
+                b.Property<bool>("RadioSkipsLiveSongs")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("Username")
                     .IsRequired()
@@ -956,17 +983,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
-        modelBuilder.Entity("Rabbithole.Domain.Database.Models.PlaylistPlay", b =>
-            {
-                b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
-                    .WithMany()
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.Navigation("User");
-            });
-
         modelBuilder.Entity("Rabbithole.Domain.Database.Models.PodcastEpisode", b =>
             {
                 b.HasOne("Rabbithole.Domain.Database.Models.PodcastFeed", "PodcastFeed")
@@ -1023,6 +1039,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("PodcastFeed");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Rabbithole.Domain.Database.Models.RecentPlay", b =>
+            {
+                b.HasOne("Rabbithole.Domain.Database.Models.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
 
                 b.Navigation("User");
             });

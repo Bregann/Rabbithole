@@ -44,7 +44,7 @@ Navidrome stays the music server; Rabbithole is a better front end for it, with 
 
 **In**
 - Sign in with Navidrome username/password (web, Android, desktop).
-- Home: greeting + library stats, Shuffle library, Shuffle liked, Recently played (playlists and albums),
+- Home: greeting + library stats, Shuffle library, Shuffle liked, Recently played (what you started: albums, playlists, artists, radios and songs played on their own),
   Recently added, On repeat.
 - Library: playlists, albums, artists, songs; search; album, artist and playlist pages; cover art.
 - Playlists: view, play, create, rename, delete, add/remove songs, reorder (saved to Navidrome under the user's account).

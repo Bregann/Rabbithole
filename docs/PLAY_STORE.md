@@ -99,7 +99,7 @@ the app's own backend.
 | Data type | Collected | Required or optional | Why |
 |---|---|---|---|
 | Personal info → **User IDs** (Navidrome username) | Yes | Required | App functionality, Account management |
-| App activity → **App interactions** (songs played, playlists played) | Yes | Required | App functionality |
+| App activity → **App interactions** (songs played; albums, playlists, artists and radios started) | Yes | Required | App functionality |
 | App info and performance → **Diagnostics** (server logs) | Yes | Required | App functionality |
 | Files and docs → **Files and docs** (audiobooks the user uploads, with who uploaded them) | Yes | Optional | App functionality |
 

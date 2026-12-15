@@ -205,10 +205,10 @@ internal class CarLibraryCallback(
     return when (val parsed = MediaIds.parse(item.mediaId)) {
       MediaIds.Parsed.Resume -> resume()
       is MediaIds.Parsed.Shuffle -> start(api.shuffle(parsed.source))
-      is MediaIds.Parsed.Album -> start(api.albumSongs(parsed.albumId))
+      is MediaIds.Parsed.Album -> startAlbum(parsed.albumId, null)
       is MediaIds.Parsed.Playlist -> startPlaylist(parsed.playlistId, null)
       is MediaIds.Parsed.Song -> when (val songContext = parsed.context) {
-        is MediaIds.Parsed.Album -> start(api.albumSongs(songContext.albumId), parsed.songId)
+        is MediaIds.Parsed.Album -> startAlbum(songContext.albumId, parsed.songId)
         is MediaIds.Parsed.Playlist -> startPlaylist(songContext.playlistId, parsed.songId)
         MediaIds.Parsed.Liked -> start(api.likedSongs(), parsed.songId)
         else -> start(listOfNotNull(seenSongs[parsed.songId]))
@@ -228,7 +228,7 @@ internal class CarLibraryCallback(
 
     return when {
       result.songs.isNotEmpty() -> start(result.songs)
-      album != null -> start(api.albumSongs(album.id))
+      album != null -> startAlbum(album.id, null)
       else -> throw CarNotFoundException(query)
     }
   }
@@ -239,16 +239,27 @@ internal class CarLibraryCallback(
     return start(queue.songs, startSongId = null, startIndex = maxOf(0, index), positionMs = if (index >= 0) queue.positionMs else 0)
   }
 
+  private fun startAlbum(albumId: String, songId: String?): MediaItemsWithStartPosition {
+    val queue = start(api.albumSongs(albumId), songId)
+    recordPlay("Album", albumId)
+    return queue
+  }
+
   private fun startPlaylist(playlistId: String, songId: String?): MediaItemsWithStartPosition {
     val queue = start(api.playlistSongs(playlistId), songId)
+    recordPlay("Playlist", playlistId)
+    return queue
+  }
+
+  /** Shows it in the app's "Recently played", off the car's thread */
+  private fun recordPlay(kind: String, id: String) {
     executor.submit {
       try {
-        api.recordPlaylistPlay(playlistId)
+        api.recordPlay(kind, id)
       } catch (e: Exception) {
-        Log.w(TAG, "Couldn't record the playlist play", e)
+        Log.w(TAG, "Couldn't record the play", e)
       }
     }
-    return queue
   }
 
   private fun start(songs: List<CarSong>, startSongId: String? = null, startIndex: Int = 0, positionMs: Long = 0): MediaItemsWithStartPosition {

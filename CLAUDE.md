@@ -528,7 +528,9 @@ rabbithole.app/
 - Thin Electron shell (main process + preload), **not** electron-react-boilerplate: the UI is the web app.
 - `contextIsolation: true`, `nodeIntegration: false`, sandboxed preload. The preload exposes `window.rabbitholeDesktop` via
   `contextBridge`: what a web page can't do itself for casting (SSDP and HTTP to speakers, mDNS and Cast protocol connections)
-  and for Discord Rich Presence (`discord`). Media keys work through the web app's Media Session. Desktop cache later.
+  for Discord Rich Presence (`discord`), and for the play controls on the window's Windows taskbar thumbnail (`taskbar`:
+  `hooks/player/useTaskbarControls` sends the player's state, the main process draws the buttons and sends their presses back).
+  Media keys work through the web app's Media Session. Desktop cache later.
 - The main process answers only the configured server's own pages and only reaches private (home network) addresses
   (and the Discord app's local IPC pipe).
 - **Discord Rich Presence** (off until turned on in Settings, shown only in the desktop app): `hooks/player/useDiscordPresence`

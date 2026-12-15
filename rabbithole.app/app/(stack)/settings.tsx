@@ -32,6 +32,7 @@ import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { UpdateListenBrainzUsernameRequest } from '@/interfaces/api/settings/UpdateListenBrainzUsernameRequest'
+import { UpdateRadioSettingsRequest } from '@/interfaces/api/settings/UpdateRadioSettingsRequest'
 import { makePageStyles } from '@/styles/pageStyles'
 import { makeSettingsStyles } from '@/styles/settingsStyles'
 import { useQuery } from '@tanstack/react-query'
@@ -72,6 +73,13 @@ export default function SettingsScreen() {
     successMessage: 'ListenBrainz updated',
     onSuccess: () => setEditingListenBrainz(false),
   })
+
+  const updateRadio = useMutationPost<UpdateRadioSettingsRequest, void>({
+    url: '/api/Settings/UpdateRadioSettings',
+    invalidateQueries: [[QueryKeys.AccountSettings], [QueryKeys.Radio]],
+  })
+  // Shows the choice straight away, while it's saved
+  const skipLiveSongs = updateRadio.isPending ? updateRadio.variables.skipLiveSongs : accountSettings?.radioSkipsLiveSongs ?? false
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, styles.pageCompact, settingsStyles.content, padding]}>
@@ -149,6 +157,23 @@ export default function SettingsScreen() {
       <SettingsSection title="Your year">
         <SettingRow label="Wrap-up" hint="Your top songs, artists and albums for each year, and when you listened most" inline>
           <Button label="Open" onPress={() => router.push('/wrap-up')} />
+        </SettingRow>
+      </SettingsSection>
+
+      <SettingsSection title="Radio">
+        <SettingRow
+          label="Leave out live songs"
+          hint="Radio skips live recordings, like “Song (Live)” or songs from “Live at Wembley”. On all your devices"
+          inline
+        >
+          <Switch
+            value={skipLiveSongs}
+            disabled={accountSettings === undefined}
+            onValueChange={(value) => updateRadio.mutate({ skipLiveSongs: value })}
+            trackColor={{ false: theme.colours.borderStrong, true: theme.colours.accent }}
+            thumbColor={theme.colours.text}
+            accessibilityLabel="Leave out live songs on radio"
+          />
         </SettingRow>
       </SettingsSection>
 

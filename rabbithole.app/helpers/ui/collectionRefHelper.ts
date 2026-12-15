@@ -37,15 +37,16 @@ export const artistRef = (artist: ArtistSummaryItem, anchor: MenuAnchor | null):
   anchor,
 })
 
-/** Home's "Recently played" mixes albums and playlists */
-export const recentlyPlayedRef = (item: RecentlyPlayedItem, anchor: MenuAnchor | null): CollectionRef => ({
-  kind: item.kind === 'Playlist' ? 'playlist' : 'album',
-  id: item.id,
-  name: item.name,
-  subtitle: item.subtitle,
-  coverArtId: item.coverArtId,
-  anchor,
-})
+/** An album, playlist or artist from Home's "Recently played"; null for a radio or a song, which have no collection actions */
+export const recentlyPlayedRef = (item: RecentlyPlayedItem, anchor: MenuAnchor | null): CollectionRef | null => {
+  const kinds = { Album: 'album', Playlist: 'playlist', Artist: 'artist' } as const
+
+  if (item.kind !== 'Album' && item.kind !== 'Playlist' && item.kind !== 'Artist') {
+    return null
+  }
+
+  return { kind: kinds[item.kind], id: item.id, name: item.name, subtitle: item.subtitle, coverArtId: item.coverArtId, anchor }
+}
 
 /** A downloaded album or playlist, from Library's downloads (liked songs have no menu) */
 export const downloadedRef = (collection: DownloadedCollection, anchor: MenuAnchor | null): CollectionRef | null => {

@@ -4,5 +4,8 @@ namespace Rabbithole.Domain.DTOs.Settings.Responses
     public class GetAccountSettingsDto
     {
         public string? ListenBrainzUsername { get; set; }
+
+        /// <summary>Radio leaves out live recordings</summary>
+        public required bool RadioSkipsLiveSongs { get; set; }
     }
 }

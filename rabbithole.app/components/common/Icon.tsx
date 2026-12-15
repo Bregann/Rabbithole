@@ -10,6 +10,7 @@ export type IconName =
   | 'devices' | 'laptop' | 'browser'
   | 'block'
   | 'podcast' | 'skipBack' | 'skipForward' | 'link' | 'book'
+  | 'eye' | 'eyeOff'
 
 interface IconProps {
   name: IconName
@@ -79,6 +80,8 @@ const shapes: Record<IconName, ReactNode> = {
   skipBack: <Path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5" />,
   skipForward: <Path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5" />,
   book: <Path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5zM4 21.5A2.5 2.5 0 0 1 6.5 19M20 19v3H6.5M9 7h7" />,
+  eye: <><Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><Circle cx={12} cy={12} r={3} /></>,
+  eyeOff: <Path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" />,
   link: <Path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />,
 }
 

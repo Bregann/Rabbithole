@@ -73,8 +73,9 @@ class RabbitholeApi(private val store: CarSessionStore, private val httpClient: 
     post("api/Player/Scrobble", JSONObject().put("songId", songId).put("submission", submission))
   }
 
-  fun recordPlaylistPlay(playlistId: String) {
-    post("api/Player/RecordPlaylistPlay", JSONObject().put("playlistId", playlistId))
+  /** For Home's "Recently played" in the app: kind is "Album" or "Playlist" */
+  fun recordPlay(kind: String, id: String) {
+    post("api/Player/RecordPlay", JSONObject().put("kind", kind).put("id", id))
   }
 
   /** Revokes the car's refresh token. Signing out goes ahead locally whether or not this reaches the server */

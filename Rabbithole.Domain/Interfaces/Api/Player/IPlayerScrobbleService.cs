@@ -6,6 +6,5 @@ namespace Rabbithole.Domain.Interfaces.Api.Player
     public interface IPlayerScrobbleService
     {
         Task<Result> Scrobble(ScrobbleRequest request);
-        Task<Result> RecordPlaylistPlay(RecordPlaylistPlayRequest request);
     }
 }

@@ -123,39 +123,119 @@ namespace Rabbithole.Tests.Services.Home
         }
 
         [Test]
-        public async Task GetHome_ShouldMergePlaylistPlaysWithRecentAlbumsNewestFirst()
+        public async Task GetHome_ShouldListWhatWasPlayedNewestFirst()
         {
             // Arrange
-            await TestDatabaseSeedHelper.SeedPlaylistPlay(DbContext, _userId, "pl-1", DateTime.UtcNow.AddHours(-1));
-            _navidromeClient.Setup(x => x.GetPlaylists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
-            [
-                new NavidromePlaylist { Id = "pl-1", Name = "Late Night Drives", SongCount = 8 }
-            ]);
-            _navidromeClient.Setup(x => x.GetAlbumList(It.IsAny<NavidromeCredentials>(), NavidromeAlbumListType.Recent, It.IsAny<int>(), 0)).ReturnsAsync(
-            [
-                new NavidromeAlbum { Id = "al-1", Name = "Played just now", Artist = "A", Played = DateTime.UtcNow },
-                new NavidromeAlbum { Id = "al-2", Name = "Played yesterday", Artist = "B", Played = DateTime.UtcNow.AddDays(-1) }
-            ]);
+            var now = DateTime.UtcNow;
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Album, "al-1", "Played yesterday", now.AddDays(-1));
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Radio, "song:s-1", "Sometimes radio", now);
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Artist, "ar-1", "Ada", now.AddHours(-1));
 
             // Act
             var home = await _homeService.GetHome();
 
             // Assert
-            Assert.That(home.RecentlyPlayed.Select(x => x.Id), Is.EqualTo(new[] { "al-1", "pl-1", "al-2" }));
-            Assert.That(home.RecentlyPlayed[1].Kind, Is.EqualTo(RecentlyPlayedKind.Playlist));
+            Assert.That(home.RecentlyPlayed.Select(x => x.Id), Is.EqualTo(new[] { "song:s-1", "ar-1", "al-1" }));
+            Assert.That(home.RecentlyPlayed.Select(x => x.Kind), Is.EqualTo(new[] { RecentlyPlayedKind.Radio, RecentlyPlayedKind.Artist, RecentlyPlayedKind.Album }));
+            Assert.That(home.RecentlyPlayed[0].Name, Is.EqualTo("Sometimes radio"));
         }
 
         [Test]
-        public async Task GetHome_ShouldIgnorePlaylistPlaysForPlaylistsThatNoLongerExist()
+        public async Task GetHome_ShouldNotListAlbumsNavidromeSaysWerePlayed()
         {
-            // Arrange
-            await TestDatabaseSeedHelper.SeedPlaylistPlay(DbContext, _userId, "pl-deleted", DateTime.UtcNow);
+            // Arrange: a radio scrobbles songs from albums the user never chose
+            _navidromeClient.Setup(x => x.GetAlbumList(It.IsAny<NavidromeCredentials>(), NavidromeAlbumListType.Recent, It.IsAny<int>(), 0)).ReturnsAsync(
+            [
+                new NavidromeAlbum { Id = "al-1", Name = "From the radio", Artist = "A", Played = DateTime.UtcNow }
+            ]);
 
             // Act
             var home = await _homeService.GetHome();
 
             // Assert
             Assert.That(home.RecentlyPlayed, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetHome_ShouldOnlyListTheSignedInUsersPlays()
+        {
+            // Arrange
+            var other = await TestDatabaseSeedHelper.SeedTestUser(DbContext, "other");
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, other.Id, RecentlyPlayedKind.Album, "al-1", "Theirs", DateTime.UtcNow);
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            Assert.That(home.RecentlyPlayed, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetHome_ShouldShowPlaylistsAsTheyAreNow()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Playlist, "pl-1", "Old name", DateTime.UtcNow);
+            _navidromeClient.Setup(x => x.GetPlaylists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
+            [
+                new NavidromePlaylist { Id = "pl-1", Name = "Late Night Drives", SongCount = 8, CoverArt = "pl-1-cover" }
+            ]);
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            var playlist = home.RecentlyPlayed.Single();
+            Assert.That(playlist.Name, Is.EqualTo("Late Night Drives"));
+            Assert.That(playlist.Meta, Is.EqualTo("8"));
+            Assert.That(playlist.CoverArtId, Is.EqualTo("pl-1-cover"));
+        }
+
+        [Test]
+        public async Task GetHome_ShouldLeaveOutPlaylistsThatNoLongerExist()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Playlist, "pl-deleted", "Gone", DateTime.UtcNow);
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            Assert.That(home.RecentlyPlayed, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetHome_ShouldIncludeTheSongForASongPlayedOnItsOwn()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Song, "s-1", "Sometimes", DateTime.UtcNow);
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Song, "s-gone", "Removed", DateTime.UtcNow.AddMinutes(-1));
+            _navidromeClient.Setup(x => x.GetSong(It.IsAny<NavidromeCredentials>(), "s-1")).ReturnsAsync(new NavidromeSong { Id = "s-1", Title = "Sometimes", Artist = "Ada" });
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            var song = home.RecentlyPlayed.Single();
+            Assert.That(song.Kind, Is.EqualTo(RecentlyPlayedKind.Song));
+            Assert.That(song.Song?.Id, Is.EqualTo("s-1"));
+            Assert.That(song.Song?.ArtistName, Is.EqualTo("Ada"));
+        }
+
+        [Test]
+        public async Task GetHome_ShouldShowAtMostTwentyRecentlyPlayed()
+        {
+            // Arrange
+            for (var i = 0; i < 25; i++)
+            {
+                await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Album, $"al-{i}", $"Album {i}", DateTime.UtcNow.AddMinutes(-i));
+            }
+
+            // Act
+            var home = await _homeService.GetHome();
+
+            // Assert
+            Assert.That(home.RecentlyPlayed, Has.Length.EqualTo(20));
+            Assert.That(home.RecentlyPlayed[0].Id, Is.EqualTo("al-0"));
         }
 
         [Test]

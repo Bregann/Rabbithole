@@ -40,11 +40,10 @@ namespace Rabbithole.Domain.Services.Home
             var scanStatusTask = navidromeClient.GetScanStatus(credentials);
             var countsTask = GetLibraryCounts(credentials, scanStatusTask);
             var newestTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Newest, 50, 0);
-            var recentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Recent, ShelfSize, 0);
             var frequentTask = navidromeClient.GetAlbumList(credentials, NavidromeAlbumListType.Frequent, 4, 0);
             var playlistsTask = navidromeClient.GetPlaylists(credentials);
 
-            await Task.WhenAll(scanStatusTask, countsTask, newestTask, recentTask, frequentTask, playlistsTask);
+            await Task.WhenAll(scanStatusTask, countsTask, newestTask, frequentTask, playlistsTask);
 
             var counts = countsTask.Result;
             var newest = newestTask.Result;
@@ -59,7 +58,7 @@ namespace Rabbithole.Domain.Services.Home
                     ArtistCount = counts.ArtistCount,
                     NewThisWeekCount = newest.Count(x => x.Created > weekAgo)
                 },
-                RecentlyPlayed = await GetRecentlyPlayed(recentTask.Result, playlistsTask.Result),
+                RecentlyPlayed = await GetRecentlyPlayed(credentials, playlistsTask.Result),
                 RecentlyAdded = [.. newest.Take(ShelfSize).Select(x => x.ToAlbumSummaryItem())],
                 OnRepeat = await GetOnRepeat(credentials, frequentTask.Result)
             };
@@ -86,45 +85,55 @@ namespace Rabbithole.Domain.Services.Home
         }
 
         /// <summary>
-        /// Navidrome knows when albums were played; playlist plays are recorded by Rabbithole (PlaylistPlays).
-        /// The two are merged, newest first.
+        /// What the user started playing, newest first (RecentPlays). Playlists show their current name and length, as they
+        /// change; a song played on its own comes with the song, so it can be played from Home. Anything no longer in the
+        /// library is left out
         /// </summary>
-        private async Task<RecentlyPlayedItem[]> GetRecentlyPlayed(NavidromeAlbum[] recentAlbums, NavidromePlaylist[] playlists)
+        private async Task<RecentlyPlayedItem[]> GetRecentlyPlayed(NavidromeCredentials credentials, NavidromePlaylist[] playlists)
         {
             var userId = currentUserHelper.UserId;
-            var playlistPlays = await context.PlaylistPlays
+            var plays = await context.RecentPlays
                 .Where(x => x.UserId == userId)
                 .OrderByDescending(x => x.PlayedAt)
                 .Take(ShelfSize)
-                .Select(x => new { x.PlaylistId, x.PlayedAt })
+                .Select(x => new RecentlyPlayedItem
+                {
+                    Kind = x.Kind,
+                    Id = x.ItemId,
+                    Name = x.Name,
+                    Subtitle = x.Subtitle,
+                    Meta = x.Meta,
+                    CoverArtId = x.CoverArtId,
+                    PlayedAt = x.PlayedAt
+                })
                 .ToArrayAsync();
 
-            var playlistItems =
-                from play in playlistPlays
-                join playlist in playlists on play.PlaylistId equals playlist.Id
-                select new RecentlyPlayedItem
-                {
-                    Kind = RecentlyPlayedKind.Playlist,
-                    Id = playlist.Id,
-                    Name = playlist.Name,
-                    Subtitle = "Playlist",
-                    Meta = playlist.SongCount.ToString(),
-                    CoverArtId = playlist.CoverArt,
-                    PlayedAt = play.PlayedAt
-                };
+            var playlistsById = playlists.ToDictionary(x => x.Id);
+            var songIds = plays.Where(x => x.Kind == RecentlyPlayedKind.Song).Select(x => x.Id).ToArray();
+            var songs = (await Task.WhenAll(songIds.Select(id => navidromeClient.GetSong(credentials, id))))
+                .OfType<NavidromeSong>()
+                .ToDictionary(x => x.Id);
 
-            var albumItems = recentAlbums.Select(album => new RecentlyPlayedItem
+            return [.. plays.Where(play =>
             {
-                Kind = RecentlyPlayedKind.Album,
-                Id = album.Id,
-                Name = album.Name,
-                Subtitle = album.Artist ?? "Unknown artist",
-                Meta = album.Year?.ToString(),
-                CoverArtId = album.CoverArt,
-                PlayedAt = album.Played ?? DateTime.MinValue
-            });
-
-            return [.. playlistItems.Concat(albumItems).OrderByDescending(x => x.PlayedAt).Take(ShelfSize)];
+                switch (play.Kind)
+                {
+                    case RecentlyPlayedKind.Playlist when playlistsById.TryGetValue(play.Id, out var playlist):
+                        play.Name = playlist.Name;
+                        play.Meta = playlist.SongCount.ToString();
+                        play.CoverArtId = playlist.CoverArt;
+                        return true;
+                    case RecentlyPlayedKind.Playlist:
+                        return false;
+                    case RecentlyPlayedKind.Song when songs.TryGetValue(play.Id, out var song):
+                        play.Song = song.ToSongItem();
+                        return true;
+                    case RecentlyPlayedKind.Song:
+                        return false;
+                    default:
+                        return true;
+                }
+            })];
         }
 
         private async Task<LibraryCounts> GetLibraryCounts(NavidromeCredentials credentials, Task<NavidromeScanStatus> scanStatusTask)

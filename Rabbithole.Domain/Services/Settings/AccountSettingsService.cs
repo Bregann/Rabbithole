@@ -21,7 +21,7 @@ namespace Rabbithole.Domain.Services.Settings
 
             return await context.Users
                 .Where(x => x.Id == userId)
-                .Select(x => new GetAccountSettingsDto { ListenBrainzUsername = x.ListenBrainzUsername })
+                .Select(x => new GetAccountSettingsDto { ListenBrainzUsername = x.ListenBrainzUsername, RadioSkipsLiveSongs = x.RadioSkipsLiveSongs })
                 .FirstOrDefaultAsync()
                 ?? throw new InvalidOperationException($"Signed-in user {userId} no longer exists");
         }
@@ -57,6 +57,22 @@ namespace Rabbithole.Domain.Services.Settings
                 ? $"[Settings] User {userId} unlinked ListenBrainz"
                 : $"[Settings] User {userId} linked ListenBrainz account {username}");
 
+            return Result.Ok();
+        }
+
+        public async Task<Result> UpdateRadioSettings(UpdateRadioSettingsRequest request)
+        {
+            var userId = currentUserHelper.UserId;
+            var updated = await context.Users
+                .Where(x => x.Id == userId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RadioSkipsLiveSongs, request.SkipLiveSongs));
+
+            if (updated == 0)
+            {
+                return Result.NotFoundFail("User not found");
+            }
+
+            Log.Information($"[Settings] User {userId} turned leaving out live songs on radio {(request.SkipLiveSongs ? "on" : "off")}");
             return Result.Ok();
         }
     }

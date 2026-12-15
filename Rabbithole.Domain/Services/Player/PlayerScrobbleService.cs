@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.DTOs.Navidrome;
@@ -15,7 +14,7 @@ namespace Rabbithole.Domain.Services.Player
 {
     /// <summary>
     /// Records plays: songs go to Navidrome (which forwards them to ListenBrainz) and into the listen history for the
-    /// yearly wrap-up; playlist plays are kept here
+    /// yearly wrap-up
     /// </summary>
     public class PlayerScrobbleService(AppDbContext context, INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : IPlayerScrobbleService
     {
@@ -70,30 +69,6 @@ namespace Rabbithole.Domain.Services.Player
             });
 
             await context.SaveChangesAsync();
-        }
-
-        public async Task<Result> RecordPlaylistPlay(RecordPlaylistPlayRequest request)
-        {
-            var credentials = await currentUserHelper.GetCredentials();
-
-            if (await navidromeClient.GetPlaylist(credentials, request.PlaylistId) == null)
-            {
-                return Result.NotFoundFail("Playlist not found");
-            }
-
-            var userId = currentUserHelper.UserId;
-            var now = DateTime.UtcNow;
-            var updated = await context.PlaylistPlays
-                .Where(x => x.UserId == userId && x.PlaylistId == request.PlaylistId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.PlayedAt, now));
-
-            if (updated == 0)
-            {
-                context.PlaylistPlays.Add(new PlaylistPlay { UserId = userId, PlaylistId = request.PlaylistId, PlayedAt = now });
-                await context.SaveChangesAsync();
-            }
-
-            return Result.Ok();
         }
     }
 }

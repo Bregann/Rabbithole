@@ -10,5 +10,8 @@ namespace Rabbithole.Domain.Interfaces.Api.Settings
 
         /// <summary>Links the ListenBrainz account once ListenBrainz confirms it exists, or unlinks it when the username is blank</summary>
         Task<Result> UpdateListenBrainzUsername(UpdateListenBrainzUsernameRequest request);
+
+        /// <summary>Whether radio leaves out live recordings</summary>
+        Task<Result> UpdateRadioSettings(UpdateRadioSettingsRequest request);
     }
 }

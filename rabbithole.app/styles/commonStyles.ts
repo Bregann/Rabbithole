@@ -335,6 +335,17 @@ export const makeCommonStyles = (theme: Theme) => StyleSheet.create({
   inputFocused: {
     borderColor: theme.colours.accent,
   },
+  inputRow: {
+    justifyContent: 'center',
+  },
+  /** Room for a button inside the end of the field */
+  inputWithTrailing: {
+    paddingRight: 52,
+  },
+  inputTrailing: {
+    position: 'absolute',
+    right: 4,
+  },
   inputLabel: {
     fontFamily: theme.fonts.mono,
     fontSize: 11,

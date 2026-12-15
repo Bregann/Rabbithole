@@ -13,9 +13,11 @@ import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { getGreeting } from '@/helpers/ui/greetingHelper'
 import { discoverQuery, homeQuery, wrapUpYearsQuery } from '@/helpers/api/queryHelper'
-import { HomeSection, homeSectionNumber } from '@/helpers/ui/homeHelper'
+import { HomeSection, homeSectionNumber, radioSeedOf, recentlyPlayedBadge, recentlyPlayedIcon } from '@/helpers/ui/homeHelper'
 import { albumRef, recentlyPlayedRef } from '@/helpers/ui/collectionRefHelper'
 import { deviceTimeZone } from '@/helpers/ui/timeZoneHelper'
+import { RecentlyPlayedItem } from '@/interfaces/api/home/GetHomeDto'
+import { MenuAnchor } from '@/interfaces/MenuAnchor'
 import { wrapUpSeasonYear } from '@/helpers/ui/wrapUpHelper'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
@@ -71,6 +73,38 @@ export default function HomeScreen() {
 
   const openAlbums = (sort: string) => router.navigate({ pathname: '/library', params: { view: 'albums', sort } })
 
+  // A song played on its own plays again; everything else opens its page
+  const openRecentlyPlayed = (item: RecentlyPlayedItem) => {
+    switch (item.kind) {
+      case 'Album':
+        return router.push({ pathname: '/album/[id]', params: { id: item.id } })
+      case 'Playlist':
+        return router.push({ pathname: '/playlist/[id]', params: { id: item.id } })
+      case 'Artist':
+        return router.push({ pathname: '/artist/[id]', params: { id: item.id } })
+      case 'Radio': {
+        const seed = radioSeedOf(item.id)
+        return seed !== null && router.push({ pathname: '/radio/[kind]/[id]', params: seed })
+      }
+      case 'Song':
+        return item.song !== null && play([item.song], 0, { kind: 'recent', id: null, name: 'Recently played' })
+    }
+  }
+
+  const openRecentlyPlayedActions = (item: RecentlyPlayedItem) => {
+    const song = item.song
+    if (item.kind === 'Song') {
+      return song !== null ? (anchor: MenuAnchor | null) => openSongActions({ song, anchor }) : undefined
+    }
+
+    return item.kind === 'Radio' ? undefined : (anchor: MenuAnchor | null) => {
+      const ref = recentlyPlayedRef(item, anchor)
+      if (ref !== null) {
+        openCollectionActions(ref)
+      }
+    }
+  }
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, !isDesktop && styles.pageCompact, padding]}>
       <HomeHeader
@@ -107,11 +141,12 @@ export default function HomeScreen() {
                     subtitle={item.subtitle}
                     meta={isDesktop ? item.meta : null}
                     coverArtId={item.coverArtId}
-                    badge={item.kind === 'Playlist' ? 'PLAYLIST' : undefined}
-                    fallbackIcon={item.kind === 'Playlist' ? 'playlists' : 'disc'}
+                    badge={recentlyPlayedBadge(item.kind)}
+                    fallbackIcon={recentlyPlayedIcon(item.kind)}
+                    round={item.kind === 'Artist'}
                     width={tileWidth}
-                    onPress={() => router.push({ pathname: item.kind === 'Playlist' ? '/playlist/[id]' : '/album/[id]', params: { id: item.id } })}
-                    onMore={(anchor) => openCollectionActions(recentlyPlayedRef(item, anchor))}
+                    onPress={() => openRecentlyPlayed(item)}
+                    onMore={openRecentlyPlayedActions(item)}
                   />
                 ))}
               </MediaCollection>

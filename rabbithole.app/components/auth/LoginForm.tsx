@@ -1,4 +1,5 @@
 import Button from '@/components/common/Button'
+import PasswordField from '@/components/common/PasswordField'
 import TextField from '@/components/common/TextField'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makeAuthStyles } from '@/styles/authStyles'
@@ -38,12 +39,11 @@ export default function LoginForm({ error, submitting, onSubmit }: LoginFormProp
         submitBehavior="submit"
         onSubmitEditing={() => passwordRef.current?.focus()}
       />
-      <TextField
+      <PasswordField
         label="Password"
         ref={passwordRef}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="current-password"
         textContentType="password"
         returnKeyType="go"
