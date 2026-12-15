@@ -16,7 +16,7 @@ type Story = StoryObj<typeof meta>
 export const Idle: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Play on a speaker or TV' }))
-    await userEvent.click(await screen.findByRole('radio', { name: 'Bedroom TV' }))
+    await userEvent.click(await screen.findByRole('radio', { name: /^Bedroom TV,/ }))
     await expect(worldActions.cast.connect).toHaveBeenCalledWith(castDevices[1])
   },
 }
@@ -25,7 +25,7 @@ export const Casting: Story = {
   parameters: { world: { cast: { available: true, devices: castDevices, status: 'connected', device: castDevices[0] } } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Playing on another device' }))
-    await userEvent.click(await screen.findByRole('radio', { name: 'This device' }))
+    await userEvent.click(await screen.findByRole('radio', { name: /^This device,/ }))
     await expect(worldActions.cast.disconnect).toHaveBeenCalledOnce()
   },
 }

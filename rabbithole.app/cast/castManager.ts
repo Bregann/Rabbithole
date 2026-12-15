@@ -1,6 +1,7 @@
 import { CastCancelledError } from '@/cast/castCancelledError'
 import { createCastStateStore } from '@/cast/castStateStore'
 import { castProviders } from '@/cast/providers'
+import { sortCastDevices } from '@/cast/sortCastDevices'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { CastDevice } from '@/interfaces/cast/CastDevice'
 import { CastManager } from '@/interfaces/cast/CastManager'
@@ -69,7 +70,7 @@ export const castManager: CastManager = {
     if (discoveryUsers === 1) {
       const stops = providers.map((provider) => provider.startDiscovery((devices) => {
         devicesByProvider.set(provider, devices)
-        store.update({ devices: providers.flatMap((each) => devicesByProvider.get(each) ?? []) })
+        store.update({ devices: sortCastDevices(providers.flatMap((each) => devicesByProvider.get(each) ?? [])) })
       }))
       stopDiscovery = () => stops.forEach((stop) => stop())
     }

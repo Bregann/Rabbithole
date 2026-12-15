@@ -1,6 +1,6 @@
-import MenuItem from '@/components/menus/MenuItem'
+import CastDeviceOption from '@/components/cast/CastDeviceOption'
 import ModalSheet from '@/components/modals/ModalSheet'
-import { castDeviceIcon, castDeviceLabel } from '@/helpers/ui/castHelper'
+import { castDeviceDetail, castDeviceIcon, castSearchingLabel } from '@/helpers/ui/castHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { CastDevice } from '@/interfaces/cast/CastDevice'
 import { CastConnectionStatus } from '@/interfaces/cast/CastState'
@@ -19,7 +19,7 @@ interface CastDevicePickerProps {
   onClose: () => void
 }
 
-/** "Play on": this device, then the speakers and TVs found on the network */
+/** "Play on": this device, then the speakers and TVs found on the network, by name, each with what it is */
 export default function CastDevicePicker({ visible, devices, status, current, onSelectDevice, onSelectThisDevice, onClose }: CastDevicePickerProps) {
   const common = useThemedStyles(makeCommonStyles)
   const styles = useThemedStyles(makeCastStyles)
@@ -31,18 +31,19 @@ export default function CastDevicePicker({ visible, devices, status, current, on
       <Text style={common.modalTitle}>Play on</Text>
       <View style={styles.pickerList}>
         <View style={styles.pickerList} accessibilityRole="radiogroup" accessibilityLabel="Play on">
-          <MenuItem icon="phone" label="This device" selected={status === 'idle'} onPress={onSelectThisDevice} />
+          <CastDeviceOption icon="phone" name="This device" detail="Its own speakers" selected={status === 'idle'} onPress={onSelectThisDevice} />
           {listed.map((device) => (
-            <MenuItem
+            <CastDeviceOption
               key={device.id}
               icon={castDeviceIcon(device)}
-              label={castDeviceLabel(device, status === 'connecting' && current?.id === device.id)}
+              name={device.name}
+              detail={castDeviceDetail(device, status === 'connecting' && current?.id === device.id)}
               selected={status !== 'idle' && current?.id === device.id}
               onPress={() => onSelectDevice(device)}
             />
           ))}
         </View>
-        <Text style={styles.pickerSearching}>LOOKING FOR SPEAKERS AND TVS ON YOUR NETWORK…</Text>
+        <Text style={styles.pickerSearching} accessibilityLiveRegion="polite">{castSearchingLabel(devices.length)}</Text>
       </View>
     </ModalSheet>
   )
