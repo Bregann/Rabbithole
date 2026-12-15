@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron'
 import type {
-  CastMessage, ChromecastDevice, DiscordNowPlaying, LocalNetworkRequest, LocalNetworkResponse, SsdpResponse, TaskbarCommand, TaskbarPlayback,
+  CastMessage, ChromecastDevice, DiscordNowPlaying, LocalNetworkRequest, LocalNetworkResponse, SsdpResponse, TaskbarCommand, TaskbarPlayback, UpdateStatus,
 } from '../shared/bridgeTypes'
 
 // A sandboxed preload can only require 'electron', so the channel names are written out here (see IpcChannels)
@@ -15,7 +15,7 @@ const listen = <T extends unknown[]>(channel: string, listener: (..._args: T) =>
 
 /**
  * Exposed to the web app as window.rabbitholeDesktop: what a web page can't do itself, to play to speakers on the
- * home network and show what's playing on Discord. The main process only answers the configured server's own pages.
+ * home network, show what's playing on Discord and update the app. The main process only answers the configured server's own pages.
  */
 contextBridge.exposeInMainWorld('rabbitholeDesktop', {
   localNetwork: {
@@ -59,5 +59,13 @@ contextBridge.exposeInMainWorld('rabbitholeDesktop', {
     /** Null hides the buttons */
     setPlayback: (playback: TaskbarPlayback | null): Promise<void> => ipcRenderer.invoke('taskbar:set-playback', playback),
     onCommand: (listener: (_command: TaskbarCommand) => void) => listen<[TaskbarCommand]>('taskbar:command', listener),
+  },
+  updates: {
+    /** Also starts sending onStatus the changes */
+    getStatus: (): Promise<UpdateStatus> => ipcRenderer.invoke('updates:get-status'),
+    onStatus: (listener: (_status: UpdateStatus) => void) => listen<[UpdateStatus]>('updates:status', listener),
+    check: (): Promise<void> => ipcRenderer.invoke('updates:check'),
+    /** Closes the app, installs the downloaded update and opens it again */
+    install: (): Promise<void> => ipcRenderer.invoke('updates:install'),
   },
 })

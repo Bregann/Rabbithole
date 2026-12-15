@@ -44,6 +44,19 @@ export const makeLayoutStyles = (theme: Theme) => StyleSheet.create({
   railButtonActive: {
     backgroundColor: theme.colours.raised,
   },
+  railUpdate: {
+    borderWidth: 1,
+    borderColor: theme.colours.accent,
+  },
+  railUpdateDot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: theme.colours.accent,
+  },
 
   // Account badge
   avatar: {

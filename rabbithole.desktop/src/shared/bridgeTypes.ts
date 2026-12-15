@@ -62,6 +62,24 @@ export interface TaskbarPlayback {
 /** A taskbar thumbnail button the user pressed, for the page to act on */
 export type TaskbarCommand = 'previous' | 'togglePlay' | 'next'
 
+/**
+ * Where updating has got to. unavailable: a copy run from the source, which can't update itself. ready: the new
+ * version is downloaded and installs when the app restarts
+ */
+export type UpdateState = 'unavailable' | 'idle' | 'checking' | 'upToDate' | 'downloading' | 'ready' | 'failed'
+
+/** This copy's version and how updating it is going */
+export interface UpdateStatus {
+  version: string
+  state: UpdateState
+  /** The version being downloaded or ready to install */
+  newVersion: string | null
+  /** 0 to 100 while downloading */
+  percent: number | null
+  /** When it last finished checking, in milliseconds since 1970 */
+  checkedAt: number | null
+}
+
 export const IpcChannels = {
   NetworkSearch: 'network:search',
   NetworkRequest: 'network:request',
@@ -77,4 +95,8 @@ export const IpcChannels = {
   DiscordSetNowPlaying: 'discord:set-now-playing',
   TaskbarSetPlayback: 'taskbar:set-playback',
   TaskbarCommand: 'taskbar:command',
+  UpdatesGetStatus: 'updates:get-status',
+  UpdatesStatus: 'updates:status',
+  UpdatesCheck: 'updates:check',
+  UpdatesInstall: 'updates:install',
 } as const

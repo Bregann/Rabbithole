@@ -3,6 +3,7 @@ import Chip from '@/components/common/Chip'
 import AccountBadge from '@/components/layout/AccountBadge'
 import BackButton from '@/components/library/BackButton'
 import AccentSwatch from '@/components/settings/AccentSwatch'
+import DesktopUpdateRow from '@/components/settings/DesktopUpdateRow'
 import SettingRow from '@/components/settings/SettingRow'
 import SettingsSection from '@/components/settings/SettingsSection'
 import ThemeSwatch from '@/components/settings/ThemeSwatch'
@@ -24,6 +25,7 @@ import { formatBytes } from '@/helpers/ui/formatHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
 import { allowanceLabel, canReconnectSoulseek, soulseekHint, soulseekStateLabel, soulseekStateTone } from '@/helpers/ui/requestHelper'
 import { useSoulseekStatus } from '@/hooks/requests/useSoulseekStatus'
+import { canShowDesktopUpdates, useDesktopUpdates } from '@/hooks/desktop/useDesktopUpdates'
 import { canShowOnDiscord } from '@/hooks/player/useDiscordPresence'
 import { useDownloadQuality } from '@/hooks/downloads/useDownloadQuality'
 import { useDownloads } from '@/hooks/downloads/useDownloads'
@@ -56,6 +58,7 @@ export default function SettingsScreen() {
   // Only the desktop app can reach Discord, and only once the server has a Discord application set up
   const { data: discordSettings } = useQuery({ ...discordSettingsQuery(), enabled: canShowOnDiscord })
   const discordReady = discordSettings !== undefined && discordSettings.clientId !== null
+  const desktopUpdates = useDesktopUpdates()
   const { data: notForMe } = useQuery(notForMeQuery())
   const [editingListenBrainz, setEditingListenBrainz] = useState(false)
   const [removingDownloads, setRemovingDownloads] = useState(false)
@@ -258,6 +261,12 @@ export default function SettingsScreen() {
               accessibilityLabel="Show what's playing on Discord"
             />
           </SettingRow>
+        </SettingsSection>
+      )}
+
+      {canShowDesktopUpdates && desktopUpdates.status !== null && (
+        <SettingsSection title="Desktop app">
+          <DesktopUpdateRow status={desktopUpdates.status} onCheck={desktopUpdates.check} onInstall={desktopUpdates.install} />
         </SettingsSection>
       )}
 
