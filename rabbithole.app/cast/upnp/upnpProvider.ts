@@ -1,4 +1,5 @@
 import { avTransport } from '@/cast/upnp/avTransport'
+import { createRecentDevices } from '@/cast/upnp/recentDevices'
 import { CastDevice, CastDeviceKind } from '@/interfaces/cast/CastDevice'
 import { CastProvider, CastProviderEvents, CastSessionEngine } from '@/interfaces/cast/CastProvider'
 import { LocalNetwork } from '@/interfaces/cast/LocalNetwork'
@@ -16,7 +17,7 @@ export interface FoundUpnpDevice<TTarget extends UpnpTarget> {
 interface UpnpProviderOptions<TTarget extends UpnpTarget> {
   kind: CastDeviceKind
   network: LocalNetwork | null
-  /** Searches the network until stopped, reporting every device found each time */
+  /** Searches the network until stopped, reporting the devices each search found */
   discover: (_network: LocalNetwork, _onFound: (_found: FoundUpnpDevice<TTarget>[]) => void) => () => void
   createEngine: (_network: LocalNetwork, _target: TTarget, _onLost: () => void) => CastSessionEngine
 }
@@ -46,9 +47,12 @@ export function createUpnpProvider<TTarget extends UpnpTarget>(options: UpnpProv
         return () => {}
       }
 
+      // Each search only hears the devices that answered in time, so the list holds those seen in the last few
+      const recent = createRecentDevices<FoundUpnpDevice<TTarget>>()
+
       return options.discover(network, (found) => {
         found.forEach(({ device, target }) => targets.set(device.id, target))
-        onDevices(found.map(({ device }) => device))
+        onDevices(recent.update(found).map(({ device }) => device))
       })
     },
     connect: async (device) => {
