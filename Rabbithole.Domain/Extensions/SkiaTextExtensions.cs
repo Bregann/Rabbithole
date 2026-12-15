@@ -17,7 +17,7 @@ namespace Rabbithole.Domain.Extensions
 
             for (var length = characters.LengthInTextElements - 1; length > 0; length--)
             {
-                var candidate = $"{characters.SubstringByTextElements(0, length).TrimEnd()}…";
+                var candidate = $"{characters.SubstringByTextElements(0, length).TrimEnd()}...";
 
                 if (font.MeasureText(candidate) <= maxWidth)
                 {
@@ -25,7 +25,7 @@ namespace Rabbithole.Domain.Extensions
                 }
             }
 
-            return "…";
+            return "...";
         }
 
         /// <summary>The font size that fits the text in maxWidth, never bigger than the font's own size</summary>

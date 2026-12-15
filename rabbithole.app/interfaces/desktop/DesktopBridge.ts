@@ -47,6 +47,26 @@ export interface DesktopDiscord {
   setNowPlaying: (_clientId: string | null, _nowPlaying: DiscordNowPlaying | null) => Promise<void>
 }
 
+/** What the taskbar's thumbnail buttons show: previous, play or pause, next */
+export interface TaskbarPlayback {
+  /** False hides the buttons: nothing to control */
+  hasSong: boolean
+  isPlaying: boolean
+  canGoPrevious: boolean
+  canGoNext: boolean
+}
+
+/** A taskbar thumbnail button the user pressed */
+export type TaskbarCommand = 'previous' | 'togglePlay' | 'next'
+
+/** Play controls on the window's thumbnail in the Windows taskbar */
+export interface DesktopTaskbar {
+  /** Null hides the buttons */
+  setPlayback: (_playback: TaskbarPlayback | null) => Promise<void>
+  /** Returns the function that stops listening */
+  onCommand: (_listener: (_command: TaskbarCommand) => void) => () => void
+}
+
 /**
  * What the desktop app (rabbithole.desktop) adds to the web app as window.rabbitholeDesktop: the network access
  * a web page doesn't have, so it can play to speakers and show what's playing on Discord. Its preload defines the same shapes (src/shared/bridgeTypes.ts);
@@ -57,4 +77,6 @@ export interface DesktopBridge {
   chromecast: DesktopChromecast
   /** Missing in desktop builds from before Discord support */
   discord?: DesktopDiscord
+  /** Missing in desktop builds from before the taskbar controls */
+  taskbar?: DesktopTaskbar
 }

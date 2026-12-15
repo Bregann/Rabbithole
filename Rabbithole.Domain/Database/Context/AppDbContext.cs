@@ -9,7 +9,7 @@ namespace Rabbithole.Domain.Database.Context
         public DbSet<EnvironmentalSetting> EnvironmentalSettings { get; set; } = null!;
         public DbSet<User> Users { get; set; } = null!;
         public DbSet<UserRefreshToken> UserRefreshTokens { get; set; } = null!;
-        public DbSet<PlaylistPlay> PlaylistPlays { get; set; } = null!;
+        public DbSet<RecentPlay> RecentPlays { get; set; } = null!;
         public DbSet<MusicRequest> MusicRequests { get; set; } = null!;
         public DbSet<YouTubeDownload> YouTubeDownloads { get; set; } = null!;
         public DbSet<Listen> Listens { get; set; } = null!;

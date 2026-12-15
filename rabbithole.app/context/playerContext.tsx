@@ -10,7 +10,6 @@ import { isOnDevice, isSpokenWord } from '@/helpers/ui/playerHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { AudioEngine, AudioEngineEvents, AudioEngineTrack } from '@/interfaces/AudioEngine'
 import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
-import { RecordPlaylistPlayRequest } from '@/interfaces/api/player/RecordPlaylistPlayRequest'
 import { SavePlayQueueRequest } from '@/interfaces/api/player/SavePlayQueueRequest'
 import { ScrobbleRequest } from '@/interfaces/api/player/ScrobbleRequest'
 import { SaveEpisodeProgressRequest } from '@/interfaces/api/podcasts/SaveEpisodeProgressRequest'
@@ -25,6 +24,7 @@ import { playerReducer } from '@/player/playerReducer'
 import { initialPlayerState } from '@/player/playerState'
 import { savedQueueSlice } from '@/player/savedQueue'
 import { buildPlaylistWindow, PlaylistWindowEntry } from '@/player/playlistWindow'
+import { recentPlayFor } from '@/player/recentPlay'
 import { advanceTracker, emptyTracker, startTracker } from '@/player/scrobbleTracker'
 import { newShuffleSeed } from '@/player/shuffleHelper'
 import {
@@ -196,9 +196,10 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
           type: 'play', songs, startIndex, source, shuffle: options?.shuffle ?? false, seed: newShuffleSeed(), startSeconds: options?.startSeconds ?? 0,
         })
 
-        if (source.kind === 'playlist' && source.id !== null) {
-          const request: RecordPlaylistPlayRequest = { playlistId: source.id }
-          authApiClient.post('/api/Player/RecordPlaylistPlay', request)
+        // Home's "Recently played" shows what was started, so it's up to date when Home is next opened
+        const recentPlay = recentPlayFor(source, songs, startIndex)
+        if (recentPlay !== null) {
+          authApiClient.post('/api/Player/RecordPlay', recentPlay)
             .then(() => queryClient.invalidateQueries({ queryKey: [QueryKeys.Home] }))
             .catch(() => {})
         }

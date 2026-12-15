@@ -146,8 +146,8 @@ namespace Rabbithole.Tests.Services.Podcasts
 
             // Assert
             var summary = result.Value.Episodes[0].Summary!;
-            Assert.That(summary, Does.EndWith("word…"));
-            Assert.That(summary.Length, Is.LessThanOrEqualTo(281));
+            Assert.That(summary, Does.EndWith("word..."));
+            Assert.That(summary.Length, Is.LessThanOrEqualTo(283));
         }
 
         [Test]

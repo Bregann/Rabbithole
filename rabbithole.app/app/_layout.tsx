@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import ToastHost from '@/components/common/ToastHost'
 import AppShell from '@/components/layout/AppShell'
 import DiscordPresence from '@/components/player/DiscordPresence'
+import TaskbarControls from '@/components/player/TaskbarControls'
 import DownloadSync from '@/components/downloads/DownloadSync'
 import { AuthProvider, useAuth } from '@/context/authContext'
 import { CollectionActionsProvider } from '@/context/collectionActionsContext'
@@ -143,6 +144,7 @@ function RootNavigator() {
         </AppShell>
       </CollectionActionsProvider>
       {signedIn && <DiscordPresence />}
+      {signedIn && <TaskbarControls />}
       {user !== null && <DownloadSync username={user.username} />}
       <ToastHost />
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />

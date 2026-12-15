@@ -41,7 +41,7 @@ namespace Rabbithole.Tests.Extensions
             var result = _font.Ellipsize("A song title that goes on for far too long to fit", 300);
 
             // Assert
-            Assert.That(result, Does.EndWith("…"));
+            Assert.That(result, Does.EndWith("..."));
             Assert.That(result, Does.StartWith("A song"));
             Assert.That(_font.MeasureText(result), Is.LessThanOrEqualTo(300));
         }
@@ -50,20 +50,20 @@ namespace Rabbithole.Tests.Extensions
         public void Ellipsize_ShouldNotLeaveASpaceBeforeTheEllipsis()
         {
             // Act
-            var result = _font.Ellipsize("Aaaa Bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", _font.MeasureText("Aaaa B…") - 1);
+            var result = _font.Ellipsize("Aaaa Bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", _font.MeasureText("Aaaa B...") - 1);
 
             // Assert
-            Assert.That(result, Is.EqualTo("Aaaa…"));
+            Assert.That(result, Is.EqualTo("Aaaa..."));
         }
 
         [Test]
         public void Ellipsize_ShouldNeverSplitAnEmoji()
         {
             // Act
-            var result = _font.Ellipsize("Ab👍🏽cdefghijklmnopqrstuvwxyz", _font.MeasureText("Ab👍🏽…"));
+            var result = _font.Ellipsize("Ab👍🏽cdefghijklmnopqrstuvwxyz", _font.MeasureText("Ab👍🏽..."));
 
             // Assert
-            Assert.That(result, Is.EqualTo("Ab👍🏽…").Or.EqualTo("Ab…"));
+            Assert.That(result, Is.EqualTo("Ab👍🏽...").Or.EqualTo("Ab..."));
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace Rabbithole.Tests.Extensions
             var result = _font.Ellipsize("Harbour Lights", 1);
 
             // Assert
-            Assert.That(result, Is.EqualTo("…"));
+            Assert.That(result, Is.EqualTo("..."));
         }
 
         [Test]

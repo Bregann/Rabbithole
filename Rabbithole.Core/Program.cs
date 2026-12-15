@@ -269,6 +269,7 @@ builder.Services.AddScoped<ISimilarSongsService, SimilarSongsService>();
 // Player
 builder.Services.AddScoped<IPlayerStreamService, PlayerStreamService>();
 builder.Services.AddScoped<IPlayerScrobbleService, PlayerScrobbleService>();
+builder.Services.AddScoped<IRecentPlaysService, RecentPlaysService>();
 builder.Services.AddScoped<IPlayQueueService, PlayQueueService>();
 builder.Services.AddScoped<IPlayerCastLinkService, PlayerCastLinkService>();
 builder.Services.AddScoped<IPlayerCastStreamService, PlayerCastStreamService>();

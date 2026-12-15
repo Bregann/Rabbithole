@@ -4,6 +4,7 @@ import { registerChromecastIpc } from './ipc/chromecastIpc'
 import { registerDiscordIpc } from './ipc/discordIpc'
 import { registerLocalNetworkIpc } from './ipc/localNetworkIpc'
 import { registerSetupIpc } from './ipc/setupIpc'
+import { registerTaskbarIpc } from './ipc/taskbarIpc'
 import { focusMainWindow, hasMainWindow, showServer } from './mainWindow'
 import { loadSettings } from './settings'
 import { closeSetupWindow, showSetupWindow } from './setupWindow'
@@ -20,6 +21,7 @@ if (!app.requestSingleInstanceLock()) {
     registerLocalNetworkIpc()
     registerChromecastIpc()
     registerDiscordIpc()
+    registerTaskbarIpc()
     registerSetupIpc((serverUrl) => {
       showServer(serverUrl)
       closeSetupWindow()

@@ -24,5 +24,12 @@ namespace Rabbithole.Core.Controllers
             var result = await accountSettingsService.UpdateListenBrainzUsername(request);
             return result.ToActionResult();
         }
+
+        [HttpPost]
+        public async Task<ActionResult> UpdateRadioSettings([FromBody] UpdateRadioSettingsRequest request)
+        {
+            var result = await accountSettingsService.UpdateRadioSettings(request);
+            return result.ToActionResult();
+        }
     }
 }

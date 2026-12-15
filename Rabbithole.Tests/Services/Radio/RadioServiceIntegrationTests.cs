@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Moq;
 using Rabbithole.Domain.DTOs.AudioMuse;
 using Rabbithole.Domain.DTOs.Navidrome;
@@ -35,7 +36,7 @@ namespace Rabbithole.Tests.Services.Radio
 
             var currentUserHelper = MockFactory.CreateCurrentUserHelper().Object;
             var similarSongsService = new SimilarSongsService(_audioMuseClient.Object, _navidromeClient.Object, currentUserHelper);
-            _radioService = new RadioService(_navidromeClient.Object, similarSongsService, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
+            _radioService = new RadioService(DbContext, _navidromeClient.Object, similarSongsService, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
         }
 
         private static NavidromeSong Song(string id, int playCount = 0, int track = 1) =>
@@ -85,6 +86,100 @@ namespace Rabbithole.Tests.Services.Radio
             // Assert
             Assert.That(result.Success, Is.True);
             Assert.That(result.Value.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1", "s-2", "s-4" }));
+        }
+
+        private void SetUpSong(string id, string title, string? album = null)
+        {
+            _navidromeClient
+                .Setup(x => x.GetSong(It.IsAny<NavidromeCredentials>(), id))
+                .ReturnsAsync(new NavidromeSong { Id = id, Title = title, Album = album, Artist = "Artist" });
+        }
+
+        private Task SkipLiveSongs()
+        {
+            return DbContext.Users.ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RadioSkipsLiveSongs, true));
+        }
+
+        [Test]
+        public async Task GetSongRadio_WhenSkippingLiveSongs_ShouldLeaveOutLiveRecordings()
+        {
+            // Arrange
+            await SkipLiveSongs();
+            SetUpSong("s-2", "Song s-2 (Live)");
+            SetUpSong("s-3", "Song s-3", "Live at Leeds");
+            SetUpAudioMuse("s-1", "s-2", "s-3", "s-4");
+
+            // Act
+            var result = await _radioService.GetSongRadio("s-1");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1", "s-4" }));
+        }
+
+        [Test]
+        public async Task GetSongRadio_WhenNotSkippingLiveSongs_ShouldKeepLiveRecordings()
+        {
+            // Arrange
+            SetUpSong("s-2", "Song s-2 (Live)");
+            SetUpAudioMuse("s-1", "s-2", "s-3");
+
+            // Act
+            var result = await _radioService.GetSongRadio("s-1");
+
+            // Assert
+            Assert.That(result.Value.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1", "s-2", "s-3" }));
+        }
+
+        [Test]
+        public async Task GetSongRadio_WhenSkippingLiveSongsAndStartingFromOne_ShouldStillPlayIt()
+        {
+            // Arrange
+            await SkipLiveSongs();
+            SetUpSong("s-1", "Song s-1 (Live)");
+            SetUpAudioMuse("s-1", "s-2");
+
+            // Act
+            var result = await _radioService.GetSongRadio("s-1");
+
+            // Assert
+            Assert.That(result.Value.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1", "s-2" }));
+        }
+
+        [Test]
+        public async Task GetSongRadio_WhenSkippingLiveSongsAndEverySimilarSongIsLive_ShouldReturnNotFound()
+        {
+            // Arrange
+            await SkipLiveSongs();
+            SetUpSong("s-2", "Song s-2 - Live");
+            SetUpAudioMuse("s-1", "s-2");
+
+            // Act
+            var result = await _radioService.GetSongRadio("s-1");
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
+            Assert.That(result.Error, Is.EqualTo(NothingSimilar));
+        }
+
+        [Test]
+        public async Task GetAlbumRadio_WhenSkippingLiveSongs_ShouldNotStartFromALiveSong()
+        {
+            // Arrange
+            await SkipLiveSongs();
+            SetUpAlbum("al-1", "Album",
+                new NavidromeSong { Id = "s-1", Title = "Song s-1 (Live)", Artist = "Artist", PlayCount = 50, Track = 1, DiscNumber = 1 },
+                Song("s-2", playCount: 10, track: 2));
+            SetUpAudioMuse("s-2", "s-3");
+
+            // Act
+            var result = await _radioService.GetAlbumRadio("al-1");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.Songs[0].Id, Is.EqualTo("s-2"));
+            Assert.That(result.Value.Songs.Select(x => x.Id), Does.Not.Contain("s-1"));
         }
 
         [Test]

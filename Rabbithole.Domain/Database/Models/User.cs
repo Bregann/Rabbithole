@@ -42,5 +42,9 @@ namespace Rabbithole.Domain.Database.Models
         /// Null while that's still to do: a newly linked account is imported by a background job
         /// </summary>
         public DateTime? ListenBrainzImportedAt { get; set; }
+
+        /// <summary>Radio leaves out live recordings ("Song (Live)", albums "Live at ..."), set in Settings</summary>
+        [Required]
+        public bool RadioSkipsLiveSongs { get; set; }
     }
 }

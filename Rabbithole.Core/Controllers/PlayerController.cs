@@ -12,8 +12,8 @@ namespace Rabbithole.Core.Controllers
     [Route("api/[controller]/[action]")]
     [ApiController]
     [Authorize]
-    public class PlayerController(IPlayerStreamService playerStreamService, IPlayerScrobbleService playerScrobbleService, IPlayQueueService playQueueService,
-        IPlayerCastLinkService playerCastLinkService, IPlayerCastStreamService playerCastStreamService) : ControllerBase
+    public class PlayerController(IPlayerStreamService playerStreamService, IPlayerScrobbleService playerScrobbleService, IRecentPlaysService recentPlaysService,
+        IPlayQueueService playQueueService, IPlayerCastLinkService playerCastLinkService, IPlayerCastStreamService playerCastStreamService) : ControllerBase
     {
         [HttpGet]
         public async Task<IActionResult> Stream([FromQuery] string songId, [FromQuery] StreamQuality quality = StreamQuality.Original)
@@ -90,9 +90,9 @@ namespace Rabbithole.Core.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult> RecordPlaylistPlay([FromBody] RecordPlaylistPlayRequest request)
+        public async Task<ActionResult> RecordPlay([FromBody] RecordPlayRequest request)
         {
-            var result = await playerScrobbleService.RecordPlaylistPlay(request);
+            var result = await recentPlaysService.RecordPlay(request);
             return result.ToActionResult();
         }
 

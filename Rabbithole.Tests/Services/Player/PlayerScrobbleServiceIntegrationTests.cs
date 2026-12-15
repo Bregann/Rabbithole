@@ -25,11 +25,6 @@ namespace Rabbithole.Tests.Services.Player
             _playerScrobbleService = new PlayerScrobbleService(DbContext, _navidromeClient.Object, MockFactory.CreateCurrentUserHelper(_userId).Object);
         }
 
-        private void SetUpPlaylist(string playlistId)
-        {
-            _navidromeClient.Setup(x => x.GetPlaylist(It.IsAny<NavidromeCredentials>(), playlistId)).ReturnsAsync(new NavidromePlaylist { Id = playlistId, Name = "Chill" });
-        }
-
         [TestCase(false)]
         [TestCase(true)]
         public async Task Scrobble_WhenSongExists_ShouldPassItToNavidrome(bool submission)
@@ -119,53 +114,6 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
             Assert.That(result.Error, Is.EqualTo("Song not found"));
-        }
-
-        [Test]
-        public async Task RecordPlaylistPlay_FirstPlay_ShouldAddARow()
-        {
-            // Arrange
-            SetUpPlaylist("pl-1");
-
-            // Act
-            var result = await _playerScrobbleService.RecordPlaylistPlay(new RecordPlaylistPlayRequest { PlaylistId = "pl-1" });
-
-            // Assert
-            Assert.That(result.Success, Is.True);
-            var play = await DbContext.PlaylistPlays.SingleAsync();
-            Assert.That(play.UserId, Is.EqualTo(_userId));
-            Assert.That(play.PlaylistId, Is.EqualTo("pl-1"));
-            Assert.That(play.PlayedAt, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(1)));
-        }
-
-        [Test]
-        public async Task RecordPlaylistPlay_PlayedBefore_ShouldUpdateTheExistingRow()
-        {
-            // Arrange
-            SetUpPlaylist("pl-1");
-            await TestDatabaseSeedHelper.SeedPlaylistPlay(DbContext, _userId, "pl-1", DateTime.UtcNow.AddDays(-3));
-
-            // Act
-            var result = await _playerScrobbleService.RecordPlaylistPlay(new RecordPlaylistPlayRequest { PlaylistId = "pl-1" });
-
-            // Assert
-            Assert.That(result.Success, Is.True);
-            DbContext.ChangeTracker.Clear();
-            var play = await DbContext.PlaylistPlays.SingleAsync();
-            Assert.That(play.PlayedAt, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(1)));
-        }
-
-        [Test]
-        public async Task RecordPlaylistPlay_WhenPlaylistMissing_ShouldReturnNotFound()
-        {
-            // Act
-            var result = await _playerScrobbleService.RecordPlaylistPlay(new RecordPlaylistPlayRequest { PlaylistId = "missing" });
-
-            // Assert
-            Assert.That(result.Success, Is.False);
-            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
-            Assert.That(result.Error, Is.EqualTo("Playlist not found"));
-            Assert.That(await DbContext.PlaylistPlays.AnyAsync(), Is.False);
         }
 
         [Test]

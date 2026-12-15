@@ -39,6 +39,8 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'PLAYING FROM RELEASE YEAR'
     case 'suggestions':
       return 'PLAYING SUGGESTIONS'
+    case 'recent':
+      return 'PLAYING FROM RECENTLY PLAYED'
     case 'podcast':
       return 'PLAYING PODCAST'
     case 'audiobook':

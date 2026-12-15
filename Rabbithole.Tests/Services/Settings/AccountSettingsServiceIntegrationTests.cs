@@ -157,5 +157,49 @@ namespace Rabbithole.Tests.Services.Settings
             // Act & Assert
             await Assert.ThrowsAsync<ExternalServiceException>(() => _accountSettingsService.UpdateListenBrainzUsername(new UpdateListenBrainzUsernameRequest { Username = "rob" }));
         }
+
+        [Test]
+        public async Task GetAccountSettings_ShouldReturnWhetherRadioSkipsLiveSongs()
+        {
+            // Arrange
+            await DbContext.Users.Where(x => x.Id == _userId).ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RadioSkipsLiveSongs, true));
+
+            // Act
+            var result = await _accountSettingsService.GetAccountSettings();
+
+            // Assert
+            Assert.That(result.RadioSkipsLiveSongs, Is.True);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task UpdateRadioSettings_ShouldStoreTheChoice(bool skipLiveSongs)
+        {
+            // Arrange
+            await DbContext.Users.Where(x => x.Id == _userId).ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RadioSkipsLiveSongs, !skipLiveSongs));
+
+            // Act
+            var result = await _accountSettingsService.UpdateRadioSettings(new UpdateRadioSettingsRequest { SkipLiveSongs = skipLiveSongs });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            var stored = await DbContext.Users.AsNoTracking().Where(x => x.Id == _userId).Select(x => x.RadioSkipsLiveSongs).SingleAsync();
+            Assert.That(stored, Is.EqualTo(skipLiveSongs));
+        }
+
+        [Test]
+        public async Task UpdateRadioSettings_WhenUserMissing_ShouldReturnNotFound()
+        {
+            // Arrange
+            var service = new AccountSettingsService(DbContext, _listenBrainzClient.Object, MockFactory.CreateCurrentUserHelper(999).Object, MockFactory.CreateBackgroundJobClient(_jobs).Object);
+
+            // Act
+            var result = await service.UpdateRadioSettings(new UpdateRadioSettingsRequest { SkipLiveSongs = true });
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
+            Assert.That(result.Error, Is.EqualTo("User not found"));
+        }
     }
 }

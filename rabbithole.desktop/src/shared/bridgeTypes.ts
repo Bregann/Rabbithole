@@ -50,6 +50,18 @@ export interface DiscordNowPlaying {
   endsAt: number
 }
 
+/** What the taskbar's thumbnail buttons show: previous, play or pause, next */
+export interface TaskbarPlayback {
+  /** False hides the buttons: nothing to control */
+  hasSong: boolean
+  isPlaying: boolean
+  canGoPrevious: boolean
+  canGoNext: boolean
+}
+
+/** A taskbar thumbnail button the user pressed, for the page to act on */
+export type TaskbarCommand = 'previous' | 'togglePlay' | 'next'
+
 export const IpcChannels = {
   NetworkSearch: 'network:search',
   NetworkRequest: 'network:request',
@@ -63,4 +75,6 @@ export const IpcChannels = {
   SetupSave: 'setup:save',
   SetupGet: 'setup:get',
   DiscordSetNowPlaying: 'discord:set-now-playing',
+  TaskbarSetPlayback: 'taskbar:set-playback',
+  TaskbarCommand: 'taskbar:command',
 } as const
