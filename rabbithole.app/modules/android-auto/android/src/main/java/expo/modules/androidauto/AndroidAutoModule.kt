@@ -43,7 +43,7 @@ class AndroidAutoModule : Module() {
     }
 
     AsyncFunction("handOff") { songs: List<Map<String, Any?>>, index: Int, positionMs: Double, play: Boolean ->
-      CarBridge.handOff(songs.map { CarSong.from(JSONObject(it)) }, index, positionMs.toLong(), play)
+      CarBridge.handOff(context, songs.map { CarSong.from(JSONObject(it)) }, index, positionMs.toLong(), play)
     }
 
     AsyncFunction("takeBack") {

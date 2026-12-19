@@ -56,6 +56,9 @@ class RabbitholeCarService : MediaLibraryService() {
 
   override fun onDestroy() {
     CarBridge.detach(this)
+    // Closed while it still had a queue (the car went away mid-song): save where it got to, for the phone.
+    // The executor finishes what it was given before it shuts down
+    reporter?.flush()
     reporter?.release()
     session?.run {
       player.release()
@@ -80,11 +83,16 @@ class RabbitholeCarService : MediaLibraryService() {
   /** Saves the queue for the app to load. Runs on the main thread; the future finishes once it's saved */
   internal fun flush(): Future<*>? = reporter?.flush()
 
-  /** The app has the queue back: stop without clearing the session, so the car can still resume */
+  /**
+   * The app has the queue back: stop and let go of the car's copy, keeping the session. Play in the car then
+   * carries on from the saved queue (wherever the phone has got to) rather than the car's old one, and the
+   * car's old queue is never saved over the phone's
+   */
   internal fun stopPlayback() {
     player?.run {
       pause()
       stop()
+      clearMediaItems()
     }
   }
 
