@@ -4,6 +4,7 @@ import { useDeviceSettings } from '@/context/deviceSettingsContext'
 import { downloadManager } from '@/downloads/downloadManager'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { keychainHelper } from '@/helpers/auth'
+import { carLink } from '@/helpers/car'
 import { coverArtUrl, streamUrl, withMediaToken } from '@/helpers/api/mediaUrls'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { isOnDevice, isSpokenWord } from '@/helpers/ui/playerHelper'
@@ -466,7 +467,10 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
 
     let cancelled = false
 
-    authApiClient.get<GetPlayQueueDto>('/api/Player/GetPlayQueue')
+    // The car first, if it played while the app was closed: it saves where it got to and stops, so the queue
+    // loaded here is the car's, and the car doesn't keep a claim on it after the phone has moved on
+    carLink.takeBack()
+      .then(() => authApiClient.get<GetPlayQueueDto>('/api/Player/GetPlayQueue'))
       .then((response) => {
         if (!cancelled && response.status === 200 && stateRef.current.index < 0) {
           dispatch({
@@ -490,7 +494,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
 
   // Android Auto: the car gets the queue when it connects, and the app takes it back afterwards
   const getPosition = useCallback(() => progressRef.current.position, [])
-  useCarHandOff({ username, quality, stateRef, getPosition, engineRef, dispatch })
+  useCarHandOff({ username, isPlaying, quality, stateRef, getPosition, engineRef, dispatch })
 
   const value = useMemo<PlayerContextType>(() => ({
     ...actions,

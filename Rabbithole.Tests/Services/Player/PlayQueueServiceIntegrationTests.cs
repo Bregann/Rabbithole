@@ -105,14 +105,36 @@ namespace Rabbithole.Tests.Services.Player
         }
 
         [Test]
-        public async Task SavePlayQueue_WhenAnEpisodeIsPlaying_ShouldSaveTheSongsWithNoCurrentSong()
+        public async Task SavePlayQueue_WhenAnEpisodeIsPlaying_ShouldSaveTheSongAfterItAsCurrent()
         {
             // Act
-            var result = await _playQueueService.SavePlayQueue(new SavePlayQueueRequest { SongIds = ["s-1", "episode-3"], CurrentSongId = "episode-3", PositionMs = 90000 });
+            var result = await _playQueueService.SavePlayQueue(new SavePlayQueueRequest { SongIds = ["s-1", "episode-3", "bookpart-4", "s-2"], CurrentSongId = "episode-3", PositionMs = 90000 });
 
             // Assert
             Assert.That(result.Success, Is.True);
-            _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), new[] { "s-1" }, null, 0), Times.Once);
+            _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), new[] { "s-1", "s-2" }, "s-2", 0), Times.Once);
+        }
+
+        [Test]
+        public async Task SavePlayQueue_WhenTheLastItemIsAnEpisode_ShouldSaveTheSongBeforeItAsCurrent()
+        {
+            // Act
+            var result = await _playQueueService.SavePlayQueue(new SavePlayQueueRequest { SongIds = ["s-1", "s-2", "episode-3"], CurrentSongId = "episode-3", PositionMs = 90000 });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), new[] { "s-1", "s-2" }, "s-2", 0), Times.Once);
+        }
+
+        [Test]
+        public async Task SavePlayQueue_WhenOnlyEpisodesAreQueued_ShouldSaveNoCurrentSong()
+        {
+            // Act
+            var result = await _playQueueService.SavePlayQueue(new SavePlayQueueRequest { SongIds = ["episode-3"], CurrentSongId = "episode-3", PositionMs = 90000 });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), Array.Empty<string>(), null, 0), Times.Once);
         }
     }
 }
