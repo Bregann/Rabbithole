@@ -52,7 +52,8 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       }
 
       const startIndex = Math.min(Math.max(action.startIndex, 0), action.songs.length - 1)
-      const shuffle = action.shuffle || state.shuffle
+      // A station is random already, and its host's clips have to stay between the right songs
+      const shuffle = action.source.kind !== 'station' && (action.shuffle || state.shuffle)
 
       // Shuffling starts from the chosen song and shuffles the rest
       const queue = shuffle
@@ -138,6 +139,10 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
     }
 
     case 'toggleShuffle':
+      if (state.source?.kind === 'station') {
+        return state
+      }
+
       if (state.shuffle) {
         return {
           ...state,

@@ -4,12 +4,14 @@ using Rabbithole.Domain.DTOs.Podcasts;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Api.Stations;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Audiobooks;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Podcasts;
+using Rabbithole.Domain.Services.Stations;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
 
@@ -30,7 +32,8 @@ namespace Rabbithole.Tests.Services.Player
             _podcastMediaClient = MockFactory.CreatePodcastMediaClient();
             _audiobooks = new TestAudioFolder();
             _playerStreamService = new PlayerStreamService(_navidromeClient.Object, MockFactory.CreateCurrentUserHelper().Object, new PodcastMediaService(DbContext, _podcastMediaClient.Object),
-                new AudiobookMediaService(DbContext, MockFactory.CreateAudiobookPathHelper(_audiobooks.Root), new LocalFileStreamer()));
+                new AudiobookMediaService(DbContext, MockFactory.CreateAudiobookPathHelper(_audiobooks.Root), new LocalFileStreamer()),
+                new StationClipMediaService(DbContext, new Mock<IStationClipGenerationService>().Object, TimeProvider.System));
         }
 
         [TearDown]
@@ -160,6 +163,23 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
             Assert.That(result.Error, Is.EqualTo("Audiobook not found"));
+        }
+
+        [Test]
+        public async Task Stream_ForAHostClip_ShouldStreamItsAudioFromTheDatabase()
+        {
+            // Arrange
+            var clip = await TestDatabaseSeedHelper.SeedStationClip(DbContext, audio: [1, 2, 3, 4, 5]);
+
+            // Act
+            var result = await _playerStreamService.Stream(clip.Id.ToHostClipMediaId(), StreamQuality.Low, "bytes=1-2");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.ContentType, Is.EqualTo("audio/mpeg"));
+            Assert.That(result.Value.ContentRange, Is.EqualTo("bytes 1-2/5"));
+            await result.Value.Content.DisposeAsync();
+            _navidromeClient.Verify(x => x.Stream(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<string?>()), Times.Never);
         }
     }
 }

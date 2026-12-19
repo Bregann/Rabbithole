@@ -295,5 +295,36 @@ namespace Rabbithole.Tests.Infrastructure
             context.AudiobookCovers.Add(new AudiobookCover { AudiobookId = audiobookId, Size = size, Data = data, ContentType = "image/jpeg" });
             await context.SaveChangesAsync();
         }
+
+        /// <summary>A host clip; a ready one gets a few bytes of audio</summary>
+        public static async Task<StationClip> SeedStationClip(AppDbContext context, StationSegment segment = StationSegment.Bit, string subject = "weather",
+            StationClipStatus status = StationClipStatus.Ready, string voiceId = "voice-1", string? text = "Sunny in the kitchen", DateTime? statusChangedAt = null,
+            byte[]? audio = null)
+        {
+            var at = statusChangedAt ?? DateTime.UtcNow;
+            var clip = new StationClip
+            {
+                Segment = segment,
+                Subject = subject,
+                SubjectName = subject,
+                VoiceId = voiceId,
+                Text = text,
+                Status = status,
+                DurationSeconds = 6,
+                CreatedAt = at,
+                StatusChangedAt = at
+            };
+
+            context.StationClips.Add(clip);
+            await context.SaveChangesAsync();
+
+            if (status == StationClipStatus.Ready)
+            {
+                context.StationClipAudio.Add(new StationClipAudio { StationClipId = clip.Id, Data = audio ?? [1, 2, 3, 4, 5, 6, 7, 8], ContentType = "audio/mpeg" });
+                await context.SaveChangesAsync();
+            }
+
+            return clip;
+        }
     }
 }

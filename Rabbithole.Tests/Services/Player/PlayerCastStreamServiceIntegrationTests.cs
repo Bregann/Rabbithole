@@ -7,12 +7,14 @@ using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.Http;
+using Rabbithole.Domain.Interfaces.Api.Stations;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Audiobooks;
 using Rabbithole.Domain.Services.Player;
 using Rabbithole.Domain.Services.Podcasts;
+using Rabbithole.Domain.Services.Stations;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
 
@@ -36,7 +38,8 @@ namespace Rabbithole.Tests.Services.Player
             _podcastMediaClient = MockFactory.CreatePodcastMediaClient();
             _audiobooks = new TestAudioFolder();
             _playerCastStreamService = new PlayerCastStreamService(_castLinkProtector, MockFactory.CreateUserCredentialsHelper(_userId).Object, _navidromeClient.Object, new PodcastMediaService(DbContext, _podcastMediaClient.Object),
-                new AudiobookMediaService(DbContext, MockFactory.CreateAudiobookPathHelper(_audiobooks.Root), new LocalFileStreamer()));
+                new AudiobookMediaService(DbContext, MockFactory.CreateAudiobookPathHelper(_audiobooks.Root), new LocalFileStreamer()),
+                new StationClipMediaService(DbContext, new Mock<IStationClipGenerationService>().Object, TimeProvider.System));
         }
 
         [TearDown]

@@ -48,7 +48,7 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Audiobooks, Auth, AudioMuse, Deezer, Discord, Http, Images, Lidarr, ListenBrainz, Lrclib, Navidrome, Podcasts, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, WrapUp, YouTube
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Anthropic, Audiobooks, Auth, AudioMuse, Deezer, Discord, ElevenLabs, Gemini, Http, Images, Lidarr, ListenBrainz, Lrclib, Navidrome, Podcasts, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, Stations, WrapUp, YouTube
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
@@ -61,6 +61,7 @@ Rabbithole.sln
 │   ├── MockDeezer/                  # DEBUG-only stand-in Deezer (related artists, top tracks, previews)
 │   ├── MockLrclib/                  # DEBUG-only stand-in LRCLIB, used alongside the mock Navidrome
 │   ├── MockYtDlp/                   # DEBUG-only stand-in yt-dlp (pretend downloads), when YouTubeDownloadPath is empty
+│   ├── MockStationHost/             # DEBUG-only stand-in station host: canned lines and generated speech, when their keys are empty
 │   ├── Results/Result.cs            # Result / Result<T> (copied from ShutterStream)
 │   └── Services/<Feature>/
 ├── Rabbithole.Tests/
@@ -72,6 +73,7 @@ Rabbithole.sln
 │   ├── MockPodcasts/                # MockPodcastClientsTests
 │   ├── MockAudioMuse/               # MockAudioMuseClientTests
 │   ├── MockLidarr/, MockSlskd/, MockDeezer/
+│   ├── MockStationHost/             # MockStationHostTests
 │   ├── MockLrclib/                  # MockLrclibClientTests
 │   └── Extensions/                  # Plain unit tests
 ├── rabbithole.app/                  # Expo app: web + Android
@@ -105,7 +107,11 @@ Features (use these names for folders across Domain, Tests and the app; never na
   progress, parts in the same queue as songs, and uploads from the app),
   `WrapUp` (the yearly wrap-up, from Rabbithole's listen history plus earlier listens copied from ListenBrainz; saves the
   year's top 100 songs in the library as a playlist, and draws a story-sized share image with SkiaSharp: the logo, top five
-  songs and artists, minutes listened and songs played; a download on the web and desktop, the share sheet on Android).
+  songs and artists, minutes listened and songs played; a download on the web and desktop, the share sheet on Android),
+  `Stations` (tune in to Rabbithole Radio, the whole library, or a decade, genre or playlist: batches of shuffled songs with a
+  goofy host's breaks between them (idents, up next, that was, time checks, made-up weather, adverts and the like). Lines are
+  written by Claude Haiku or Gemini (`StationHostWriter`), read by ElevenLabs, and kept in Postgres to be reused: each kind of
+  break about each subject keeps a small pool, and a new clip is recorded by a Hangfire job only while its pool isn't full).
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 - **Remote** (remote control between devices): a SignalR hub, not a controller. See *Remote control* below.
 
@@ -180,6 +186,10 @@ DTOs used by several features (e.g. `AlbumSummaryItem`, `SongItem`, `PlaylistSum
   nothing there with "unavailable"), and its downloads take ten seconds and save nothing ("fail" in the link fails half way).
   DEBUG seeds those settings from `LIDARR_URL`, `LIDARR_API_KEY`, `SLSKD_URL`, `SLSKD_API_KEY`, `DEEZER_URL` and
   `YOUTUBE_DOWNLOAD_PATH` (empty = mock).
+  The station host is mocked by its keys: `MockHostLineWriter` (`Domain/MockStationHost`) stands in for the chosen writer when
+  its key (`AnthropicApiKey` or `GeminiApiKey`) is empty, with canned lines ("decline" in the prompt declines), and
+  `MockElevenLabsClient` when `ElevenLabsApiKey` is, speaking a generated clip about as long as the line ("missing" is a voice
+  that doesn't exist). DEBUG seeds `ElevenLabsVoiceId` as `mock-voice`, so stations have a host out of the box.
   The podcast clients are `MockPodcasts` too: four made-up feeds at `https://feeds.mock.rabbithole/<slug>.xml`, a directory search
   ("podcast" finds them all), generated artwork and short generated episode audio.
 - **Audiobooks folder in DEBUG.** `DatabaseSeedHelper` sets `AudiobooksPath` from `AUDIOBOOKS_PATH` in `.env`, or when that's empty to a small
@@ -257,6 +267,8 @@ lives in `Helpers/<Area>/`, its interface in `Interfaces/Helpers/<Area>/`, its r
 | `IPodcastFeedClient` | Any podcast's RSS feed (parsed by `IPodcastFeedParser`). Through `PublicNetworkHandler`: never home network addresses | podcasts |
 | `IPodcastSearchClient` | The iTunes Search API, no key. Optional: off until the `PodcastSearchUrl` setting exists (then podcasts are added by link only) | podcasts |
 | `IPodcastMediaClient` | Episode audio (Range passed through) and podcast artwork from the podcast's own hosts, through `PublicNetworkHandler` | podcasts |
+| `IHostLineWriter` | A station host's line: `ClaudeHostLineWriter` (Anthropic SDK, `claude-haiku-5-5`, `AnthropicApiKey`) or `GeminiHostLineWriter` (`generateContent`, `GeminiApiKey`, `GeminiModel`), picked by `StationHostWriter`. A refusal or block is `null` | stations |
+| `IElevenLabsClient` | ElevenLabs text to speech with `xi-api-key`: the line as MP3 in the `ElevenLabsVoiceId` voice. Stations have no host until that voice exists | stations |
 
 Audiobooks aren't an external API: `Helpers/Audiobooks` reads the folder in the `AudiobooksPath` setting. `IAudiobookPathHelper` resolves
 stored paths and never lets one leave the folder, `IAudiobookFolderScanner` finds the books (a folder of audio is a book; `CD 1`, `Disc 2`
@@ -296,7 +308,8 @@ admin approval: the checks are the vetting. Unfinished uploads untouched for a d
 - Rabbithole stores only what Navidrome doesn't: users, refresh tokens, encrypted credentials, settings, podcasts (feeds,
   episodes, resized artwork, who follows what and each user's place in each episode) and audiobooks (what the scan found: books,
   files, chapters, resized covers, and each user's place as a file index and position, so it survives a rescan, plus who uploaded which
-  book), and the listen history (Navidrome only keeps a play count per song). Library data, playlists, stars and the play
+  book), the listen history (Navidrome only keeps a play count per song), and the station host's recorded clips (text and audio,
+  shared by everyone). Library data, playlists, stars and the play
   queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
@@ -401,6 +414,7 @@ rabbithole.app/
 ├── components/menus/                # the song and collection action menus (right-click / long-press) and their parts
 ├── components/modals/               # ModalSheet and the generic modals built on it (ConfirmModal, TextInputModal)
 ├── components/player/               # PlayerBar, MiniPlayer, QueuePanel, SeekBar
+├── components/stations/             # the Radio page's stations: StationHero (Rabbithole Radio), StationTile, OnAirBadge
 ├── constants/theme.ts               # themes (Dark, Light, Midnight, OLED, Slate), accents, Theme type
 ├── context/                         # authContext.tsx, themeContext.tsx, playerContext.tsx, remoteContext.tsx
 ├── helpers/api/                     # apiClient (401 → refresh → retry once, Orbit's), apiError, queryHelper, QueryKeys, mediaUrls
@@ -459,6 +473,10 @@ rabbithole.app/
   (`player/spokenProgressTracker.ts`: every 15 s, on pause and when moving on, to the podcast or audiobook endpoint), plays at the
   device's spoken-word speed, and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
   An audiobook plays as its whole list of parts; a chapter is a part plus a start time, so a single-file book's chapters are seeks.
+- **A station's host clips are queue items as well:** `kind: 'HostClip'`, media id `hostclip-<id>`, streamed through the song
+  endpoints (a clip still being recorded is waited for, then stood in for by another). They aren't scrobbled, prefetched or saved
+  in Navidrome's play queue (`isScrobbled`), and one that fails to play is skipped. A station's queue (source `station`, id
+  `Kind:id`) is never shuffled, and `useStationRefill` adds the next batch when three items are left.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
 - **Stories.** Every component in `components/` has a `<Component>.stories.tsx` beside it (Storybook with React Native Web and
   Vite); `components/storyCoverage.test.ts` fails when one is missing. One story per state worth seeing (loading, empty, failed,

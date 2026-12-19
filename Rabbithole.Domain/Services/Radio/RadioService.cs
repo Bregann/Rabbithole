@@ -131,7 +131,7 @@ namespace Rabbithole.Domain.Services.Radio
                 }
             }
 
-            var radio = SpreadOutArtists(songs);
+            var radio = songs.SpreadOutArtists();
             Log.Information($"[Radio] {name}: {radio.Length} songs from {seeds.Length} seed(s)");
 
             return Result.Ok(new GetRadioDto
@@ -139,27 +139,6 @@ namespace Rabbithole.Domain.Services.Radio
                 Name = name,
                 Songs = [.. radio.Select(x => x.ToSongItem())]
             });
-        }
-
-        /// <summary>
-        /// Similar songs bunch up by artist (a song sounds most like the rest of its album), so play the next song by a
-        /// different artist where there is one, otherwise keep the order
-        /// </summary>
-        private static NavidromeSong[] SpreadOutArtists(List<NavidromeSong> songs)
-        {
-            List<NavidromeSong> waiting = [.. songs.Skip(1)];
-            List<NavidromeSong> spread = [songs[0]];
-
-            while (waiting.Count > 0)
-            {
-                var lastArtist = spread[^1].Artist;
-                var next = waiting.FirstOrDefault(x => !string.Equals(x.Artist, lastArtist, StringComparison.OrdinalIgnoreCase)) ?? waiting[0];
-
-                spread.Add(next);
-                waiting.Remove(next);
-            }
-
-            return [.. spread];
         }
     }
 }

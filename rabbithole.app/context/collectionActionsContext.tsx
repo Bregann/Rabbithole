@@ -8,6 +8,7 @@ import { albumQuery, fetchQueryData, playlistQuery } from '@/helpers/api/queryHe
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { useNotForMe } from '@/hooks/feedback/useNotForMe'
 import { useStartRadio } from '@/hooks/player/useStartRadio'
+import { useTuneIn } from '@/hooks/player/useTuneIn'
 import { CollectionRef } from '@/interfaces/CollectionRef'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
@@ -33,6 +34,7 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
   const { play, addNext, addToEnd } = usePlayer()
   const { openAddToPlaylist } = useSongActions()
   const startRadio = useStartRadio()
+  const { tuneIn } = useTuneIn()
   const { notForMeArtist } = useNotForMe()
   const [target, setTarget] = useState<CollectionRef | null>(null)
 
@@ -108,6 +110,12 @@ export function CollectionActionsProvider({ children }: CollectionActionsProvide
             close()
             if (target.kind !== 'playlist') {
               router.push({ pathname: '/radio/[kind]/[id]', params: { kind: target.kind, id: target.id } })
+            }
+          }}
+          onTuneIn={() => {
+            close()
+            if (target.kind === 'playlist') {
+              void tuneIn({ kind: 'Playlist', id: target.id })
             }
           }}
           onGoToArtist={() => {

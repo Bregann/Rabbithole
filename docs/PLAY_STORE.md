@@ -113,6 +113,10 @@ Notes for the form:
   kept on the household's server as part of its audiobook library, so they count as collected; only uploading is optional.
 - Searches go to the server and Navidrome to get results and aren't kept, apart from the server logs. Google treats data that is
   only processed in passing as not collected.
+- Radio stations: the server sends the station's name, artist names and the time of day to the host's writer (Anthropic or
+  Google, by the `StationHostWriter` setting) and the written line to ElevenLabs, with nothing that identifies the user. A
+  playlist station's name is the playlist's name, which the user chose: if you count that as user content, declare
+  *App activity → Other user-generated content* as shared, for App functionality.
 - Casting to Chromecast on Android goes through Google Play services (the Cast SDK). Check Google's current data disclosure for
   the Cast SDK and add what it lists, if anything.
 

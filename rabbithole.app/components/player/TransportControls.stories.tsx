@@ -54,3 +54,12 @@ export const SpokenWord: Story = {
     await expect(args.onSkipForward).toHaveBeenCalledOnce()
   },
 }
+
+/** A station: it plays in its own order, so shuffle can't be turned on */
+export const Station: Story = {
+  args: { shuffleLocked: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Shuffle off' })).toHaveAttribute('aria-disabled', 'true')
+    await expect(canvas.getByRole('button', { name: 'Next' })).not.toHaveAttribute('aria-disabled', 'true')
+  },
+}

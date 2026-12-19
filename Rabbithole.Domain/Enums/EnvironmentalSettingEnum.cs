@@ -6,6 +6,10 @@ namespace Rabbithole.Domain.Enums
         // e.g. /audiobooks/Author/Title/*.m4b. Leave it out to hide audiobooks
         AudiobooksPath,
 
+        // An Anthropic API key, for the station host's lines when StationHostWriter is Claude (the default). Writing a line sends
+        // the song's artist, the station's name and the time of day to Anthropic
+        AnthropicApiKey,
+
         // AudioMuse-AI, which finds songs that sound alike for radio, e.g. http://192.168.1.100:8000. Optional: without it
         // radio uses Navidrome's similar songs
         AudioMuseUrl,
@@ -19,6 +23,22 @@ namespace Rabbithole.Domain.Enums
         // The Discord application the desktop app shows what's playing as (its Application ID, from the Discord developer
         // portal). Optional: without it the desktop app's Discord setting stays off
         DiscordClientId,
+
+        // An ElevenLabs API key, for the station host's voice. Each line's text is sent to ElevenLabs once, then the audio is kept
+        ElevenLabsApiKey,
+
+        // The ElevenLabs model the host speaks with. Optional: eleven_flash_v2_5 (half the credits) when left out;
+        // eleven_v3 is more expressive and lets the host [laugh]
+        ElevenLabsModelId,
+
+        // The ElevenLabs voice the station host speaks with (its voice id). Stations play without a host until it's set
+        ElevenLabsVoiceId,
+
+        // A Google Gemini API key, for the station host's lines when StationHostWriter is Gemini
+        GeminiApiKey,
+
+        // The Gemini model that writes the host's lines. Optional: gemini-flash-latest when left out
+        GeminiModel,
 
         HangfireUsername,
         HangfirePassword,
@@ -68,6 +88,12 @@ namespace Rabbithole.Domain.Enums
 
         // Where YouTube downloads are saved inside the API container, e.g. /youtube: mount the folder Navidrome reads them
         // from there (the one MeTube used). Optional: without it YouTube downloads are hidden
-        YouTubeDownloadPath
+        YouTubeDownloadPath,
+
+        // The station host's name, which the host introduces themself as. Optional: Dougie Burrows when left out
+        StationHostName,
+
+        // Who writes the station host's lines: Claude (Claude Haiku, the default) or Gemini
+        StationHostWriter
     }
 }

@@ -86,6 +86,17 @@ namespace Rabbithole.Domain.Helpers.Startup
             // Set DISCORD_CLIENT_ID to a Discord application's id to try the desktop app's Discord setting
             await AddSetting(context, EnvironmentalSettingEnum.DiscordClientId, Environment.GetEnvironmentVariable("DISCORD_CLIENT_ID") ?? "");
 
+            // The station host. With no API keys the mock writer and voice stand in; set ELEVENLABS_VOICE_ID to "" to play
+            // stations without a host. STATION_HOST_WRITER picks Claude (ANTHROPIC_API_KEY) or Gemini (GEMINI_API_KEY)
+            await AddSetting(context, EnvironmentalSettingEnum.ElevenLabsVoiceId, Environment.GetEnvironmentVariable("ELEVENLABS_VOICE_ID") ?? "mock-voice");
+            await AddSetting(context, EnvironmentalSettingEnum.ElevenLabsApiKey, Environment.GetEnvironmentVariable("ELEVENLABS_API_KEY") ?? "");
+            await AddSetting(context, EnvironmentalSettingEnum.ElevenLabsModelId, Environment.GetEnvironmentVariable("ELEVENLABS_MODEL_ID") ?? "");
+            await AddSetting(context, EnvironmentalSettingEnum.StationHostWriter, Environment.GetEnvironmentVariable("STATION_HOST_WRITER") ?? "Claude");
+            await AddSetting(context, EnvironmentalSettingEnum.StationHostName, Environment.GetEnvironmentVariable("STATION_HOST_NAME") ?? "");
+            await AddSetting(context, EnvironmentalSettingEnum.AnthropicApiKey, Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") ?? "");
+            await AddSetting(context, EnvironmentalSettingEnum.GeminiApiKey, Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? "");
+            await AddSetting(context, EnvironmentalSettingEnum.GeminiModel, Environment.GetEnvironmentVariable("GEMINI_MODEL") ?? "");
+
             // The Expo web dev server
             await context.EnvironmentalSettings.AddAsync(new EnvironmentalSetting
             {

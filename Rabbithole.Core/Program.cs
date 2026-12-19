@@ -12,11 +12,14 @@ using Rabbithole.Core.Extensions;
 using Rabbithole.Core.Hubs;
 using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.Enums;
+using Rabbithole.Domain.Helpers.Anthropic;
 using Rabbithole.Domain.Helpers.Auth;
 using Rabbithole.Domain.Helpers.AudioMuse;
 using Rabbithole.Domain.Helpers.Audiobooks;
 using Rabbithole.Domain.Helpers.Deezer;
 using Rabbithole.Domain.Helpers.Discord;
+using Rabbithole.Domain.Helpers.ElevenLabs;
+using Rabbithole.Domain.Helpers.Gemini;
 using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Helpers.Images;
 using Rabbithole.Domain.Helpers.Lidarr;
@@ -31,6 +34,7 @@ using Rabbithole.Domain.Helpers.Requests;
 using Rabbithole.Domain.Helpers.Settings;
 using Rabbithole.Domain.Helpers.Slskd;
 using Rabbithole.Domain.Helpers.Startup;
+using Rabbithole.Domain.Helpers.Stations;
 using Rabbithole.Domain.Helpers.WrapUp;
 using Rabbithole.Domain.Helpers.YouTube;
 using Rabbithole.Domain.Interfaces.Api.Audiobooks;
@@ -48,12 +52,14 @@ using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Api.Remote;
 using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Api.Settings;
+using Rabbithole.Domain.Interfaces.Api.Stations;
 using Rabbithole.Domain.Interfaces.Api.WrapUp;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.AudioMuse;
 using Rabbithole.Domain.Interfaces.Helpers.Audiobooks;
 using Rabbithole.Domain.Interfaces.Helpers.Deezer;
 using Rabbithole.Domain.Interfaces.Helpers.Discord;
+using Rabbithole.Domain.Interfaces.Helpers.ElevenLabs;
 using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Images;
 using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
@@ -67,6 +73,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Remote;
 using Rabbithole.Domain.Interfaces.Helpers.Requests;
 using Rabbithole.Domain.Interfaces.Helpers.Settings;
 using Rabbithole.Domain.Interfaces.Helpers.Slskd;
+using Rabbithole.Domain.Interfaces.Helpers.Stations;
 using Rabbithole.Domain.Interfaces.Helpers.WrapUp;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Rabbithole.Domain.Services.Audiobooks;
@@ -84,6 +91,7 @@ using Rabbithole.Domain.Services.Radio;
 using Rabbithole.Domain.Services.Remote;
 using Rabbithole.Domain.Services.Requests;
 using Rabbithole.Domain.Services.Settings;
+using Rabbithole.Domain.Services.Stations;
 using Rabbithole.Domain.Services.WrapUp;
 using Serilog;
 using System.Text;
@@ -100,6 +108,7 @@ using Rabbithole.Domain.MockLrclib;
 using Rabbithole.Domain.MockNavidrome;
 using Rabbithole.Domain.MockPodcasts;
 using Rabbithole.Domain.MockSlskd;
+using Rabbithole.Domain.MockStationHost;
 using Rabbithole.Domain.MockYtDlp;
 using Testcontainers.PostgreSql;
 #else
@@ -171,6 +180,10 @@ builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
 builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
 builder.Services.AddScoped<ILidarrAddDefaultsHelper, LidarrAddDefaultsHelper>();
 builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
+// The station host: its settings, where it talks, and what it's asked to say
+builder.Services.AddSingleton<IStationHostSettingsHelper, StationHostSettingsHelper>();
+builder.Services.AddSingleton<IStationScheduleHelper, StationScheduleHelper>();
+builder.Services.AddSingleton<IHostPromptBuilder, HostPromptBuilder>();
 
 // Deezer lookups for the graph are kept in memory for a few hours (Deezer allows about 50 requests every 5 seconds)
 builder.Services.AddMemoryCache();
@@ -211,6 +224,12 @@ builder.Services.AddHttpClient<PodcastFeedClient>(c =>
 builder.Services.AddHttpClient<PodcastMediaClient>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(PublicNetworkHandler.Create);
 // Apple's podcast directory, for search. Optional: without the PodcastSearchUrl setting podcasts are added by their feed link
 builder.Services.AddHttpClient<ITunesPodcastSearchClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+// The station host's lines are written by Claude or Gemini (the StationHostWriter setting) and spoken by ElevenLabs.
+// Optional: without the ElevenLabsVoiceId setting stations play without a host
+builder.Services.AddHttpClient<ClaudeHostLineWriter>(c => c.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddHttpClient<GeminiHostLineWriter>(c => c.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddHttpClient<ElevenLabsClient>(c => c.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddHostLineWriter();
 
 #if DEBUG
 // With no NavidromeUrl setting the app runs against a made-up library, and the other services get mocks that know its songs
@@ -226,6 +245,7 @@ builder.Services.AddExternalClientOrMock<IYtDlpClient, YtDlpClient, MockYtDlpCli
 builder.Services.AddExternalClientOrMock<IPodcastFeedClient, PodcastFeedClient, MockPodcastFeedClient>();
 builder.Services.AddExternalClientOrMock<IPodcastMediaClient, PodcastMediaClient, MockPodcastMediaClient>();
 builder.Services.AddExternalClientOrMock<IPodcastSearchClient, ITunesPodcastSearchClient, MockPodcastSearchClient>();
+builder.Services.AddExternalClientOrMock<IElevenLabsClient, ElevenLabsClient, MockElevenLabsClient>(EnvironmentalSettingEnum.ElevenLabsApiKey);
 #else
 builder.Services.AddExternalClient<INavidromeClient, NavidromeClient>();
 builder.Services.AddExternalClient<IAudioMuseClient, AudioMuseClient>();
@@ -238,6 +258,7 @@ builder.Services.AddExternalClient<IYtDlpClient, YtDlpClient>();
 builder.Services.AddExternalClient<IPodcastFeedClient, PodcastFeedClient>();
 builder.Services.AddExternalClient<IPodcastMediaClient, PodcastMediaClient>();
 builder.Services.AddExternalClient<IPodcastSearchClient, ITunesPodcastSearchClient>();
+builder.Services.AddExternalClient<IElevenLabsClient, ElevenLabsClient>();
 #endif
 
 // Auth
@@ -265,6 +286,13 @@ builder.Services.AddScoped<ILyricsService, LyricsService>();
 // Radio
 builder.Services.AddScoped<IRadioService, RadioService>();
 builder.Services.AddScoped<ISimilarSongsService, SimilarSongsService>();
+
+// Stations: shuffles of the library, a playlist, a genre or a decade with a host talking between the songs
+builder.Services.AddScoped<IStationsService, StationsService>();
+builder.Services.AddScoped<IStationSongsService, StationSongsService>();
+builder.Services.AddScoped<IStationClipService, StationClipService>();
+builder.Services.AddScoped<IStationClipGenerationService, StationClipGenerationService>();
+builder.Services.AddScoped<IStationClipMediaService, StationClipMediaService>();
 
 // Player
 builder.Services.AddScoped<IPlayerStreamService, PlayerStreamService>();

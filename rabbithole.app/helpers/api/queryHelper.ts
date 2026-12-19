@@ -41,6 +41,8 @@ import { GetSoulseekStatusDto } from '@/interfaces/api/requests/GetSoulseekStatu
 import { SearchRequestablesDto } from '@/interfaces/api/requests/SearchRequestablesDto'
 import { SearchSongAlbumDto } from '@/interfaces/api/requests/SearchSongAlbumDto'
 import { GetAccountSettingsDto } from '@/interfaces/api/settings/GetAccountSettingsDto'
+import { GetStationDto } from '@/interfaces/api/stations/GetStationDto'
+import { GetStationRequest } from '@/interfaces/api/stations/GetStationRequest'
 import { GetWrapUpDto } from '@/interfaces/api/wrapUp/GetWrapUpDto'
 import { GetWrapUpYearsDto } from '@/interfaces/api/wrapUp/GetWrapUpYearsDto'
 import { RadioSeed } from '@/interfaces/radio/RadioSeed'
@@ -215,6 +217,21 @@ export const radioQuery = (seed: RadioSeed) => queryOptions({
   queryKey: [QueryKeys.Radio, seed.kind, seed.id],
   queryFn: () => getData<GetRadioDto>(radioEndpoints[seed.kind].url, { [radioEndpoints[seed.kind].param]: seed.id }),
   staleTime: 5 * 60 * 1000,
+})
+
+// ── Stations ──
+
+/** Each batch is new: the songs are random and the host's clips are planned on the server, so it's never reused */
+export const stationQuery = (request: GetStationRequest) => queryOptions({
+  queryKey: [QueryKeys.Station, request.kind, request.id, request.opening],
+  queryFn: () => getData<GetStationDto>('/api/Stations/GetStation', {
+    kind: request.kind,
+    opening: String(request.opening),
+    ...(request.id !== null ? { id: request.id } : {}),
+    ...(request.timeZone !== null ? { timeZone: request.timeZone } : {}),
+  }),
+  staleTime: 0,
+  gcTime: 0,
 })
 
 // ── Discover ──

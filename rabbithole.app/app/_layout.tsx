@@ -117,6 +117,7 @@ function RootNavigator() {
               <Stack.Screen name="(stack)/years/[range]" />
               <Stack.Screen name="(stack)/playlist/[id]" />
               <Stack.Screen name="(stack)/radio/[kind]/[id]" />
+              <Stack.Screen name="(stack)/stations" />
               <Stack.Screen name="(stack)/made-for-you/[id]" />
               <Stack.Screen name="(stack)/graph" />
               <Stack.Screen name="(stack)/requests" />
