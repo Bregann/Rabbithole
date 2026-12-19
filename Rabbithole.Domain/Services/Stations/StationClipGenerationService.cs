@@ -4,7 +4,6 @@ using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
 using Rabbithole.Domain.Interfaces.Api.Stations;
-using Rabbithole.Domain.Interfaces.Helpers.ElevenLabs;
 using Rabbithole.Domain.Interfaces.Helpers.Stations;
 using Serilog;
 
@@ -13,14 +12,14 @@ namespace Rabbithole.Domain.Services.Stations
     /// <summary>
     /// Makes a planned host clip: the writer (Claude or Gemini) writes the line, ElevenLabs speaks it, and the audio is kept.
     /// A clip is claimed first so the background job and a player asking for it don't both pay for it. A clip that can't be
-    /// made is deleted, so its pool plans another and the player is given a different clip
+    /// made is deleted, so its pool plans another and the player is given a different clip. Nothing is written or spoken
+    /// once the voice's characters for the month run out
     /// </summary>
     public class StationClipGenerationService(
         AppDbContext context,
         IHostLineWriter hostLineWriter,
         IHostPromptBuilder hostPromptBuilder,
-        IElevenLabsClient elevenLabsClient,
-        IStationHostSettingsHelper settingsHelper,
+        IStationVoiceService voiceService,
         TimeProvider timeProvider) : IStationClipGenerationService
     {
         // A clip still "generating" after this was abandoned (the API restarted mid-way), so it can be claimed again
@@ -48,6 +47,13 @@ namespace Rabbithole.Domain.Services.Stations
                 .Select(x => new { x.Segment, x.Subject, x.SubjectName, x.VoiceId, x.Text })
                 .FirstAsync();
 
+            // Checked before the line is written, so neither the writer nor the voice is paid for past the month's characters
+            if (!await voiceService.CanSpeak())
+            {
+                await context.StationClips.Where(x => x.Id == clipId).ExecuteDeleteAsync();
+                return false;
+            }
+
             try
             {
                 var text = clip.Text ?? await WriteLine(clipId, clip.Segment, clip.Subject, clip.SubjectName, clip.VoiceId);
@@ -57,7 +63,7 @@ namespace Rabbithole.Domain.Services.Stations
                     return await Discard(clipId, "the writer had nothing to say");
                 }
 
-                var speech = await elevenLabsClient.Speak(text, clip.VoiceId, settingsHelper.GetVoiceModelId());
+                var speech = await voiceService.Speak(text, clip.VoiceId);
 
                 if (speech == null)
                 {

@@ -1,3 +1,4 @@
+using Rabbithole.Domain.DTOs.ElevenLabs;
 using Rabbithole.Domain.DTOs.Stations;
 using Rabbithole.Domain.Interfaces.Helpers.ElevenLabs;
 using Rabbithole.Domain.MockNavidrome;
@@ -6,7 +7,7 @@ namespace Rabbithole.Domain.MockStationHost
 {
     /// <summary>
     /// DEBUG-only stand-in for ElevenLabs, used when the ElevenLabsApiKey setting is empty: a short generated tune roughly
-    /// as long as the line would take to say. The voice "missing" doesn't exist
+    /// as long as the line would take to say. The voice "missing" doesn't exist. Its month never runs out of characters
     /// </summary>
     public class MockElevenLabsClient : IElevenLabsClient
     {
@@ -27,5 +28,12 @@ namespace Rabbithole.Domain.MockStationHost
                 DurationSeconds = seconds
             });
         }
+
+        public Task<ElevenLabsSubscription?> GetSubscription() => Task.FromResult<ElevenLabsSubscription?>(new ElevenLabsSubscription
+        {
+            CharacterCount = 0,
+            CharacterLimit = 100_000,
+            NextCharacterCountResetUnix = DateTimeOffset.UtcNow.AddDays(30).ToUnixTimeSeconds()
+        });
     }
 }

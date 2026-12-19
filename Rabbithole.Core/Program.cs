@@ -183,6 +183,7 @@ builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
 // The station host: its settings, where it talks, and what it's asked to say
 builder.Services.AddSingleton<IStationHostSettingsHelper, StationHostSettingsHelper>();
 builder.Services.AddSingleton<IStationScheduleHelper, StationScheduleHelper>();
+builder.Services.AddSingleton<IStationVoicePauseHelper, StationVoicePauseHelper>();
 builder.Services.AddSingleton<IHostPromptBuilder, HostPromptBuilder>();
 
 // Deezer lookups for the graph are kept in memory for a few hours (Deezer allows about 50 requests every 5 seconds)
@@ -292,6 +293,7 @@ builder.Services.AddScoped<IStationsService, StationsService>();
 builder.Services.AddScoped<IStationSongsService, StationSongsService>();
 builder.Services.AddScoped<IStationClipService, StationClipService>();
 builder.Services.AddScoped<IStationClipGenerationService, StationClipGenerationService>();
+builder.Services.AddScoped<IStationVoiceService, StationVoiceService>();
 builder.Services.AddScoped<IStationClipMediaService, StationClipMediaService>();
 
 // Player

@@ -19,11 +19,13 @@ namespace Rabbithole.Tests.Services.Stations
         private static readonly DateTime _now = new(2026, 12, 19, 9, 0, 0, DateTimeKind.Utc);
 
         private Mock<IStationScheduleHelper> _scheduleHelper = null!;
+        private StationVoicePauseHelper _voicePause = null!;
         private List<Job> _jobs = null!;
 
         protected override Task CustomSetUp()
         {
             _scheduleHelper = new Mock<IStationScheduleHelper>();
+            _voicePause = new StationVoicePauseHelper();
             _jobs = [];
             return Task.CompletedTask;
         }
@@ -37,6 +39,7 @@ namespace Rabbithole.Tests.Services.Stations
                 [EnvironmentalSettingEnum.StationHostName] = "Dougie"
             }).Object),
             MockFactory.CreateBackgroundJobClient(_jobs).Object,
+            _voicePause,
             MockFactory.CreateTimeProvider(_now).Object);
 
         private static StationSongs Station(int count) => new()
@@ -102,6 +105,54 @@ namespace Rabbithole.Tests.Services.Stations
             Assert.That(clips, Does.Contain(clipId));
             Assert.That(items[1].Title, Is.EqualTo("The weather"));
             Assert.That(items[1].DurationSeconds, Is.EqualTo(6));
+            Assert.That(_jobs, Is.Empty);
+        }
+
+        [Test]
+        public async Task AddHostBreaks_WhenThePoolGotALineToday_ShouldReuseItRatherThanPlanAnother()
+        {
+            // Arrange
+            var clip = await TestDatabaseSeedHelper.SeedStationClip(DbContext, StationSegment.Bit, "weather", statusChangedAt: _now.AddHours(-3));
+            PlanSlots(Slot(1));
+
+            // Act
+            var items = await CreateService().AddHostBreaks(Station(3), false, null);
+
+            // Assert
+            Assert.That(await DbContext.StationClips.CountAsync(), Is.EqualTo(1));
+            Assert.That(items[1].Id, Is.EqualTo(clip.Id.ToHostClipMediaId()));
+            Assert.That(_jobs, Is.Empty);
+        }
+
+        [Test]
+        public async Task AddHostBreaks_WhenThePoolsNewestLineIsADayOld_ShouldPlanAnother()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedStationClip(DbContext, StationSegment.Bit, "weather", statusChangedAt: _now.AddDays(-2));
+            PlanSlots(Slot(1));
+
+            // Act
+            await CreateService().AddHostBreaks(Station(3), false, null);
+
+            // Assert
+            Assert.That(await DbContext.StationClips.CountAsync(), Is.EqualTo(2));
+            Assert.That(_jobs, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task AddHostBreaks_WhenTheVoiceIsResting_ShouldOnlyReuseReadyClips()
+        {
+            // Arrange
+            _voicePause.PauseUntil(_now.AddDays(3), "out of characters");
+            var ready = await TestDatabaseSeedHelper.SeedStationClip(DbContext, StationSegment.Bit, "weather", statusChangedAt: _now.AddDays(-5));
+            PlanSlots(Slot(1), Slot(2, StationSegment.UpNext, "acdc"));
+
+            // Act
+            var items = await CreateService().AddHostBreaks(Station(3), false, null);
+
+            // Assert: the weather line is reused, and AC/DC, with nothing ready, gets no break
+            Assert.That(items.Select(x => x.Id), Is.EqualTo(new[] { "s-0", ready.Id.ToHostClipMediaId(), "s-1", "s-2" }));
+            Assert.That(await DbContext.StationClips.CountAsync(), Is.EqualTo(1));
             Assert.That(_jobs, Is.Empty);
         }
 

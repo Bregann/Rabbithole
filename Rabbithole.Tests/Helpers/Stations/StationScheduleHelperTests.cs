@@ -32,7 +32,7 @@ namespace Rabbithole.Tests.Helpers.Stations
         }
 
         [Test]
-        public void PlanBreaks_WhenOpening_ShouldLeaveTwoSongsAfterALateIdent()
+        public void PlanBreaks_WhenOpening_ShouldLeaveThreeSongsAfterALateIdent()
         {
             for (var run = 0; run < 50; run++)
             {
@@ -40,12 +40,12 @@ namespace Rabbithole.Tests.Helpers.Stations
                 var slots = _helper.PlanBreaks(Station(25), true, new DateTime(2026, 12, 19, 9, 30, 0));
 
                 // Assert: the ident may move to before song 1 when it isn't recorded yet
-                Assert.That(slots[1].BeforeSongIndex, Is.InRange(3, 4));
+                Assert.That(slots[1].BeforeSongIndex, Is.InRange(4, 6));
             }
         }
 
         [Test]
-        public void PlanBreaks_ShouldTalkEveryTwoOrThreeSongs()
+        public void PlanBreaks_ShouldTalkEveryThreeToFiveSongs()
         {
             for (var run = 0; run < 50; run++)
             {
@@ -54,8 +54,8 @@ namespace Rabbithole.Tests.Helpers.Stations
 
                 // Assert
                 var positions = slots.Select(x => x.BeforeSongIndex).ToArray();
-                Assert.That(positions[0], Is.InRange(2, 3));
-                Assert.That(positions.Zip(positions.Skip(1), (a, b) => b - a), Is.All.InRange(2, 3));
+                Assert.That(positions[0], Is.InRange(3, 5));
+                Assert.That(positions.Zip(positions.Skip(1), (a, b) => b - a), Is.All.InRange(3, 5));
                 Assert.That(positions, Is.All.LessThan(25));
                 Assert.That(slots.Count(x => x.Segment == StationSegment.TimeCheck), Is.LessThanOrEqualTo(1));
                 Assert.That(slots.Count(x => x.Segment == StationSegment.Ident), Is.LessThanOrEqualTo(1));

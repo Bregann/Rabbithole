@@ -30,7 +30,7 @@ namespace Rabbithole.Tests.Helpers.ElevenLabs
         {
             var handler = MockFactory.CreateHttpMessageHandler(request =>
             {
-                _requests.Add((request, request.Content!.ReadAsStringAsync().Result));
+                _requests.Add((request, request.Content?.ReadAsStringAsync().Result ?? ""));
                 return respond();
             });
 
@@ -86,6 +86,76 @@ namespace Rabbithole.Tests.Helpers.ElevenLabs
 
             // Act & Assert
             await Assert.ThrowsAsync<ExternalServiceException>(() => client.Speak("Hello", "voice-1", "eleven_v3"));
+        }
+
+        [Test]
+        public async Task Speak_WhenOutOfCharacters_ShouldThrowQuotaExceeded()
+        {
+            // Arrange
+            var client = CreateClient(() => new HttpResponseMessage(HttpStatusCode.Unauthorized)
+            {
+                Content = new StringContent("""{"detail":{"status":"quota_exceeded","message":"This request exceeds your quota."}}""")
+            });
+
+            // Act & Assert
+            await Assert.ThrowsAsync<VoiceQuotaExceededException>(() => client.Speak("Hello", "voice-1", "eleven_v3"));
+        }
+
+        [Test]
+        public async Task GetSubscription_ShouldReturnTheCharactersUsedAndAllowed()
+        {
+            // Arrange
+            var client = CreateClient(() => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"tier":"starter","character_count":1234,"character_limit":30000,"next_character_count_reset_unix":1798761600}""")
+            });
+
+            // Act
+            var subscription = await client.GetSubscription();
+
+            // Assert
+            Assert.That(subscription, Is.Not.Null);
+            Assert.That(subscription!.CharacterCount, Is.EqualTo(1234));
+            Assert.That(subscription.CharacterLimit, Is.EqualTo(30000));
+            Assert.That(subscription.NextCharacterCountResetUnix, Is.EqualTo(1798761600));
+
+            var (request, _) = _requests.Single();
+            Assert.That(request.Method, Is.EqualTo(HttpMethod.Get));
+            Assert.That(request.RequestUri!.AbsoluteUri, Is.EqualTo("https://api.elevenlabs.io/v1/user/subscription"));
+            Assert.That(request.Headers.GetValues("xi-api-key"), Is.EqualTo(new[] { "key-1" }));
+        }
+
+        [Test]
+        public async Task GetSubscription_WhenTheKeyCantReadIt_ShouldReturnNull()
+        {
+            // Arrange
+            var client = CreateClient(() => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+
+            // Act
+            var subscription = await client.GetSubscription();
+
+            // Assert
+            Assert.That(subscription, Is.Null);
+        }
+
+        [Test]
+        public async Task GetSubscription_WhenElevenLabsFails_ShouldThrow()
+        {
+            // Arrange
+            var client = CreateClient(() => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ExternalServiceException>(() => client.GetSubscription());
+        }
+
+        [Test]
+        public async Task GetSubscription_WhenTheBodyIsGarbage_ShouldThrow()
+        {
+            // Arrange
+            var client = CreateClient(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>") });
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ExternalServiceException>(() => client.GetSubscription());
         }
 
         [Test]

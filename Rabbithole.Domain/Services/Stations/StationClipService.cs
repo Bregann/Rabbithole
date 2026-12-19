@@ -13,18 +13,23 @@ namespace Rabbithole.Domain.Services.Stations
 {
     /// <summary>
     /// Puts the host's clips between a batch's songs. Each subject (a station, an artist, a time of day, a kind of bit) has a
-    /// small pool of lines: until it's full a new line is planned and made in the background, after that the pool's lines are
-    /// reused, so the writer and the voice are only paid for once per line
+    /// small pool of lines that fills slowly: a new line is planned (and made in the background) at most once a day per
+    /// subject, the rest of the time a line from the pool is reused, and once the pool is full it's only reused. So the writer
+    /// and the voice are paid for once per line, and nothing new is planned while the voice rests (out of characters)
     /// </summary>
     public class StationClipService(
         AppDbContext context,
         IStationScheduleHelper scheduleHelper,
         IStationHostSettingsHelper settingsHelper,
         IBackgroundJobClient backgroundJobClient,
+        IStationVoicePauseHelper voicePauseHelper,
         TimeProvider timeProvider) : IStationClipService
     {
         // Before a clip is spoken its length is a guess; the app corrects it once the audio plays
         private const int EstimatedSeconds = 8;
+
+        // A pool with a ready line gets a new one at most this often, so new lines trickle in between reused ones
+        private static readonly TimeSpan _newLineEvery = TimeSpan.FromDays(1);
 
         public async Task<SongItem[]> AddHostBreaks(StationSongs station, bool opening, string? timeZone)
         {
@@ -82,24 +87,27 @@ namespace Rabbithole.Domain.Services.Stations
         }
 
         /// <summary>
-        /// A new clip while the pool isn't full, else one of the pool's clips not already in this batch (a ready one where it
-        /// can). Null when there's nothing to use
+        /// A new clip while the pool isn't full and hasn't had one today (or has nothing ready), else one of the pool's clips
+        /// not already in this batch (a ready one where it can). Only ready clips while the voice rests. Null when there's
+        /// nothing to use
         /// </summary>
         private async Task<PickedClip?> PickClip(StationBreakSlot slot, string voiceId, HashSet<int> used, bool mustBeReady, DateTime now)
         {
             var pool = await context.StationClips
                 .Where(x => x.Segment == slot.Segment && x.Subject == slot.Subject && x.VoiceId == voiceId)
-                .Select(x => new PickedClip(x.Id, x.Status, x.DurationSeconds))
+                .Select(x => new { Clip = new PickedClip(x.Id, x.Status, x.DurationSeconds), x.CreatedAt })
                 .ToArrayAsync();
 
-            var ready = pool.Where(x => x.Status == StationClipStatus.Ready && !used.Contains(x.Id)).ToArray();
+            var ready = pool.Select(x => x.Clip).Where(x => x.Status == StationClipStatus.Ready && !used.Contains(x.Id)).ToArray();
 
-            if (mustBeReady)
+            if (mustBeReady || voicePauseHelper.IsPaused(now))
             {
                 return ready.Length > 0 ? ready[Random.Shared.Next(ready.Length)] : null;
             }
 
-            if (pool.Length < PoolSize(slot.Segment))
+            var hadOneToday = pool.Any(x => x.CreatedAt > now - _newLineEvery);
+
+            if (pool.Length < PoolSize(slot.Segment) && (ready.Length == 0 || !hadOneToday))
             {
                 var clip = new StationClip
                 {
@@ -118,7 +126,7 @@ namespace Rabbithole.Domain.Services.Stations
                 return new PickedClip(clip.Id, clip.Status, clip.DurationSeconds);
             }
 
-            var unused = ready.Length > 0 ? ready : pool.Where(x => !used.Contains(x.Id)).ToArray();
+            var unused = ready.Length > 0 ? ready : pool.Select(x => x.Clip).Where(x => !used.Contains(x.Id)).ToArray();
             return unused.Length > 0 ? unused[Random.Shared.Next(unused.Length)] : null;
         }
 

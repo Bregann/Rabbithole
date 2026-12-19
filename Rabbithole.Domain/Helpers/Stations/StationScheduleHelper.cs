@@ -58,7 +58,8 @@ namespace Rabbithole.Domain.Helpers.Stations
             return [.. slots];
         }
 
-        private static int SongsBetweenBreaks() => Random.Shared.Next(2, 4);
+        // Three to five songs between breaks, like a real station: often enough to feel hosted, not so often it grates
+        private static int SongsBetweenBreaks() => Random.Shared.Next(3, 6);
 
         private static StationSegment PickSegment(HashSet<StationSegment> usedOnce)
         {

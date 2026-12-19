@@ -33,7 +33,8 @@ namespace Rabbithole.Tests.Services.Stations
             }).Object);
 
             var songs = new StationSongsService(DbContext, _navidromeClient.Object, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
-            var clips = new StationClipService(DbContext, new StationScheduleHelper(), settings, MockFactory.CreateBackgroundJobClient().Object, TimeProvider.System);
+            var clips = new StationClipService(DbContext, new StationScheduleHelper(), settings, MockFactory.CreateBackgroundJobClient().Object,
+                new StationVoicePauseHelper(), TimeProvider.System);
             return new StationsService(songs, clips, settings);
         }
 

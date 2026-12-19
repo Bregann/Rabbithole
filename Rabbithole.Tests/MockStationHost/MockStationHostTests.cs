@@ -58,5 +58,16 @@ namespace Rabbithole.Tests.MockStationHost
             // Assert
             Assert.That(speech, Is.Null);
         }
+
+        [Test]
+        public async Task MockElevenLabsClient_ShouldHavePlentyOfCharactersLeft()
+        {
+            // Act
+            var subscription = await new MockElevenLabsClient().GetSubscription();
+
+            // Assert
+            Assert.That(subscription, Is.Not.Null);
+            Assert.That(subscription!.CharacterLimit - subscription.CharacterCount, Is.GreaterThan(10_000));
+        }
     }
 }
