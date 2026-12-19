@@ -11,6 +11,7 @@ import { AppState } from 'react-native'
 
 interface UseCarHandOffOptions {
   username: string | null
+  isPlaying: boolean
   quality: StreamQuality
   stateRef: RefObject<PlayerState>
   /** Where the current song has got to, in seconds */
@@ -22,9 +23,10 @@ interface UseCarHandOffOptions {
 /**
  * Keeps the car (Android Auto) in step with the app: links it once signed in, hands it the queue when it
  * connects (the car carries on from the same song and second) and takes the queue back when the app is opened
- * again after the car has played. Does nothing on the web.
+ * again after the car has played. The car only takes the queue while the app's is the newer one (see
+ * CarBridge.handOff), so the phone playing anything takes it back too. Does nothing on the web.
  */
-export function useCarHandOff({ username, quality, stateRef, getPosition, engineRef, dispatch }: UseCarHandOffOptions) {
+export function useCarHandOff({ username, isPlaying, quality, stateRef, getPosition, engineRef, dispatch }: UseCarHandOffOptions) {
   useEffect(() => {
     if (username !== null) {
       carLink.link(quality)
@@ -52,13 +54,21 @@ export function useCarHandOff({ username, quality, stateRef, getPosition, engine
     })
   }, [username, stateRef, getPosition, engineRef])
 
+  // Playing on the phone makes its queue the newest, so the car gets it next time it connects
+  useEffect(() => {
+    if (username !== null && isPlaying) {
+      void carLink.takeBack()
+    }
+  }, [username, isPlaying])
+
   useEffect(() => {
     if (username === null) {
       return
     }
 
     const subscription = AppState.addEventListener('change', async (appState) => {
-      if (appState !== 'active' || !(await carLink.takeBack())) {
+      // A queue already playing on the phone is the one the user wants, whatever the car did
+      if (appState !== 'active' || !(await carLink.takeBack()) || stateRef.current.isPlaying) {
         return
       }
 
@@ -79,5 +89,5 @@ export function useCarHandOff({ username, quality, stateRef, getPosition, engine
     })
 
     return () => subscription.remove()
-  }, [username, dispatch])
+  }, [username, stateRef, dispatch])
 }

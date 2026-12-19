@@ -35,16 +35,26 @@ object CarBridge {
     handler.post { onCarConnected?.invoke() }
   }
 
-  /** Hands the app's queue to the car. False when the car service isn't running, so there's nothing to hand to */
-  fun handOff(songs: List<CarSong>, index: Int, positionMs: Long, play: Boolean): Boolean =
-    onMain {
+  /**
+   * Hands the app's queue to the car. False when there's nothing to hand to (the car service isn't running), or
+   * when the car's own queue is the newer one: it has played since the app last took the queue back, or is
+   * playing now. Android Auto reconnects now and then during a drive, and the app (in the background since the
+   * drive began) would otherwise put the car back where the phone was when the drive started
+   */
+  fun handOff(context: Context, songs: List<CarSong>, index: Int, positionMs: Long, play: Boolean): Boolean {
+    if (songs.isEmpty() || CarGraph.store(context).queueChangedInCar) {
+      return false
+    }
+
+    return onMain {
       val carService = service?.get() ?: return@onMain false
-      if (songs.isEmpty()) {
+      if (carService.player?.isPlaying == true) {
         return@onMain false
       }
       carService.handOff(songs, index, positionMs, play)
       true
     }
+  }
 
   /**
    * The app is back in front. If the car played since the app last had the queue, and isn't playing now, the
