@@ -140,10 +140,14 @@ internal class CarPlaybackReporter(
     handler.postDelayed(save, SAVE_DELAY_MS)
   }
 
-  /** Read on the main thread (the player lives there), sent on the executor */
+  /**
+   * Read on the main thread (the player lives there), sent on the executor. Only once the car has played since
+   * the app last had the queue: until then the saved queue is the phone's, and newer than anything the car holds
+   * (a queue loaded for the system's media controls, or one the app handed over paused)
+   */
   private fun saveQueue(): Future<*>? {
     val count = player.mediaItemCount
-    if (count == 0) {
+    if (count == 0 || !store.queueChangedInCar) {
       return null
     }
 

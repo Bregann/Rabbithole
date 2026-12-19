@@ -512,6 +512,8 @@ rabbithole.app/
 - **Android Auto** (`modules/android-auto`): a Media3 `MediaLibraryService` with its own ExoPlayer, so the car browses and plays with
   the app closed. It scrobbles and saves the play queue itself. `helpers/car` links it after sign in; `useCarHandOff` hands it the
   queue when a car connects and takes the queue back (`GetPlayQueue`) when the app is opened after the car has played.
+  Whichever played last owns the queue: once the car has played, it isn't handed the phone's again (Android Auto
+  reconnects mid-drive) until the phone takes it back, on opening, at start or by playing; only then does the car save its queue.
 
 ### Remote control
 - One SignalR hub, `Core/Hubs/RemoteHub` at `/hubs/remote`, `[Authorize]`, thin like a controller: it calls `IRemoteControlService`
