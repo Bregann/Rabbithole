@@ -63,6 +63,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
           repeat={player.repeat}
           disabled={song === null}
           spokenWord={spokenWord}
+          shuffleLocked={player.source?.kind === 'station'}
           onSkipBack={() => player.skipBy(-SKIP_BACK_SECONDS)}
           onSkipForward={() => player.skipBy(SKIP_FORWARD_SECONDS)}
           onTogglePlay={player.togglePlay}

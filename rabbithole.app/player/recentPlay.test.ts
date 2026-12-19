@@ -28,6 +28,7 @@ describe('recentPlayFor', () => {
     expect(recentPlayFor(source('shuffle', null), songs, 0)).toBeNull()
     expect(recentPlayFor(source('queue', null), songs, 0)).toBeNull()
     expect(recentPlayFor(source('podcast', '4'), [song('episode-4', 'Episode')], 0)).toBeNull()
+    expect(recentPlayFor(source('station', 'Library:'), [song('hostclip-1', 'HostClip'), ...songs], 0)).toBeNull()
     expect(recentPlayFor(source('search', null), [song('bookpart-2', 'AudiobookPart')], 0)).toBeNull()
     expect(recentPlayFor(source('album', null), songs, 0)).toBeNull()
   })

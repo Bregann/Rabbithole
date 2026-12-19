@@ -126,5 +126,17 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Success, Is.True);
             _navidromeClient.Verify(x => x.Scrobble(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
         }
+
+        [Test]
+        public async Task Scrobble_ForAHostClip_ShouldSucceedWithoutTellingNavidrome()
+        {
+            // Act
+            var result = await _playerScrobbleService.Scrobble(new ScrobbleRequest { SongId = "hostclip-4", Submission = true });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _navidromeClient.Verify(x => x.Scrobble(It.IsAny<NavidromeCredentials>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+            Assert.That(DbContext.Listens.Count(), Is.Zero);
+        }
     }
 }

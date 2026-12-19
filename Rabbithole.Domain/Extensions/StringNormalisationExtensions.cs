@@ -45,6 +45,16 @@ namespace Rabbithole.Domain.Extensions
             return [.. CreditSeparator().Split(credit).Select(x => x.Trim()).Where(x => x.Length > 0)];
         }
 
+        /// <summary>
+        /// A credit without its featured or guest artists: "AC/DC feat. Someone" is "AC/DC". Unlike <see cref="SplitArtistCredit"/>,
+        /// "&amp;" and commas are kept, so a band such as "Simon &amp; Garfunkel" keeps its whole name
+        /// </summary>
+        public static string WithoutFeaturedArtists(this string credit)
+        {
+            var main = CreditFeaturing().Replace(BracketedFeaturing().Replace(credit, ""), "").Trim();
+            return main.Length > 0 ? main : credit.Trim();
+        }
+
         /// <summary>Lowercase with accents removed, so "Björk" and "Bjork" compare equal</summary>
         private static string Fold(string value)
         {
@@ -81,6 +91,9 @@ namespace Rabbithole.Domain.Extensions
 
         [GeneratedRegex(@"\s+-\s+[^-]*\b(remaster|remastered|single version|album version|radio edit|mono|stereo)\b.*$")]
         private static partial Regex DashedEditionLabel();
+
+        [GeneratedRegex(@"\s+(?:feat\.?|ft\.?|featuring|with|vs\.?)\s.*$", RegexOptions.IgnoreCase)]
+        private static partial Regex CreditFeaturing();
 
         [GeneratedRegex(@"\s+(?:feat\.?|ft\.?|featuring|with|x|vs\.?)\s+|\s*&\s*|\s*,\s*", RegexOptions.IgnoreCase)]
         private static partial Regex CreditSeparator();

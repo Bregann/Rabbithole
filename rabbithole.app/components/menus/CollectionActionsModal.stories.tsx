@@ -13,6 +13,7 @@ const meta = {
     onAddToPlaylist: fn(),
     onStartRadio: fn(),
     onGoToRadio: fn(),
+    onTuneIn: fn(),
     onGoToArtist: fn(),
     download: { isDownloaded: false, onPress: fn() },
     onNotForMe: fn(),
@@ -28,17 +29,20 @@ export const Album: Story = {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Go to artist' }))
     await expect(args.onGoToArtist).toHaveBeenCalledOnce()
     await expect(screen.queryByRole('menuitem', { name: 'Not for me' })).toBeNull()
+    await expect(screen.queryByRole('menuitem', { name: 'Tune in' })).toBeNull()
   },
 }
 
 export const Downloaded: Story = { args: { download: { isDownloaded: true, onPress: fn() } } }
 
-/** A playlist is already a mix: no radio */
+/** A playlist is already a mix: no radio, but it can be tuned in to as a station */
 export const Playlist: Story = {
   args: { collection: { kind: 'playlist', id: 'pl-1', name: 'Late Night Drives', subtitle: 'Playlist · ben', coverArtId: 'pl-1' } },
-  play: async () => {
+  play: async ({ args }) => {
     await expect(await screen.findByRole('menuitem', { name: 'Shuffle' })).toBeVisible()
     await expect(screen.queryByRole('menuitem', { name: 'Start radio' })).toBeNull()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Tune in' }))
+    await expect(args.onTuneIn).toHaveBeenCalledOnce()
   },
 }
 

@@ -6,6 +6,7 @@ import MadeForYouShelf from '@/components/discover/MadeForYouShelf'
 import TopArtistsShelf from '@/components/discover/TopArtistsShelf'
 import HomeHeader from '@/components/home/HomeHeader'
 import OnRepeatList from '@/components/home/OnRepeatList'
+import RadioBanner from '@/components/home/RadioBanner'
 import WrapUpBanner from '@/components/home/WrapUpBanner'
 import { useAuth } from '@/context/authContext'
 import { usePlayer } from '@/context/playerContext'
@@ -124,6 +125,8 @@ export default function HomeScreen() {
           onOpen={() => router.push({ pathname: '/wrap-up', params: { year: String(seasonYear) } })}
         />
       )}
+
+      <RadioBanner onOpen={() => router.push('/stations')} />
 
       {isLoading && <StateView kind="loading" />}
       {isError && <StateView kind="error" message="Home couldn't load. Is Navidrome running?" onRetry={refetch} />}
