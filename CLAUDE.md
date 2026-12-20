@@ -114,7 +114,8 @@ Features (use these names for folders across Domain, Tests and the app; never na
   each kind of break about each subject keeps a small pool that gains at most one line a day (reused the rest of the time), and a
   new clip is recorded by a Hangfire job only while its pool isn't full. `StationVoiceService` keeps the voice inside the
   ElevenLabs plan's characters: it checks what's left before a line is written and rests the voice (`IStationVoicePauseHelper`)
-  until the month resets, so nothing new is written or spoken and the clips already made keep playing).
+  until the month resets, so nothing new is written or spoken and the clips already made keep playing), and speaks at most two
+  lines at once (`IStationVoiceGateHelper`), inside every plan's limit on requests running together.
 - **Desktop:** `Discord` (Rich Presence: the server's Discord application id and short cover links Discord can fetch).
 - **Remote** (remote control between devices): a SignalR hub, not a controller. See *Remote control* below.
 

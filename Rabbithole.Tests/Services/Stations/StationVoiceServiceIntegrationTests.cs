@@ -31,7 +31,7 @@ namespace Rabbithole.Tests.Services.Stations
                 [EnvironmentalSettingEnum.ElevenLabsModelId] = "eleven_v3"
             }).Object);
 
-            _service = new StationVoiceService(_elevenLabs.Object, _pause, settings, MockFactory.CreateTimeProvider(_now).Object);
+            _service = new StationVoiceService(_elevenLabs.Object, _pause, new StationVoiceGateHelper(), settings, MockFactory.CreateTimeProvider(_now).Object);
         }
 
         private void Subscription(long used, long? limit, DateTime? resetsAt = null)

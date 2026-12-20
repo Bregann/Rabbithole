@@ -184,6 +184,7 @@ builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
 builder.Services.AddSingleton<IStationHostSettingsHelper, StationHostSettingsHelper>();
 builder.Services.AddSingleton<IStationScheduleHelper, StationScheduleHelper>();
 builder.Services.AddSingleton<IStationVoicePauseHelper, StationVoicePauseHelper>();
+builder.Services.AddSingleton<IStationVoiceGateHelper, StationVoiceGateHelper>();
 builder.Services.AddSingleton<IHostPromptBuilder, HostPromptBuilder>();
 
 // Deezer lookups for the graph are kept in memory for a few hours (Deezer allows about 50 requests every 5 seconds)
