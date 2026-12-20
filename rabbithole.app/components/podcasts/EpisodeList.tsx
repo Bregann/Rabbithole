@@ -9,10 +9,12 @@ interface EpisodeListProps {
   currentId: string | null
   onPlay: (_episode: PodcastEpisodeItem) => void
   onTogglePlayed: (_episode: PodcastEpisodeItem) => void
+  /** Omit where downloads can't be kept */
+  onDownload?: (_episode: PodcastEpisodeItem) => void
   onMore: (_episode: PodcastEpisodeItem, _anchor: MenuAnchor | null) => void
 }
 
-export default function EpisodeList({ episodes, showPodcast, currentId, onPlay, onTogglePlayed, onMore }: EpisodeListProps) {
+export default function EpisodeList({ episodes, showPodcast, currentId, onPlay, onTogglePlayed, onDownload, onMore }: EpisodeListProps) {
   return (
     <View>
       {episodes.map((episode) => (
@@ -23,6 +25,7 @@ export default function EpisodeList({ episodes, showPodcast, currentId, onPlay, 
           isCurrent={episode.id === currentId}
           onPlay={() => onPlay(episode)}
           onTogglePlayed={() => onTogglePlayed(episode)}
+          onDownload={onDownload !== undefined ? () => onDownload(episode) : undefined}
           onMore={(anchor) => onMore(episode, anchor)}
         />
       ))}

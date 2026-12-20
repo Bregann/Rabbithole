@@ -2,6 +2,7 @@ import { localAudio } from '@/cache/localAudio'
 import { useAuth } from '@/context/authContext'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
 import { downloadManager } from '@/downloads/downloadManager'
+import { spokenProgressQueue } from '@/downloads/spokenProgressQueue'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { keychainHelper } from '@/helpers/auth'
 import { carLink } from '@/helpers/car'
@@ -13,8 +14,6 @@ import { AudioEngine, AudioEngineEvents, AudioEngineTrack } from '@/interfaces/A
 import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
 import { SavePlayQueueRequest } from '@/interfaces/api/player/SavePlayQueueRequest'
 import { ScrobbleRequest } from '@/interfaces/api/player/ScrobbleRequest'
-import { SaveEpisodeProgressRequest } from '@/interfaces/api/podcasts/SaveEpisodeProgressRequest'
-import { SaveAudiobookProgressRequest } from '@/interfaces/api/audiobooks/SaveAudiobookProgressRequest'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
@@ -110,19 +109,6 @@ const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, qua
   durationSeconds: entry.song.durationSeconds,
 })
 
-/** Posts the place in an episode or an audiobook part; resolves with the pages to refresh once it's saved */
-const postSpokenProgress = async (mediaId: string, kind: SpokenProgressTracker['kind'], positionSeconds: number): Promise<QueryKeys[]> => {
-  if (kind === 'AudiobookPart') {
-    const request: SaveAudiobookProgressRequest = { partId: mediaId, positionSeconds }
-    await authApiClient.post('/api/Audiobooks/SaveProgress', request)
-    return [QueryKeys.Audiobooks, QueryKeys.Audiobook]
-  }
-
-  const request: SaveEpisodeProgressRequest = { episodeId: mediaId, positionSeconds }
-  await authApiClient.post('/api/Podcasts/SaveEpisodeProgress', request)
-  return [QueryKeys.Podcasts, QueryKeys.Podcast]
-}
-
 /**
  * Saves the place in the episode or audiobook if it's moved since the last save. A queryClient refreshes their pages
  * once it's saved: given when the listener stops or moves on, not for the saves made while it plays.
@@ -134,7 +120,8 @@ const saveSpokenProgress = (tracker: SpokenProgressTracker, queryClient: QueryCl
 
   tracker.savedPosition = tracker.position
 
-  postSpokenProgress(tracker.mediaId, tracker.kind, Math.floor(tracker.position))
+  // Kept on the device and sent later when there's no connection
+  spokenProgressQueue.save(tracker.mediaId, tracker.kind === 'AudiobookPart' ? 'AudiobookPart' : 'Episode', Math.floor(tracker.position))
     .then((keys) => keys.forEach((key) => queryClient?.invalidateQueries({ queryKey: [key] })))
     .catch(() => {})
 }

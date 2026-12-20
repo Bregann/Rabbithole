@@ -43,7 +43,8 @@ The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and c
   stops before your ElevenLabs plan's characters run out, so it never bills past them.
 - **Not for me:** hide songs and artists from radio, library shuffle and Made for you.
 - **Caching and downloads:** the next few songs are cached so playback doesn't stall, and albums, playlists and liked songs
-  can be downloaded to play with no connection.
+  can be downloaded to play with no connection, as can audiobooks and podcast episodes (a place reached offline is sent
+  once the server can be reached again).
 - **Casting** to Chromecast, Sonos and DLNA/UPnP speakers, and **remote control** of your other signed-in devices.
 - **Android Auto**, with its own player so the car browses and plays with the app closed.
 - **Discord Rich Presence** in the desktop app.

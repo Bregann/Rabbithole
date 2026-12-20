@@ -71,6 +71,8 @@ export const downloadedRef = (collection: DownloadedCollection, anchor: MenuAnch
         anchor,
       }
     case 'liked':
+    case 'audiobook':
+    case 'episode':
       return null
   }
 }

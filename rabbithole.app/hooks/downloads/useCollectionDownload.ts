@@ -30,7 +30,7 @@ interface CollectionDownload {
 }
 
 /**
- * The download button on an album, playlist or the liked songs. `build` makes the download from the page's data,
+ * The download button on an album, playlist, the liked songs, an audiobook or an episode. `build` makes the download from the page's data,
  * or gives null while it's loading
  */
 export function useCollectionDownload(kind: DownloadKind, id: string, name: string, build: () => DownloadedCollection | null): CollectionDownload {
@@ -75,7 +75,7 @@ export function useCollectionDownload(kind: DownloadKind, id: string, name: stri
   const confirm: DownloadConfirm = asking === 'large'
     ? {
       visible: true,
-      title: `Download ${formatCount(songs.length)} songs?`,
+      title: kind === 'audiobook' || kind === 'episode' ? `Download ${name}?` : `Download ${formatCount(songs.length)} songs?`,
       message: `That's about ${formatBytes(estimateDownloadBytes(songs, downloadManager.getQuality()))} at ${qualityLabels[downloadManager.getQuality()]}. Change the quality in Settings.`,
       confirmLabel: 'Download',
       onConfirm: () => {

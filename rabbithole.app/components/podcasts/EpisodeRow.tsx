@@ -2,7 +2,9 @@ import Cover from '@/components/common/Cover'
 import IconButton from '@/components/common/IconButton'
 import EpisodeProgress from '@/components/podcasts/EpisodeProgress'
 import { useTheme } from '@/context/themeContext'
+import { episodeDownloadLabel } from '@/helpers/ui/downloadHelper'
 import { episodeKicker, episodeProgressFraction, episodeProgressLabel } from '@/helpers/ui/podcastHelper'
+import { useDownloadStatus } from '@/hooks/downloads/useDownloadStatus'
 import { useContextMenuProps } from '@/hooks/ui/useContextMenuProps'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -18,15 +20,18 @@ interface EpisodeRowProps {
   isCurrent: boolean
   onPlay: () => void
   onTogglePlayed: () => void
+  /** Download it, or ask to remove its download. Omit where downloads can't be kept */
+  onDownload?: () => void
   /** The "..." button, right-click on desktop or long-press on Android */
   onMore: (_anchor: MenuAnchor | null) => void
 }
 
-export default function EpisodeRow({ episode, showPodcast, isCurrent, onPlay, onTogglePlayed, onMore }: EpisodeRowProps) {
+export default function EpisodeRow({ episode, showPodcast, isCurrent, onPlay, onTogglePlayed, onDownload, onMore }: EpisodeRowProps) {
   const styles = useThemedStyles(makePodcastStyles)
   const { theme } = useTheme()
   const { isDesktop } = useResponsive()
   const contextMenu = useContextMenuProps(onMore)
+  const download = useDownloadStatus('episode', episode.id)
   // Played episodes fade back so the ones left to hear stand out: the artwork dims and the title is muted.
   // The text itself doesn't dim, as the smaller lines would be too faint to read. The buttons stay clear to unmark them
   const played = episode.isPlayed && !isCurrent
@@ -64,6 +69,16 @@ export default function EpisodeRow({ episode, showPodcast, isCurrent, onPlay, on
           iconSize={18}
           colour={episode.isPlayed ? theme.colours.accent : theme.colours.subtle}
         />
+        {onDownload !== undefined && (
+          <IconButton
+            icon={download.state === 'downloaded' ? 'downloaded' : 'download'}
+            label={episodeDownloadLabel(download)}
+            onPress={onDownload}
+            size={36}
+            iconSize={18}
+            colour={download.state === 'none' ? theme.colours.subtle : theme.colours.accent}
+          />
+        )}
         <IconButton icon="more" label="More options" onPress={() => onMore(null)} size={36} iconSize={18} colour={theme.colours.muted} />
       </View>
     </Pressable>

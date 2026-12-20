@@ -6,6 +6,7 @@ import { CollectionDownloadStatus } from '@/interfaces/downloads/CollectionDownl
 import { DownloadedCollection, DownloadKind } from '@/interfaces/downloads/DownloadedCollection'
 import { DownloadedFile } from '@/interfaces/downloads/DownloadedFile'
 import { SavedFile } from '@/interfaces/downloads/DownloadStorage'
+import { PendingSpokenProgress } from '@/interfaces/downloads/PendingSpokenProgress'
 import { downloadedCoverArtId, downloadedSongs, isSameDownload } from './downloadedCollections'
 
 /**
@@ -28,6 +29,8 @@ interface DownloadIndex {
   collections: DownloadedCollection[]
   songs: Record<string, DownloadedFile>
   covers: Record<string, DownloadedFile>
+  /** Places in episodes and audiobook parts that haven't reached the server yet, by media id (downloads/spokenProgressQueue) */
+  spokenProgress: Record<string, PendingSpokenProgress>
 }
 
 interface Job {
@@ -37,7 +40,7 @@ interface Job {
 
 const NOT_DOWNLOADED: CollectionDownloadStatus = { state: 'none', downloadedSongs: 0, totalSongs: 0, bytes: 0 }
 
-const emptyIndex = (): DownloadIndex => ({ version: INDEX_VERSION, username: null, quality: 'High', collections: [], songs: {}, covers: {} })
+const emptyIndex = (): DownloadIndex => ({ version: INDEX_VERSION, username: null, quality: 'High', collections: [], songs: {}, covers: {}, spokenProgress: {} })
 
 let index = emptyIndex()
 let loadPromise: Promise<void> | null = null
@@ -387,9 +390,23 @@ export const downloadManager = {
     await saveNow()
     emit()
   },
+  /**
+   * Places in episodes and audiobook parts not yet sent to the server. Kept with the downloads so they survive a restart
+   * and go with them when someone else signs in
+   */
+  getSpokenProgress: (): Record<string, PendingSpokenProgress> => index.spokenProgress,
+  /** Changes them from what's there once the index has loaded, so two changes at once can't undo each other */
+  updateSpokenProgress: async (update: (_current: Record<string, PendingSpokenProgress>) => Record<string, PendingSpokenProgress>) => {
+    await load()
+    index = { ...index, spokenProgress: update(index.spokenProgress) }
+    await saveNow()
+  },
   removeAll: async () => {
     await load()
+    // Places not yet sent aren't downloads: they still go to the server
+    const spokenProgress = index.spokenProgress
     await clearEverything()
+    index = { ...index, spokenProgress }
     await saveNow()
     emit()
   },

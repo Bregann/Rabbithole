@@ -434,7 +434,7 @@ rabbithole.app/
 ├── interfaces/api/<feature>/        # mirror the C# DTOs: <Action>Request.ts / <Action>Dto.ts (+ its ...Item interfaces)
 ├── player/                          # audioEngine.ts (expo-audio playlist, web + Android), playlistWindow, playlistEdits, playerReducer
 ├── cache/                           # cacheManager.native.ts (expo-file-system) / cacheManager.web.ts (Cache Storage); localAudio
-├── downloads/                       # downloadManager (pinned offline albums, playlists, liked songs), downloadedCollections, downloadedPages
+├── downloads/                       # downloadManager (pinned offline albums, playlists, liked songs, audiobooks, episodes), downloadedCollections, downloadedPages, spokenProgressQueue
 ├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
 ├── remote/                          # remoteManager (SignalR connection, device list, commands) and deviceId
 ├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (finds Cast devices and starts a cast on one),
@@ -474,7 +474,8 @@ rabbithole.app/
   (its podcast's cover is `podcast-<id>`); each file of an audiobook is one with `kind: 'AudiobookPart'` and media id `bookpart-<id>`
   (the book's cover is `audiobook-<id>`). They stream, cast and show their artwork through the song endpoints (audiobooks untranscoded,
   from the folder). For spoken word (`isSpokenWord`) the player doesn't scrobble or prefetch, saves the place
-  (`player/spokenProgressTracker.ts`: every 15 s, on pause and when moving on, to the podcast or audiobook endpoint), plays at the
+  (`player/spokenProgressTracker.ts`: every 15 s, on pause and when moving on, to the podcast or audiobook endpoint through
+  `downloads/spokenProgressQueue`, which keeps a place that can't reach the server and sends it later), plays at the
   device's spoken-word speed, and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
   An audiobook plays as its whole list of parts; a chapter is a part plus a start time, so a single-file book's chapters are seeks.
 - **A station's host clips are queue items as well:** `kind: 'HostClip'`, media id `hostclip-<id>`, streamed through the song
@@ -518,8 +519,8 @@ rabbithole.app/
 - `context/themeContext.tsx`: current theme + accent, persisted per device.
 - `context/playerContext.tsx`: queue, current song, position, and `usePlayer()` actions (play, pause, seek, next, previous,
   add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; nothing else touches expo-audio.
-- `downloads/downloadManager.ts`: pinned downloads of albums, playlists and the liked songs, kept on the device until
-  removed. One module-level store (index, sequential queue, covers first; each song saved once however many downloads hold
+- `downloads/downloadManager.ts`: pinned downloads of albums, playlists, the liked songs, audiobooks (every part) and single
+  podcast episodes, kept on the device until removed. One module-level store (index, sequential queue, covers first; each song saved once however many downloads hold
   it), stored through `helpers/downloads` (a file index on Android, Cache Storage on the web, never preferenceStorage:
   SecureStore is too small). It belongs to the signed-in user: another user's downloads are cleared. `useDownloadSync`
   keeps downloads in step with Navidrome whenever their pages are fetched. The player only asks `cache/localAudio`
@@ -531,6 +532,11 @@ rabbithole.app/
   Queries run whatever the browser thinks of the network (`networkMode: 'always'`) and don't retry an unreachable API.
   `helpers/api/connectionStatus` (read with `useIsOffline`) is set by `apiClient` and the browser's offline event; offline,
   Home and Library show `OfflineNotice` instead of errors, and Library's Playlists and Albums list the downloaded ones.
+  The podcasts and audiobooks pages fall back the same way: a downloaded book opens from its copy, and a podcast's page offline
+  lists its downloaded episodes (only the episode is kept, not the podcast). A place in an episode or audiobook that can't be
+  sent is kept in the download index (`spokenProgressQueue`, so it goes with the user's downloads), shown over the server's on
+  those pages (`downloads/pendingProgress`), and sent at start, when the server answers again or the browser comes back online,
+  and every minute while any wait. Once the server answers again every page reloads, replacing downloaded copies.
 - **Library:** on a phone the Library tab opens on Playlists (desktop: Albums). Playlists sort A–Z by default (`sortPlaylists`),
   or by recently added, recently played (Rabbithole's recent plays), most songs or longest, kept in the `playlistSort` param.
 - `cast/castManager.ts`: devices and the cast session, over the providers this platform has (`cast/providers`). A connected

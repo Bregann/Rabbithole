@@ -1,13 +1,17 @@
 import Button from '@/components/common/Button'
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
+import OfflineNotice from '@/components/downloads/OfflineNotice'
 import BackButton from '@/components/library/BackButton'
 import MediaCollection, { SHELF_TILE_WIDTH } from '@/components/media/MediaCollection'
 import MediaTile from '@/components/media/MediaTile'
+import ConfirmModal from '@/components/modals/ConfirmModal'
 import EpisodeList from '@/components/podcasts/EpisodeList'
 import { podcastsQuery } from '@/helpers/api/queryHelper'
 import { unplayedLabel } from '@/helpers/ui/podcastHelper'
+import { useEpisodeDownload } from '@/hooks/downloads/useEpisodeDownload'
 import { useEpisodeActions } from '@/hooks/podcasts/useEpisodeActions'
+import { useIsOffline } from '@/hooks/ui/useIsOffline'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -22,6 +26,9 @@ export default function PodcastsScreen() {
   const { isDesktop } = useResponsive()
   const padding = usePagePadding()
   const episodeActions = useEpisodeActions()
+  const episodeDownload = useEpisodeDownload()
+  const offline = useIsOffline()
+  const onDownload = episodeDownload.isSupported ? episodeDownload.press : undefined
   const { data, isLoading, isError, error, refetch } = useQuery(podcastsQuery())
   const section = isDesktop ? styles.section : styles.sectionCompact
   const openSearch = () => router.push('/podcast-search')
@@ -39,11 +46,16 @@ export default function PodcastsScreen() {
       {!isDesktop && <BackButton />}
       <View style={styles.titleRow}>
         <Text style={[styles.title, !isDesktop && styles.titleCompact, styles.titleFlex]} accessibilityRole="header">Podcasts</Text>
-        <Button label="Add a podcast" icon="plus" onPress={openSearch} />
+        {!offline && <Button label="Add a podcast" icon="plus" onPress={openSearch} />}
       </View>
 
       {isLoading && <StateView kind="loading" />}
-      {isError && <StateView kind="error" message={error.message} onRetry={refetch} />}
+      {offline && (
+        <OfflineNotice
+          message={isError ? "You haven't downloaded any episodes, so podcasts need a connection." : "Only the episodes you've downloaded play until you're back online."}
+        />
+      )}
+      {isError && !offline && <StateView kind="error" message={error.message} onRetry={refetch} />}
 
       {data !== undefined && data.podcasts.length === 0 && (
         <StateView
@@ -62,6 +74,7 @@ export default function PodcastsScreen() {
             currentId={episodeActions.currentId}
             onPlay={episodeActions.playEpisode}
             onTogglePlayed={episodeActions.togglePlayed}
+            onDownload={onDownload}
             onMore={episodeActions.openMore}
           />
         </View>
@@ -96,10 +109,12 @@ export default function PodcastsScreen() {
             currentId={episodeActions.currentId}
             onPlay={episodeActions.playEpisode}
             onTogglePlayed={episodeActions.togglePlayed}
+            onDownload={onDownload}
             onMore={episodeActions.openMore}
           />
         </View>
       )}
+      <ConfirmModal {...episodeDownload.confirm} />
     </ScrollView>
   )
 }

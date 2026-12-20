@@ -7,7 +7,20 @@ import { GetArtistGraphDto } from '@/interfaces/api/discover/GetArtistGraphDto'
 import { GetArtistTopTracksDto } from '@/interfaces/api/discover/GetArtistTopTracksDto'
 import { GetDiscordSettingsDto } from '@/interfaces/api/discord/GetDiscordSettingsDto'
 import { GetPresenceCoverDto } from '@/interfaces/api/discord/GetPresenceCoverDto'
-import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist, fetchOrDownloaded } from '@/downloads/downloadedPages'
+import {
+  downloadedAlbum,
+  downloadedAudiobook,
+  downloadedAudiobooks,
+  downloadedLikedSongs,
+  downloadedPlaylist,
+  downloadedPodcast,
+  downloadedPodcasts,
+  fetchOrDownloaded,
+} from '@/downloads/downloadedPages'
+import {
+  withPendingAudiobookProgress, withPendingPodcastProgress, withPendingPodcastsProgress,
+} from '@/downloads/pendingProgress'
+import { spokenProgressQueue } from '@/downloads/spokenProgressQueue'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetDiscoverFeaturesDto } from '@/interfaces/api/discover/GetDiscoverFeaturesDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
@@ -356,15 +369,23 @@ export const soulseekStatusQuery = () => queryOptions({
 })
 
 // ── Podcasts ──
+// Without a connection these list the downloaded episodes. Places listened to offline and not yet sent are shown
+// over the server's (downloads/pendingProgress)
 
 export const podcastsQuery = () => queryOptions({
   queryKey: [QueryKeys.Podcasts],
-  queryFn: () => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'),
+  queryFn: async () => withPendingPodcastsProgress(
+    await fetchOrDownloaded(() => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'), downloadedPodcasts),
+    spokenProgressQueue.pending(),
+  ),
 })
 
 export const podcastQuery = (podcastId: number) => queryOptions({
   queryKey: [QueryKeys.Podcast, podcastId],
-  queryFn: () => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }),
+  queryFn: async () => withPendingPodcastProgress(
+    await fetchOrDownloaded(() => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }), () => downloadedPodcast(podcastId)),
+    spokenProgressQueue.pending(),
+  ),
 })
 
 /** The directory's results barely change, so the same search isn't sent again for a while */
@@ -377,14 +398,26 @@ export const podcastSearchQuery = (query: string) => queryOptions({
 
 // ── Audiobooks ──
 
+// A downloaded book opens from its saved copy, like an album; without a connection the list is the downloaded books
+
 export const audiobooksQuery = () => queryOptions({
   queryKey: [QueryKeys.Audiobooks],
-  queryFn: () => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'),
+  queryFn: () => fetchOrDownloaded(() => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'), downloadedAudiobooks),
 })
+
+const downloadedAudiobookWithProgress = (audiobookId: number) => {
+  const book = downloadedAudiobook(audiobookId)
+  return book === undefined ? undefined : withPendingAudiobookProgress(book, spokenProgressQueue.pending())
+}
 
 export const audiobookQuery = (audiobookId: number) => queryOptions({
   queryKey: [QueryKeys.Audiobook, audiobookId],
-  queryFn: () => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }),
+  queryFn: async () => withPendingAudiobookProgress(
+    await fetchOrDownloaded(() => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }), () => downloadedAudiobook(audiobookId)),
+    spokenProgressQueue.pending(),
+  ),
+  initialData: () => downloadedAudiobookWithProgress(audiobookId),
+  initialDataUpdatedAt: 0,
 })
 
 // ── Settings ──

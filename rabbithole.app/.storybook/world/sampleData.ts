@@ -1,4 +1,5 @@
 import { coverArtUrl } from '@/helpers/api/mediaUrls'
+import type { GetAudiobookDto } from '@/interfaces/api/audiobooks/GetAudiobookDto'
 import type { GetArtistGraphDto, GraphArtistItem } from '@/interfaces/api/discover/GetArtistGraphDto'
 import type { TopTrackItem } from '@/interfaces/api/discover/GetArtistTopTracksDto'
 import type { LyricsLineItem } from '@/interfaces/api/lyrics/GetLyricsDto'
@@ -78,6 +79,29 @@ export const audiobookPart = (overrides: Partial<SongItem> = {}): SongItem => so
   trackNumber: 3,
   playCount: 0,
   kind: 'AudiobookPart',
+  ...overrides,
+})
+
+/** A whole book as its page has it: three parts, resumed half way through the second */
+export const audiobookDetail = (overrides: Partial<GetAudiobookDto> = {}): GetAudiobookDto => ({
+  id: 1,
+  title: 'The Lantern Keeper',
+  author: 'Ada Wren',
+  narrator: 'Juno Grey',
+  description: 'A keeper, a storm and a light that must not go out.',
+  year: 2024,
+  coverArtId: 'audiobook-1',
+  durationSeconds: 5_520,
+  listenedSeconds: 2_760,
+  isFinished: false,
+  resumePartId: 'bookpart-2',
+  resumePositionSeconds: 920,
+  parts: [
+    audiobookPart({ id: 'bookpart-1', title: 'Part 1', trackNumber: 1 }),
+    audiobookPart({ id: 'bookpart-2', title: 'Part 2', trackNumber: 2 }),
+    audiobookPart({ id: 'bookpart-3', title: 'Part 3', trackNumber: 3 }),
+  ],
+  chapters: [],
   ...overrides,
 })
 

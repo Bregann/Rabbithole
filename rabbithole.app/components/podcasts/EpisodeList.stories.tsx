@@ -33,3 +33,12 @@ export const Playing: Story = { args: { currentId: '11' } }
 export const AcrossPodcasts: Story = { args: { showPodcast: true } }
 
 export const Empty: Story = { args: { episodes: [] } }
+
+/** With downloads, each row's download button hands its own episode back */
+export const WithDownloads: Story = {
+  args: { onDownload: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getAllByRole('button', { name: 'Download episode' })[1])
+    await expect(args.onDownload).toHaveBeenCalledWith(episodes[1])
+  },
+}
