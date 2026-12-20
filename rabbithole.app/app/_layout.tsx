@@ -26,6 +26,7 @@ import { PlayerProvider } from '@/context/playerContext'
 import { RemoteProvider } from '@/context/remoteContext'
 import { SongActionsProvider } from '@/context/songActionsContext'
 import { ThemeProvider, useTheme } from '@/context/themeContext'
+import { isUnreachableError } from '@/helpers/api/apiClient'
 import { queryPersistOptions, SAVED_QUERY_GC_TIME } from '@/helpers/api/queryPersister'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useHiddenScrollbars } from '@/hooks/ui/useHiddenScrollbars'
@@ -41,8 +42,12 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 60 * 1000,
       gcTime: SAVED_QUERY_GC_TIME,
-      retry: 1,
+      // No answer from the server isn't tried again: the page shows what's downloaded straight away instead
+      retry: (failureCount, error) => failureCount < 1 && !isUnreachableError(error),
       refetchOnWindowFocus: false,
+      // Ask even when the device says there's no connection: the request fails at once, which marks the app offline so
+      // pages show what's downloaded (otherwise the web pauses them and they sit empty)
+      networkMode: 'always',
     },
   },
 })

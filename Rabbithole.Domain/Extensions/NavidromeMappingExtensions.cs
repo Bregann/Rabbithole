@@ -47,7 +47,8 @@ namespace Rabbithole.Domain.Extensions
             Name = playlist.Name,
             CoverArtId = playlist.CoverArt,
             SongCount = playlist.SongCount,
-            DurationSeconds = playlist.Duration
+            DurationSeconds = playlist.Duration,
+            CreatedAt = playlist.Created?.ToUniversalTime()
         };
     }
 }

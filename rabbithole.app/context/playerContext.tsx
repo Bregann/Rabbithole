@@ -200,11 +200,15 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
           type: 'play', songs, startIndex, source, shuffle: options?.shuffle ?? false, seed: newShuffleSeed(), startSeconds: options?.startSeconds ?? 0,
         })
 
-        // Home's "Recently played" shows what was started, so it's up to date when Home is next opened
+        // Home's "Recently played" shows what was started, so it's up to date when Home is next opened. A playlist also
+        // moves up Library's "Recently played" sort, and the Library tab stays mounted, so its list is refreshed too
         const recentPlay = recentPlayFor(source, songs, startIndex)
         if (recentPlay !== null) {
           authApiClient.post('/api/Player/RecordPlay', recentPlay)
-            .then(() => queryClient.invalidateQueries({ queryKey: [QueryKeys.Home] }))
+            .then(() => Promise.all([
+              queryClient.invalidateQueries({ queryKey: [QueryKeys.Home] }),
+              recentPlay.kind === 'Playlist' ? queryClient.invalidateQueries({ queryKey: [QueryKeys.Playlists] }) : null,
+            ]))
             .catch(() => {})
         }
       },

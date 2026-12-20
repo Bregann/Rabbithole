@@ -65,7 +65,8 @@ export default function AppShell({ children }: AppShellProps) {
         router.navigate('/stations')
         break
       case 'library':
-        router.navigate({ pathname: '/library', params: { view: 'albums' } })
+        // Phones have no Playlists tab, so Library opens on playlists there; the desktop rail has a Playlists button of its own
+        router.navigate({ pathname: '/library', params: { view: isDesktop ? 'albums' : 'playlists' } })
         break
       case 'playlists':
         router.navigate({ pathname: '/library', params: { view: 'playlists' } })

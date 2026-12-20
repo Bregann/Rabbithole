@@ -156,6 +156,8 @@ export const playlist = (overrides: Partial<PlaylistSummaryItem> = {}): Playlist
   coverArtId: 'pl-1',
   songCount: 8,
   durationSeconds: 1_740,
+  createdAt: '2026-03-01T12:00:00Z',
+  lastPlayedAt: null,
   ...overrides,
 })
 

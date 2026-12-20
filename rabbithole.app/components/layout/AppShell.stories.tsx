@@ -36,7 +36,7 @@ export const Phone: Story = {
   globals: { viewport: { value: 'phone' } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('tab', { name: 'Library' }))
-    await expect(worldActions.router.navigate).toHaveBeenCalledWith({ pathname: '/library', params: { view: 'albums' } })
+    await expect(worldActions.router.navigate).toHaveBeenCalledWith({ pathname: '/library', params: { view: 'playlists' } })
   },
 }
 
