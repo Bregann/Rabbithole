@@ -29,6 +29,23 @@ export const AboveDownloads: Story = {
   },
 }
 
+/** Android never says the connection is back, so the page offers to ask the server again */
+export const WithTryAgain: Story = {
+  args: { onRetry: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+    await expect(args.onRetry).toHaveBeenCalledOnce()
+  },
+}
+
+export const Retrying: Story = {
+  args: { onRetry: fn(), retrying: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText('Try again, loading')).toBeTruthy()
+  },
+}
+
 export const Phone: Story = {
+  args: { onRetry: fn() },
   globals: { viewport: { value: 'phone' } },
 }

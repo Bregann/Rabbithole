@@ -44,7 +44,7 @@ export default function HomeScreen() {
   const { openArtist } = useSongLinks()
   const { openCollectionActions } = useCollectionActions()
   const { shuffle, loadingSource } = useShufflePlay()
-  const { data, isLoading, isError, refetch } = useQuery(homeQuery())
+  const { data, isLoading, isError, isFetching, refetch } = useQuery(homeQuery())
   // Separate from Home's own query: ListenBrainz is slower, and Home shouldn't wait for it or fail with it
   const { data: discover } = useQuery(discoverQuery())
   const tileWidth = isDesktop ? undefined : SHELF_TILE_WIDTH
@@ -125,6 +125,8 @@ export default function HomeScreen() {
         <OfflineNotice
           message="What you've downloaded still plays."
           onShowDownloads={() => router.navigate({ pathname: '/library', params: { view: 'downloads' } })}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
         />
       )}
 

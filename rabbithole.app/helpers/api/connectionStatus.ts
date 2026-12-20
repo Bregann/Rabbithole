@@ -1,9 +1,9 @@
 import { onlineManager } from '@tanstack/react-query'
 
 /**
- * Whether the API can be reached, as the last request found: offline once a request gets no answer (no connection, a
- * timeout, or the proxy saying the API is down), online again as soon as one gets through. Pages use it to show what's
- * downloaded in place of what needs the server
+ * Whether the API can be reached, as the last request found: offline once a request gets no answer (no connection, or
+ * the proxy saying the API is down; not a timeout, which is usually one slow endpoint), online again as soon as one gets
+ * through. Pages use it to show what's downloaded in place of what needs the server
  */
 
 let offline = false

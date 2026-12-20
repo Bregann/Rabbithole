@@ -257,6 +257,7 @@ const load = (): Promise<void> => {
   loadPromise ??= (async () => {
     if (!storage.isSupported()) {
       isLoaded = true
+      emit()
       return
     }
 
@@ -291,6 +292,7 @@ const load = (): Promise<void> => {
     }))
 
     isLoaded = true
+    emit()
     queueMissing()
   })()
 
