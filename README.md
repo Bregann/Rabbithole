@@ -38,6 +38,9 @@ The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and c
   The queue is saved to Navidrome, so it follows you between devices.
 - **Synced lyrics** on now playing, from Navidrome or LRCLIB, that follow the song.
 - **Radio** from any song, album or artist: songs that sound alike from your own library (AudioMuse, else Navidrome).
+- **Radio stations:** tune in to Rabbithole Radio (the whole library), a decade, a genre or a playlist, with a silly host between
+  the songs every 3 to 5 songs (lines by Claude or Gemini, read by an ElevenLabs voice, recorded once and reused). The host
+  stops before your ElevenLabs plan's characters run out, so it never bills past them.
 - **Not for me:** hide songs and artists from radio, library shuffle and Made for you.
 - **Caching and downloads:** the next few songs are cached so playback doesn't stall, and albums, playlists and liked songs
   can be downloaded to play with no connection.
@@ -128,6 +131,8 @@ feature stays hidden until its setting is there.
 | `PodcastSearchUrl` | Podcast directory search: `https://itunes.apple.com`. Without it, podcasts are added by feed link |
 | `AudiobooksPath` | Audiobooks, e.g. `/audiobooks`: mount the folder there, one folder per book (`Author/Title`) |
 | `DiscordClientId` | A Discord application id, for the desktop app's Rich Presence |
+| `ElevenLabsVoiceId`, `ElevenLabsApiKey` | Radio stations' host: the ElevenLabs voice and key. Without a voice, stations play songs only. The key needs Text to Speech and User read access (to check the characters left, so the host stops before your plan's limit). Optional: `ElevenLabsModelId` (default `eleven_flash_v2_5`; `eleven_v3` and the v4 models, such as `eleven_v4_turbo`, also get laughs and sighs) |
+| `StationHostWriter` | Who writes the host's lines: `Claude` (default, needs `AnthropicApiKey`) or `Gemini` (needs `GeminiApiKey`, optional `GeminiModel`). Optional: `StationHostName` (default Dougie Burrows) |
 | `ProjectMonitorApiKey` | Heartbeat to Project Monitor |
 
 Scheduled jobs (on the dashboard): podcast refresh (hourly), audiobook scan (every 6 hours), clearing unfinished audiobook

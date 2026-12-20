@@ -45,6 +45,8 @@ export const playSourceLabel = (source: PlaySource | null): string => {
       return 'PLAYING PODCAST'
     case 'audiobook':
       return 'PLAYING AUDIOBOOK'
+    case 'station':
+      return 'ON AIR'
     default:
       return 'NOW PLAYING'
   }
@@ -58,7 +60,13 @@ export const songByline = (song: SongItem): string =>
   (song.kind === 'Episode' ? song.artistName : `${song.artistName} · ${song.albumName}`)
 
 /** Episodes and audiobooks: they get skip and speed controls, keep their place, and aren't scrobbled */
-export const isSpokenWord = (song: SongItem | null): boolean => song !== null && song.kind !== 'Song'
+export const isSpokenWord = (song: SongItem | null): boolean => song !== null && (song.kind === 'Episode' || song.kind === 'AudiobookPart')
+
+/** A song from the library: only these can be favourited or have lyrics (not episodes, audiobooks or a station host's clips) */
+export const isLibrarySong = (song: SongItem | null): boolean => song !== null && song.kind === 'Song'
+
+/** Anything that isn't a song from the library: episodes, audiobooks and a station host's clips aren't scrobbled */
+export const isScrobbled = (song: SongItem): boolean => isLibrarySong(song)
 
 /** Whether the song's byline goes somewhere: its artist, or the podcast or audiobook it's from */
 export const hasBylineLink = (song: SongItem): boolean =>

@@ -136,5 +136,16 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(result.Success, Is.True);
             _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), Array.Empty<string>(), null, 0), Times.Once);
         }
+
+        [Test]
+        public async Task SavePlayQueue_ShouldLeaveHostClipsOutOfNavidromesQueue()
+        {
+            // Act
+            var result = await _playQueueService.SavePlayQueue(new SavePlayQueueRequest { SongIds = ["hostclip-1", "s-1", "hostclip-2", "s-2"], CurrentSongId = "s-1", PositionMs = 500 });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            _navidromeClient.Verify(x => x.SavePlayQueue(It.IsAny<NavidromeCredentials>(), new[] { "s-1", "s-2" }, "s-1", 500), Times.Once);
+        }
     }
 }

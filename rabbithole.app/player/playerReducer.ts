@@ -52,7 +52,11 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       }
 
       const startIndex = Math.min(Math.max(action.startIndex, 0), action.songs.length - 1)
-      const shuffle = action.shuffle || state.shuffle
+      // A station is random already, and its host's clips have to stay between the right songs. The user's shuffle is held
+      // while it plays, not lost
+      const isStation = action.source.kind === 'station'
+      const wantsShuffle = action.shuffle || state.shuffle || state.shuffleHeld
+      const shuffle = !isStation && wantsShuffle
 
       // Shuffling starts from the chosen song and shuffles the rest
       const queue = shuffle
@@ -65,8 +69,10 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
         index: shuffle ? 0 : startIndex,
         unshuffled: shuffle ? action.songs : null,
         shuffle,
+        shuffleHeld: isStation && wantsShuffle,
         source: action.source,
         loadRequest: load(state, action.startSeconds, true),
+        queueId: state.queueId + 1,
       }
     }
 
@@ -83,8 +89,10 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
         index,
         unshuffled: null,
         shuffle: false,
+        shuffleHeld: false,
         source: { kind: 'queue', id: null, name: 'Your queue' },
         loadRequest: load(state, action.positionSeconds, action.autoplay ?? false),
+        queueId: state.queueId + 1,
       }
     }
 
@@ -138,6 +146,10 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
     }
 
     case 'toggleShuffle':
+      if (state.source?.kind === 'station') {
+        return state
+      }
+
       if (state.shuffle) {
         return {
           ...state,
@@ -171,6 +183,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
           index: 0,
           source: { kind: 'queue', id: null, name: 'Your queue' },
           loadRequest: load(state, 0, true),
+          queueId: state.queueId + 1,
         }
       }
 
@@ -191,7 +204,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       const queue = state.queue.filter((_, i) => i !== action.index)
 
       if (queue.length === 0) {
-        return { ...initialPlayerState, shuffle: state.shuffle, repeat: state.repeat, loadRequest: load(state, 0, false) }
+        return { ...initialPlayerState, shuffle: state.shuffle, shuffleHeld: state.shuffleHeld, repeat: state.repeat, loadRequest: load(state, 0, false), queueId: state.queueId + 1 }
       }
 
       if (action.index < state.index) {
@@ -237,7 +250,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       }
 
     case 'reset':
-      return { ...initialPlayerState, loadRequest: load(state, 0, false) }
+      return { ...initialPlayerState, loadRequest: load(state, 0, false), queueId: state.queueId + 1 }
 
     // Load the current song again at a position, e.g. on another engine when casting starts or stops
     case 'reload':

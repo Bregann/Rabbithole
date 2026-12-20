@@ -57,6 +57,33 @@ namespace Rabbithole.Tests.Extensions
             Assert.That(coverArtId.IsSpokenWordMediaId(), Is.False);
         }
 
+        [Test]
+        public void ToHostClipMediaId_ShouldRoundTrip()
+        {
+            // Act
+            var mediaId = 7.ToHostClipMediaId();
+
+            // Assert
+            Assert.That(mediaId, Is.EqualTo("hostclip-7"));
+            Assert.That(mediaId.TryGetHostClipId(out var clipId), Is.True);
+            Assert.That(clipId, Is.EqualTo(7));
+            Assert.That(mediaId.IsSpokenWordMediaId(), Is.False);
+            Assert.That(mediaId.IsOwnMediaId(), Is.True);
+        }
+
+        [TestCase("episode-1", true)]
+        [TestCase("bookpart-2", true)]
+        [TestCase("hostclip-3", true)]
+        [TestCase("al-1", false)]
+        public void IsOwnMediaId_ShouldMatchRabbitholesOwnMedia(string mediaId, bool expected)
+        {
+            // Act
+            var result = mediaId.IsOwnMediaId();
+
+            // Assert
+            Assert.That(result, Is.EqualTo(expected));
+        }
+
         [TestCase("al-1")]
         [TestCase("5a7f9c2d3e4b")]
         [TestCase("episode-")]

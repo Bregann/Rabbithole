@@ -46,8 +46,8 @@ namespace Rabbithole.Domain.Services.Player
                 return Result.Fail("The current song isn't in the queue");
             }
 
-            var songIds = request.SongIds.Where(x => !x.IsSpokenWordMediaId()).ToArray();
-            var onEpisode = request.CurrentSongId?.IsSpokenWordMediaId() ?? false;
+            var songIds = request.SongIds.Where(x => !x.IsOwnMediaId()).ToArray();
+            var onEpisode = request.CurrentSongId?.IsOwnMediaId() ?? false;
             var currentSongId = onEpisode ? SongInPlaceOfSpokenWord(request.SongIds, request.CurrentSongId!) : request.CurrentSongId;
 
             var credentials = await currentUserHelper.GetCredentials();
@@ -56,15 +56,15 @@ namespace Rabbithole.Domain.Services.Player
         }
 
         /// <summary>
-        /// Navidrome's queue can't hold an episode or audiobook part, so with one playing the queue is saved as if
+        /// Navidrome's queue can't hold an episode, audiobook part or host clip, so with one playing the queue is saved as if
         /// on the song after it (else the one before), from its start. With no current song at all, every device
         /// would carry on from the top of the queue
         /// </summary>
         private static string? SongInPlaceOfSpokenWord(string[] queue, string spokenWordId)
         {
             var at = Array.IndexOf(queue, spokenWordId);
-            var after = queue.Skip(at + 1).FirstOrDefault(x => !x.IsSpokenWordMediaId());
-            return after ?? queue.Take(at).LastOrDefault(x => !x.IsSpokenWordMediaId());
+            var after = queue.Skip(at + 1).FirstOrDefault(x => !x.IsOwnMediaId());
+            return after ?? queue.Take(at).LastOrDefault(x => !x.IsOwnMediaId());
         }
     }
 }

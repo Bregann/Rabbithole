@@ -54,5 +54,18 @@ namespace Rabbithole.Tests.Extensions
             // Act & Assert
             Assert.That(credit.SplitArtistCredit(), Is.EqualTo(expected));
         }
+
+        [TestCase("AC/DC feat. Someone", "AC/DC")]
+        [TestCase("Gorillaz Featuring Asha Puthli, Bobby Womack", "Gorillaz")]
+        [TestCase("Odessa Fox ft. Juno Grey", "Odessa Fox")]
+        [TestCase("Odessa Fox (feat. Juno Grey)", "Odessa Fox")]
+        [TestCase("Simon & Garfunkel", "Simon & Garfunkel")]
+        [TestCase("Crosby, Stills, Nash & Young", "Crosby, Stills, Nash & Young")]
+        [TestCase("Ada Wren", "Ada Wren")]
+        public void WithoutFeaturedArtists_ShouldKeepOnlyTheMainCredit(string credit, string expected)
+        {
+            // Act & Assert
+            Assert.That(credit.WithoutFeaturedArtists(), Is.EqualTo(expected));
+        }
     }
 }

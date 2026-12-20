@@ -1,9 +1,7 @@
-using Microsoft.EntityFrameworkCore;
-using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.DTOs.Radio;
 using Rabbithole.Domain.DTOs.Radio.Responses;
 using Rabbithole.Domain.Extensions;
-using Rabbithole.Domain.Interfaces.Api.Feedback;
 using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
@@ -19,10 +17,9 @@ namespace Rabbithole.Domain.Services.Radio
     /// recordings when the user turned that on in Settings.
     /// </summary>
     public class RadioService(
-        AppDbContext context,
         INavidromeClient navidromeClient,
         ISimilarSongsService similarSongsService,
-        IBlocklistService blocklistService,
+        IRadioSongFilterService radioSongFilterService,
         ICurrentUserHelper currentUserHelper) : IRadioService
     {
         // Songs after the first one
@@ -40,7 +37,7 @@ namespace Rabbithole.Domain.Services.Radio
                 return Result.NotFoundFail<GetRadioDto>("Song not found");
             }
 
-            return await BuildRadio($"{song.Title} radio", [song], await SkipsLiveSongs());
+            return await BuildRadio($"{song.Title} radio", [song], await radioSongFilterService.GetFilter());
         }
 
         public async Task<Result<GetRadioDto>> GetAlbumRadio(string albumId)
@@ -53,8 +50,8 @@ namespace Rabbithole.Domain.Services.Radio
                 return Result.NotFoundFail<GetRadioDto>("Album not found");
             }
 
-            var skipLive = await SkipsLiveSongs();
-            return await BuildRadio($"{album.Name} radio", MostPlayed(album.Song, MaxSeeds, skipLive), skipLive);
+            var filter = await radioSongFilterService.GetFilter();
+            return await BuildRadio($"{album.Name} radio", MostPlayed(album.Song, MaxSeeds, filter.SkipLiveSongs), filter);
         }
 
         public async Task<Result<GetRadioDto>> GetArtistRadio(string artistId)
@@ -73,19 +70,13 @@ namespace Rabbithole.Domain.Services.Radio
                 .Take(MaxSeeds)
                 .Select(x => navidromeClient.GetAlbum(credentials, x.Id)));
 
-            var skipLive = await SkipsLiveSongs();
+            var filter = await radioSongFilterService.GetFilter();
             var seeds = albums
                 .OfType<NavidromeAlbum>()
-                .SelectMany(x => MostPlayed(x.Song, 1, skipLive))
+                .SelectMany(x => MostPlayed(x.Song, 1, filter.SkipLiveSongs))
                 .ToArray();
 
-            return await BuildRadio($"{artist.Name} radio", seeds, skipLive);
-        }
-
-        private async Task<bool> SkipsLiveSongs()
-        {
-            var userId = currentUserHelper.UserId;
-            return await context.Users.Where(x => x.Id == userId).Select(x => x.RadioSkipsLiveSongs).FirstOrDefaultAsync();
+            return await BuildRadio($"{artist.Name} radio", seeds, filter);
         }
 
         /// <summary>
@@ -98,7 +89,7 @@ namespace Rabbithole.Domain.Services.Radio
             return [.. (studio.Length > 0 ? studio : songs).OrderByDescending(x => x.PlayCount ?? 0).ThenBy(x => x.DiscNumber).ThenBy(x => x.Track).Take(count)];
         }
 
-        private async Task<Result<GetRadioDto>> BuildRadio(string name, NavidromeSong[] seeds, bool skipLive)
+        private async Task<Result<GetRadioDto>> BuildRadio(string name, NavidromeSong[] seeds, RadioSongFilter filter)
         {
             if (seeds.Length == 0)
             {
@@ -106,9 +97,8 @@ namespace Rabbithole.Domain.Services.Radio
             }
 
             var perSeed = (int)Math.Ceiling(RadioLength / (double)seeds.Length);
-            var blocklist = await blocklistService.GetBlocklist();
             var similar = (await Task.WhenAll(seeds.Select(seed => similarSongsService.GetSimilarSongs(seed.Id, perSeed))))
-                .Select(list => list.Where(song => !blocklist.IsBlocked(song) && !(skipLive && song.IsLiveRecording())).ToArray())
+                .Select(list => list.Where(filter.Allows).ToArray())
                 .ToArray();
 
             if (similar.All(x => x.Length == 0))
@@ -131,7 +121,7 @@ namespace Rabbithole.Domain.Services.Radio
                 }
             }
 
-            var radio = SpreadOutArtists(songs);
+            var radio = songs.SpreadOutArtists();
             Log.Information($"[Radio] {name}: {radio.Length} songs from {seeds.Length} seed(s)");
 
             return Result.Ok(new GetRadioDto
@@ -139,27 +129,6 @@ namespace Rabbithole.Domain.Services.Radio
                 Name = name,
                 Songs = [.. radio.Select(x => x.ToSongItem())]
             });
-        }
-
-        /// <summary>
-        /// Similar songs bunch up by artist (a song sounds most like the rest of its album), so play the next song by a
-        /// different artist where there is one, otherwise keep the order
-        /// </summary>
-        private static NavidromeSong[] SpreadOutArtists(List<NavidromeSong> songs)
-        {
-            List<NavidromeSong> waiting = [.. songs.Skip(1)];
-            List<NavidromeSong> spread = [songs[0]];
-
-            while (waiting.Count > 0)
-            {
-                var lastArtist = spread[^1].Artist;
-                var next = waiting.FirstOrDefault(x => !string.Equals(x.Artist, lastArtist, StringComparison.OrdinalIgnoreCase)) ?? waiting[0];
-
-                spread.Add(next);
-                waiting.Remove(next);
-            }
-
-            return [.. spread];
         }
     }
 }

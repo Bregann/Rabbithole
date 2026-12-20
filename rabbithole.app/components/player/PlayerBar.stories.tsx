@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
-import { albumSongs, episode } from '../../.storybook/world/sampleData'
+import { albumSongs, episode, hostClip } from '../../.storybook/world/sampleData'
 import { worldActions } from '../../.storybook/world/world'
 import { View } from 'react-native'
 import { expect, fn } from 'storybook/test'
@@ -49,6 +49,15 @@ export const Episode: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button', { name: 'Show lyrics' })).toBeNull()
     await expect(canvas.getByRole('button', { name: /Change speed/ })).toBeVisible()
+  },
+}
+
+/** A station host's break: no lyrics and no heart */
+export const HostClip: Story = {
+  parameters: { world: { player: { queue: [hostClip()], index: 0, isPlaying: true, source: { kind: 'station', id: 'Library:', name: 'Rabbithole Radio' } }, progress: { position: 3, duration: 9 } } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button', { name: 'Show lyrics' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Favourite' })).toBeNull()
   },
 }
 

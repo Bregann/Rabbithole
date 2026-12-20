@@ -7,7 +7,7 @@ import { keychainHelper } from '@/helpers/auth'
 import { carLink } from '@/helpers/car'
 import { coverArtUrl, streamUrl, withMediaToken } from '@/helpers/api/mediaUrls'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
-import { isOnDevice, isSpokenWord } from '@/helpers/ui/playerHelper'
+import { isOnDevice, isScrobbled, isSpokenWord } from '@/helpers/ui/playerHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { AudioEngine, AudioEngineEvents, AudioEngineTrack } from '@/interfaces/AudioEngine'
 import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
@@ -20,6 +20,7 @@ import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
 import { useCarHandOff } from '@/hooks/player/useCarHandOff'
+import { useStationRefill } from '@/hooks/player/useStationRefill'
 import { activeEngine } from '@/player/activeEngine'
 import { playerReducer } from '@/player/playerReducer'
 import { initialPlayerState } from '@/player/playerState'
@@ -341,6 +342,13 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       },
       onEnded: () => dispatch({ type: 'next', auto: true }),
       onError: (message) => {
+        // A station host who's lost their voice is skipped: the music carries on
+        const { queue, index } = stateRef.current
+        if (queue[index]?.kind === 'HostClip' && index < queue.length - 1) {
+          dispatch({ type: 'playAt', index: index + 1 })
+          return
+        }
+
         notificationHelper.error(message)
         dispatch({ type: 'playbackState', isPlaying: false, isBuffering: false })
       },
@@ -360,10 +368,9 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       }
 
       trackedSongId.current = song.id
-      // Episodes and audiobooks aren't scrobbled: they aren't music, and Navidrome doesn't know them
-      const spoken = isSpokenWord(song)
-      scrobbleRef.current = spoken ? emptyTracker() : startTracker(song.id, song.durationSeconds, startSeconds)
-      spokenRef.current = spoken ? startSpokenTracker(song.id, song.kind, startSeconds) : emptySpokenTracker()
+      // Episodes, audiobooks and a station host's clips aren't scrobbled: they aren't music, and Navidrome doesn't know them
+      scrobbleRef.current = isScrobbled(song) ? startTracker(song.id, song.durationSeconds, startSeconds) : emptyTracker()
+      spokenRef.current = isSpokenWord(song) ? startSpokenTracker(song.id, song.kind, startSeconds) : emptySpokenTracker()
     }
 
     const sync = async () => {
@@ -430,13 +437,14 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     engine.setRate(playingSpokenWord ? spokenSpeed : 1)
   }, [engine, playingSpokenWord, spokenSpeed])
 
-  // Download the next few songs ahead of time. Not episodes or audiobooks: they're long, and played once
+  // Download the next few songs ahead of time. Not episodes or audiobooks: they're long, and played once. Not a
+  // station host's clips either: one still being recorded is stood in for by another, which mustn't be kept as it
   useEffect(() => {
     if (preloadCount === 0 || index < 0) {
       return
     }
 
-    const upcoming = queue.slice(index + 1, index + 1 + preloadCount).filter((song) => !isSpokenWord(song))
+    const upcoming = queue.slice(index + 1, index + 1 + preloadCount).filter(isScrobbled)
     localAudio.prefetch(upcoming.map((song) => ({ songId: song.id, url: streamUrl(song.id, quality) })), quality)
   }, [queue, index, preloadCount, quality])
 
@@ -495,6 +503,9 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   // Android Auto: the car gets the queue when it connects, and the app takes it back afterwards
   const getPosition = useCallback(() => progressRef.current.position, [])
   useCarHandOff({ username, isPlaying, quality, stateRef, getPosition, engineRef, dispatch })
+
+  // A station never runs out: more songs and host clips are added as the queue runs low
+  useStationRefill({ source: state.source, queueId: state.queueId, queueLength: queue.length, index, stateRef, dispatch, queryClient })
 
   const value = useMemo<PlayerContextType>(() => ({
     ...actions,

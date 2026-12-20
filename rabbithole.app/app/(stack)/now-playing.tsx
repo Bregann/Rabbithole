@@ -17,7 +17,7 @@ import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { useTheme } from '@/context/themeContext'
 import { lyricsQuery } from '@/helpers/api/queryHelper'
-import { hasBylineLink, isSpokenWord, playSourceLabel, qualityLabels } from '@/helpers/ui/playerHelper'
+import { hasBylineLink, isLibrarySong, isSpokenWord, playSourceLabel, qualityLabels } from '@/helpers/ui/playerHelper'
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from '@/helpers/ui/podcastHelper'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -58,8 +58,9 @@ export default function NowPlayingScreen() {
   // In the URL, so the desktop player bar's lyrics button can open the page on them
   const { view } = useLocalSearchParams<{ view?: string }>()
   const spokenWord = isSpokenWord(song)
-  // Episodes have no lyrics, so the speed takes the lyrics button's place
-  const showLyrics = view === 'lyrics' && !spokenWord
+  // Only library songs have lyrics or a heart; for episodes and audiobooks the speed takes the lyrics button's place
+  const librarySong = isLibrarySong(song)
+  const showLyrics = view === 'lyrics' && librarySong
   const lyrics = useQuery({ ...lyricsQuery(song?.id ?? ''), enabled: showLyrics && song !== null })
   // As big as fits, leaving room for the controls and the up next sheet (or, on desktop, the player bar)
   const artworkSize = Math.max(180, Math.min(width - 64, height - (isDesktop ? 420 : 470), 420))
@@ -94,7 +95,7 @@ export default function NowPlayingScreen() {
           </View>
           {spokenWord
             ? <SpeedButton speed={speed} large onPress={cycleSpeed} />
-            : (
+            : (librarySong || song === null) && (
               <IconButton
                 icon="lyrics"
                 label={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
@@ -143,7 +144,7 @@ export default function NowPlayingScreen() {
                       <Text style={styles.nowPlayingArtist} numberOfLines={1}>{song.artistName}</Text>
                     </Pressable>
                   </View>
-                  {!spokenWord && (
+                  {librarySong && (
                     <IconButton
                       icon={song.isFavourite ? 'heart' : 'heartOutline'}
                       label={song.isFavourite ? 'Unfavourite' : 'Favourite'}
@@ -172,6 +173,7 @@ export default function NowPlayingScreen() {
                     repeat={player.repeat}
                     disabled={false}
                     spokenWord={spokenWord}
+                    shuffleLocked={player.source?.kind === 'station'}
                     onSkipBack={() => player.skipBy(-SKIP_BACK_SECONDS)}
                     onSkipForward={() => player.skipBy(SKIP_FORWARD_SECONDS)}
                     onTogglePlay={player.togglePlay}

@@ -43,6 +43,12 @@ export const privacyPolicySections: PolicySection[] = [
     ],
   },
   {
+    title: 'Radio stations',
+    paragraphs: [
+      'When you tune in to a station, the Rabbithole server can have its radio host\'s lines written by an AI service (Anthropic\'s Claude or Google\'s Gemini, whichever the household\'s server is set up with) and read aloud by ElevenLabs. The writer is sent the station\'s name (for a playlist station, the playlist\'s name), the names of artists coming up or just played and the time of day; ElevenLabs is sent only the line to read. Neither is sent your username or anything else about you. The recordings are kept on the server and reused for everyone in the household.',
+    ],
+  },
+  {
     title: 'Casting to speakers',
     paragraphs: [
       'To find speakers and TVs to cast to, the app looks for them on your home network. When you cast, the speaker is given a link to the song and its cover that stops working after a day, never your password or sign-in tokens.',

@@ -18,6 +18,6 @@ export interface SongItem {
   trackNumber: number | null
   isFavourite: boolean
   playCount: number
-  /** Podcast episodes and audiobook parts play through the same queue as songs */
+  /** Podcast episodes, audiobook parts and a station host's clips play through the same queue as songs */
   kind: MediaKind
 }

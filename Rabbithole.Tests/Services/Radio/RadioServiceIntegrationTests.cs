@@ -36,7 +36,7 @@ namespace Rabbithole.Tests.Services.Radio
 
             var currentUserHelper = MockFactory.CreateCurrentUserHelper().Object;
             var similarSongsService = new SimilarSongsService(_audioMuseClient.Object, _navidromeClient.Object, currentUserHelper);
-            _radioService = new RadioService(DbContext, _navidromeClient.Object, similarSongsService, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
+            _radioService = new RadioService(_navidromeClient.Object, similarSongsService, new RadioSongFilterService(DbContext, new BlocklistService(DbContext, currentUserHelper), currentUserHelper), currentUserHelper);
         }
 
         private static NavidromeSong Song(string id, int playCount = 0, int track = 1) =>

@@ -26,6 +26,8 @@ namespace Rabbithole.Domain.Database.Context
         public DbSet<AudiobookProgress> AudiobookProgress { get; set; } = null!;
         public DbSet<AudiobookUpload> AudiobookUploads { get; set; } = null!;
         public DbSet<AudiobookUploadFile> AudiobookUploadFiles { get; set; } = null!;
+        public DbSet<StationClip> StationClips { get; set; } = null!;
+        public DbSet<StationClipAudio> StationClipAudio { get; set; } = null!;
 
         /// <summary>ASP.NET Data Protection keys, kept here so encrypted Navidrome passwords survive container rebuilds</summary>
         public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;

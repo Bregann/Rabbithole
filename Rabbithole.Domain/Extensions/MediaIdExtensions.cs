@@ -5,7 +5,8 @@ namespace Rabbithole.Domain.Extensions
     /// <summary>
     /// Podcast episodes and audiobooks play through the same stream and cover art endpoints as songs, so they get ids those
     /// endpoints can tell apart from Navidrome's: "episode-12" for an episode, "podcast-3" for a podcast's artwork,
-    /// "bookpart-40" for one file of an audiobook and "audiobook-5" for a book's cover. Navidrome's own ids never look like these
+    /// "bookpart-40" for one file of an audiobook, "audiobook-5" for a book's cover and "hostclip-7" for something a station's
+    /// host says. Navidrome's own ids never look like these
     /// </summary>
     public static class MediaIdExtensions
     {
@@ -13,6 +14,7 @@ namespace Rabbithole.Domain.Extensions
         private const string PodcastPrefix = "podcast-";
         private const string AudiobookPartPrefix = "bookpart-";
         private const string AudiobookPrefix = "audiobook-";
+        private const string HostClipPrefix = "hostclip-";
 
         public static string ToEpisodeMediaId(this int episodeId) => $"{EpisodePrefix}{episodeId.ToString(CultureInfo.InvariantCulture)}";
 
@@ -30,8 +32,15 @@ namespace Rabbithole.Domain.Extensions
 
         public static bool TryGetAudiobookCoverId(this string coverArtId, out int audiobookId) => TryParse(coverArtId, AudiobookPrefix, out audiobookId);
 
-        /// <summary>Episodes and audiobook parts: Rabbithole's own media, which Navidrome doesn't know (no scrobbling, not in its play queue)</summary>
+        public static string ToHostClipMediaId(this int stationClipId) => $"{HostClipPrefix}{stationClipId.ToString(CultureInfo.InvariantCulture)}";
+
+        public static bool TryGetHostClipId(this string mediaId, out int stationClipId) => TryParse(mediaId, HostClipPrefix, out stationClipId);
+
+        /// <summary>Episodes and audiobook parts: they keep their place</summary>
         public static bool IsSpokenWordMediaId(this string mediaId) => mediaId.TryGetEpisodeId(out _) || mediaId.TryGetAudiobookPartId(out _);
+
+        /// <summary>Episodes, audiobook parts and host clips: Rabbithole's own media, which Navidrome doesn't know (no scrobbling, not in its play queue)</summary>
+        public static bool IsOwnMediaId(this string mediaId) => mediaId.IsSpokenWordMediaId() || mediaId.TryGetHostClipId(out _);
 
         private static bool TryParse(string id, string prefix, out int value)
         {

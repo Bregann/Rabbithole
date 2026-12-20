@@ -6,6 +6,7 @@ using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Audiobooks;
 using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Podcasts;
+using Rabbithole.Domain.Interfaces.Api.Stations;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
@@ -13,7 +14,7 @@ using Rabbithole.Domain.Results;
 namespace Rabbithole.Domain.Services.Player
 {
     public class PlayerCastStreamService(ICastLinkProtector castLinkProtector, IUserCredentialsHelper userCredentialsHelper, INavidromeClient navidromeClient,
-        IPodcastMediaService podcastMediaService, IAudiobookMediaService audiobookMediaService) : IPlayerCastStreamService
+        IPodcastMediaService podcastMediaService, IAudiobookMediaService audiobookMediaService, IStationClipMediaService stationClipMediaService) : IPlayerCastStreamService
     {
         private const string ExpiredError = "This cast link has expired";
 
@@ -37,6 +38,11 @@ namespace Rabbithole.Domain.Services.Player
             if (link.Id.TryGetAudiobookPartId(out var audiobookFileId))
             {
                 return await audiobookMediaService.StreamPart(audiobookFileId, range);
+            }
+
+            if (link.Id.TryGetHostClipId(out var stationClipId))
+            {
+                return await stationClipMediaService.StreamClip(stationClipId, range);
             }
 
             var stream = await navidromeClient.Stream(credentials, link.Id, link.Quality.ToMaxBitRate(), link.Quality.ToTranscodeFormat(), range);
