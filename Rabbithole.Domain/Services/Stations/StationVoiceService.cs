@@ -8,11 +8,13 @@ namespace Rabbithole.Domain.Services.Stations
 {
     /// <summary>
     /// Speaks the host's lines through ElevenLabs without going past the plan's characters: paid plans can carry on past the
-    /// limit and bill for it, so the voice stops a line short of the limit and rests until the month resets
+    /// limit and bill for it, so the voice stops a line short of the limit and rests until the month resets. Only a couple
+    /// of lines are spoken at once, to stay inside the plan's limit on requests running together
     /// </summary>
     public class StationVoiceService(
         IElevenLabsClient elevenLabsClient,
         IStationVoicePauseHelper pauseHelper,
+        IStationVoiceGateHelper gateHelper,
         IStationHostSettingsHelper settingsHelper,
         TimeProvider timeProvider) : IStationVoiceService
     {
@@ -62,7 +64,7 @@ namespace Rabbithole.Domain.Services.Stations
         {
             try
             {
-                return await elevenLabsClient.Speak(text, voiceId, settingsHelper.GetVoiceModelId());
+                return await gateHelper.Run(() => elevenLabsClient.Speak(text, voiceId, settingsHelper.GetVoiceModelId()));
             }
             catch (VoiceQuotaExceededException)
             {
