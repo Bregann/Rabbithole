@@ -22,6 +22,9 @@ namespace Rabbithole.Domain.Services.Stations
         // When ElevenLabs doesn't say when the month resets, or the allowance can't be read, look again after this
         private static readonly TimeSpan _restWhenUnknown = TimeSpan.FromHours(6);
 
+        // A plan, voice or model ElevenLabs won't use: likely fixed by changing a setting or the plan, so look again in an hour
+        private static readonly TimeSpan _restWhenRefused = TimeSpan.FromHours(1);
+
         // A key without User read access is a setting to fix, not a spent month, so look again soon after it's fixed
         private static readonly TimeSpan _restWhenUnreadable = TimeSpan.FromMinutes(10);
 
@@ -64,6 +67,11 @@ namespace Rabbithole.Domain.Services.Stations
             catch (VoiceQuotaExceededException)
             {
                 pauseHelper.PauseUntil(timeProvider.GetUtcNow().UtcDateTime + _restWhenUnknown, "ElevenLabs says this month's characters are used up");
+                throw;
+            }
+            catch (VoiceRefusedException ex)
+            {
+                pauseHelper.PauseUntil(timeProvider.GetUtcNow().UtcDateTime + _restWhenRefused, ex.Message);
                 throw;
             }
         }

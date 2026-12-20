@@ -102,6 +102,20 @@ namespace Rabbithole.Tests.Helpers.ElevenLabs
         }
 
         [Test]
+        public async Task Speak_WhenThePlanDoesntCoverTheVoice_ShouldThrowRefusedWithElevenLabsReason()
+        {
+            // Arrange
+            var client = CreateClient(() => new HttpResponseMessage(HttpStatusCode.PaymentRequired)
+            {
+                Content = new StringContent("""{"detail":{"status":"paid_plan_required","message":"Free users cannot use library voices via the API."}}""")
+            });
+
+            // Act & Assert
+            var ex = await Assert.ThrowsAsync<VoiceRefusedException>(() => client.Speak("Hello", "voice-1", "eleven_v4_turbo"));
+            Assert.That(ex!.Message, Does.Contain("paid_plan_required Free users cannot use library voices via the API."));
+        }
+
+        [Test]
         public async Task GetSubscription_ShouldReturnTheCharactersUsedAndAllowed()
         {
             // Arrange
