@@ -49,3 +49,15 @@ export const Phone: Story = {
   args: { onRetry: fn() },
   globals: { viewport: { value: 'phone' } },
 }
+
+/** Both buttons on a phone: the words keep the notice's width, with the buttons below them */
+export const PhoneWithBothButtons: Story = {
+  args: { onRetry: fn() },
+  globals: { viewport: { value: 'phone' } },
+  play: async ({ canvas }) => {
+    const title = canvas.getByRole('heading', { name: "You're offline" })
+    const button = canvas.getByRole('button', { name: 'Try again' })
+    await expect(title.getBoundingClientRect().width).toBeGreaterThan(button.getBoundingClientRect().width)
+    await expect(button.getBoundingClientRect().top).toBeGreaterThan(title.getBoundingClientRect().bottom)
+  },
+}

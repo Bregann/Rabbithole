@@ -28,9 +28,6 @@ export const makeDownloadStyles = (theme: Theme) => StyleSheet.create({
 
   // "You're offline": above what's downloaded, or in place of a page that needs the server
   offline: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
     gap: 12,
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -40,10 +37,14 @@ export const makeDownloadStyles = (theme: Theme) => StyleSheet.create({
     backgroundColor: theme.colours.surface,
   },
   offlineText: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 200,
     gap: 2,
+  },
+  // The buttons sit below the words, never beside them: a row of words and buttons squeezed the words to a sliver on
+  // Android instead of wrapping
+  offlineActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
   },
   offlineTitle: {
     fontFamily: theme.fonts.bodySemiBold,

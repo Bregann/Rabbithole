@@ -24,8 +24,12 @@ export default function OfflineNotice({ message, onShowDownloads, onRetry, retry
         <Text style={styles.offlineTitle} accessibilityRole="header">You&apos;re offline</Text>
         <Text style={styles.offlineMessage}>{message}</Text>
       </View>
-      {onRetry !== undefined && <Button label="Try again" icon="refresh" onPress={onRetry} loading={retrying} />}
-      {onShowDownloads !== undefined && <Button label="Show downloads" icon="downloaded" onPress={onShowDownloads} />}
+      {(onRetry !== undefined || onShowDownloads !== undefined) && (
+        <View style={styles.offlineActions}>
+          {onRetry !== undefined && <Button label="Try again" icon="refresh" onPress={onRetry} loading={retrying} />}
+          {onShowDownloads !== undefined && <Button label="Show downloads" icon="downloaded" onPress={onShowDownloads} />}
+        </View>
+      )}
     </View>
   )
 }
