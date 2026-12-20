@@ -12,6 +12,13 @@ const REPEAT_MODES: Record<AudioEngineLoop, CastRepeatMode> = {
   all: 'REPEAT_ALL',
 }
 
+/**
+ * Songs after the current one the speaker is given. It plays through them by itself, so the music keeps going while
+ * the app is asleep in the background and can't add more. Each song is about 1.5 KB of the 64 KB a Cast message can
+ * hold, and the whole list is sent on every load
+ */
+export const SPEAKER_LOOK_AHEAD = 20
+
 const dataOf = (item: CastQueueItemStatus) => item.customData as { key?: string, quality?: string } | null
 
 const itemIdOfQueueItem = (item: CastQueueItemStatus): string | null => {
@@ -31,8 +38,9 @@ const toQueueItem = (track: AudioEngineTrack, link: CastLinkItem): CastQueueItem
 })
 
 /**
- * Plays through a Chromecast. The speaker holds the current song and the ones after it in its own queue, so it
- * carries on to the next song by itself (even with the phone asleep) and reports the change back.
+ * Plays through a Chromecast. The speaker holds the current song and the next SPEAKER_LOOK_AHEAD in its own queue,
+ * so it carries on to the next song by itself (even with the phone asleep) and reports the change back. A song it
+ * can't play is reported once (onTrackError), and the player moves on to the next.
  *
  * The Cast senders can append to the speaker's queue but this doesn't remove, reorder or jump within it. So when
  * only songs were added at the end they're appended without interrupting; any other change to what's coming up
@@ -54,12 +62,21 @@ export function createChromecastEngine(client: CastMediaClient): CastSessionEngi
   let position = 0
   let wantsToPlay = false
   let endReported = false
+  /** The speaker's item last reported as failed, so a failure seen in several statuses is reported once */
+  let failedItemId: number | null | undefined
 
   const reportState = createStateReporter(() => events)
 
   // Commands reach the speaker one at a time, in order: a seek has to arrive after the load it belongs to.
   // The first waits for the speaker's status, so a session picked up after a restart isn't reloaded needlessly
-  let chain: Promise<void> = client.getStatus().then((status) => onStatus(status)).catch(() => {})
+  let chain: Promise<void> = client.getStatus().then((status) => {
+    // A song that failed before this session was picked up isn't this queue's to skip
+    if (status?.playerState === 'IDLE' && status.idleReason === 'ERROR') {
+      failedItemId = status.currentItemId
+    }
+
+    onStatus(status)
+  }).catch(() => {})
   const run = (command: () => Promise<void>) => {
     chain = chain.then(command).catch(() => events?.onError(SPEAKER_ERROR))
   }
@@ -72,6 +89,7 @@ export function createChromecastEngine(client: CastMediaClient): CastSessionEngi
     speakerItems = wanted.map(itemIdOf)
     speakerCurrent = speakerItems[0]
     endReported = false
+    failedItemId = undefined
 
     await client.load(wanted.map((track, i) => toQueueItem(track, links[i])), startSeconds, wantsToPlay, REPEAT_MODES[loop])
   }
@@ -127,7 +145,10 @@ export function createChromecastEngine(client: CastMediaClient): CastSessionEngi
 
     if (status.playerState === 'IDLE') {
       if (status.idleReason === 'ERROR') {
-        events?.onError(SPEAKER_ERROR)
+        if (status.currentItemId !== failedItemId) {
+          failedItemId = status.currentItemId
+          events?.onTrackError(SPEAKER_ERROR)
+        }
       } else if (status.idleReason === 'FINISHED' && current === undefined && !endReported) {
         // The last song in the speaker's queue finished
         endReported = true
@@ -143,6 +164,7 @@ export function createChromecastEngine(client: CastMediaClient): CastSessionEngi
   })
 
   return {
+    lookAhead: SPEAKER_LOOK_AHEAD,
     setEvents: (newEvents) => {
       events = newEvents
     },

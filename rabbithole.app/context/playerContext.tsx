@@ -133,7 +133,11 @@ const DETACHED_EVENTS: AudioEngineEvents = {
   onTrackChange: () => {},
   onEnded: () => {},
   onError: () => {},
+  onTrackError: () => {},
 }
+
+/** Songs a speaker couldn't play skipped one after another before giving up: something bigger is wrong */
+const MAX_SKIPPED_IN_A_ROW = 3
 
 const saveQueueRequest = (queue: SongItem[], index: number, positionSeconds: number): SavePlayQueueRequest => ({
   songIds: savedQueueSlice(queue, index).songs.map((song) => song.id),
@@ -158,6 +162,8 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   // The song the scrobble and spoken-word trackers follow, so a song the engine moved on to by itself is noticed
   const trackedSongId = useRef<string | null>(null)
   const appliedLoadToken = useRef(0)
+  // Songs skipped since one last played, so a speaker that can't play anything doesn't skip through the whole queue
+  const skippedInARow = useRef(0)
 
   useEffect(() => {
     stateRef.current = state
@@ -262,7 +268,11 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   }, [queryClient])
 
   // The slice of the queue the audio engine holds; it plays on through it natively
-  const playlistWindow = useMemo(() => buildPlaylistWindow(state.queue, state.index, state.repeat), [state.queue, state.index, state.repeat])
+  const lookAhead = engine.lookAhead
+  const playlistWindow = useMemo(
+    () => buildPlaylistWindow(state.queue, state.index, state.repeat, lookAhead),
+    [state.queue, state.index, state.repeat, lookAhead],
+  )
   const windowRef = useRef(playlistWindow)
 
   // Rebuild the engine's tracks when one of them finishes downloading or the access token is refreshed
@@ -319,6 +329,10 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       onStateChange: (isPlaying, isBuffering) => {
         dispatch({ type: 'playbackState', isPlaying, isBuffering })
 
+        if (isPlaying && !isBuffering) {
+          skippedInARow.current = 0
+        }
+
         if (!isPlaying && !isBuffering) {
           saveSpokenProgress(spokenRef.current, queryClient)
         }
@@ -345,6 +359,25 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
 
         notificationHelper.error(message)
         dispatch({ type: 'playbackState', isPlaying: false, isBuffering: false })
+      },
+      onTrackError: (message) => {
+        const { queue, index } = stateRef.current
+        const song = queue[index]
+        skippedInARow.current += 1
+
+        if (song === undefined || index >= queue.length - 1 || skippedInARow.current > MAX_SKIPPED_IN_A_ROW) {
+          skippedInARow.current = 0
+          notificationHelper.error(message)
+          dispatch({ type: 'playbackState', isPlaying: false, isBuffering: false })
+          return
+        }
+
+        // One song the speaker can't open shouldn't end the music. A station host who's lost their voice is skipped quietly
+        if (song.kind !== 'HostClip') {
+          notificationHelper.error(`Skipped ${song.title}: the speaker couldn't play it`)
+        }
+
+        dispatch({ type: 'playAt', index: index + 1 })
       },
     })
   }, [engine, queryClient])

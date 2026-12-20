@@ -468,7 +468,8 @@ rabbithole.app/
 - **Layout by width, not platform:** `useResponsive` picks the desktop layout (rail, queue panel, player bar) or the phone layout
   (tabs, mini player, full-screen player).
 - Playback is **expo-audio** on every platform. The engine holds a small playlist (the current song, one before, three after) so the
-  next song starts natively with the screen off, and gives lock-screen, notification and media-key controls (Media Session on the web).
+  next song starts natively with the screen off (a Chromecast is given 20 after, `lookAhead`, so it plays on while the app sleeps;
+  a song it can't play is skipped, `onTrackError`), and gives lock-screen, notification and media-key controls (Media Session on the web).
   The player context owns the queue and keeps that playlist in step with it. Background playback on Android needs a development build.
 - **Episodes and audiobooks are queue items too.** A podcast episode is a `SongItem` with `kind: 'Episode'` and media id `episode-<id>`
   (its podcast's cover is `podcast-<id>`); each file of an audiobook is one with `kind: 'AudiobookPart'` and media id `bookpart-<id>`

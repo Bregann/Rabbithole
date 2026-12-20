@@ -32,7 +32,10 @@ export interface AudioEngineEvents {
   onTrackChange: (_key: string) => void
   /** The last track in the playlist finished */
   onEnded: () => void
+  /** Something went wrong (a command the engine couldn't carry out); the player shows it and stops */
   onError: (_message: string) => void
+  /** The current track itself couldn't be played (a speaker couldn't open it); the player moves on to the next */
+  onTrackError: (_message: string) => void
 }
 
 /**
@@ -42,6 +45,11 @@ export interface AudioEngineEvents {
  * player/activeEngine.ts holds the one in use.
  */
 export interface AudioEngine {
+  /**
+   * How many tracks after the current one this engine wants in its playlist (WINDOW_AHEAD when not given). A speaker
+   * asks for more, so it keeps playing on by itself while the app is asleep in the background
+   */
+  lookAhead?: number
   setEvents: (_events: AudioEngineEvents) => void
   /**
    * Makes the playlist hold exactly these tracks, with tracks[currentIndex] current. Tracks that are already there
