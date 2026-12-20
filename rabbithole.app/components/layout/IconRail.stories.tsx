@@ -24,6 +24,17 @@ export const Home: Story = {
 
 export const Settings: Story = { args: { active: 'settings' } }
 
+/** On the Radio page, which has its own button */
+export const Radio: Story = {
+  args: { active: 'radio' },
+  play: async ({ args, canvas, userEvent }) => {
+    const radio = canvas.getByRole('link', { name: 'Radio' })
+    await expect(radio).toHaveAttribute('aria-current', 'page')
+    await userEvent.click(radio)
+    await expect(args.onNavigate).toHaveBeenCalledWith('radio')
+  },
+}
+
 /** On a page the rail has no button for, like an album */
 export const NothingActive: Story = { args: { active: null } }
 

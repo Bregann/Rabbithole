@@ -1,11 +1,13 @@
 import { IconName } from '@/components/common/Icon'
 
-export type NavDestination = 'home' | 'search' | 'discover' | 'library' | 'playlists' | 'podcasts' | 'audiobooks' | 'settings'
+export type NavDestination = 'home' | 'search' | 'discover' | 'radio' | 'library' | 'playlists' | 'podcasts' | 'audiobooks' | 'settings'
 
 export const navDestinations: { id: NavDestination, label: string, icon: IconName, onRail: boolean, onTabBar: boolean }[] = [
   { id: 'home', label: 'Home', icon: 'home', onRail: true, onTabBar: true },
   { id: 'search', label: 'Search', icon: 'search', onRail: true, onTabBar: true },
   { id: 'discover', label: 'Discover', icon: 'discover', onRail: true, onTabBar: true },
+  // Phones reach the radio stations from Home's banner
+  { id: 'radio', label: 'Radio', icon: 'radio', onRail: true, onTabBar: false },
   { id: 'library', label: 'Library', icon: 'library', onRail: true, onTabBar: true },
   { id: 'playlists', label: 'Playlists', icon: 'playlists', onRail: true, onTabBar: false },
   // Phones reach podcasts and audiobooks from the Library tab
@@ -25,6 +27,10 @@ export const activeDestination = (pathname: string, view: unknown): NavDestinati
 
   if (['/discover', '/made-for-you', '/graph', '/requests', '/releases'].some((prefix) => pathname.startsWith(prefix))) {
     return 'discover'
+  }
+
+  if (pathname.startsWith('/stations')) {
+    return 'radio'
   }
 
   if (pathname.startsWith('/library')) {
