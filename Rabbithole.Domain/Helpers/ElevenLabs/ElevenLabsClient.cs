@@ -42,13 +42,18 @@ namespace Rabbithole.Domain.Helpers.ElevenLabs
 
             if (!response.IsSuccessStatusCode)
             {
-                var error = await response.Content.ReadAsStringAsync();
-                Log.Warning($"[Stations] ElevenLabs returned HTTP {(int)response.StatusCode}");
+                var error = ErrorDetail(await response.Content.ReadAsStringAsync());
+                Log.Warning($"[Stations] ElevenLabs returned HTTP {(int)response.StatusCode}: {error}");
 
                 // Out of characters comes back as an error whose status is quota_exceeded
                 if (error.Contains("quota_exceeded", StringComparison.OrdinalIgnoreCase))
                 {
                     throw new VoiceQuotaExceededException("ElevenLabs has no characters left this month");
+                }
+
+                if (response.StatusCode == HttpStatusCode.PaymentRequired)
+                {
+                    throw new VoiceRefusedException($"ElevenLabs needs a paid plan for this voice or model: {error}");
                 }
 
                 throw new ExternalServiceException($"ElevenLabs returned HTTP {(int)response.StatusCode}");
@@ -96,6 +101,35 @@ namespace Rabbithole.Domain.Helpers.ElevenLabs
             {
                 throw new ExternalServiceException("ElevenLabs returned a subscription we couldn't read", ex);
             }
+        }
+
+        /// <summary>ElevenLabs' own status and message ({"detail":{"status":...,"message":...}}), so the log says why</summary>
+        private static string ErrorDetail(string body)
+        {
+            try
+            {
+                using var json = JsonDocument.Parse(body);
+
+                if (json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("detail", out var detail))
+                {
+                    if (detail.ValueKind == JsonValueKind.String)
+                    {
+                        return detail.GetString() ?? "";
+                    }
+
+                    if (detail.ValueKind == JsonValueKind.Object)
+                    {
+                        var status = detail.TryGetProperty("status", out var statusElement) ? statusElement.ToString() : "";
+                        var message = detail.TryGetProperty("message", out var messageElement) ? messageElement.ToString() : "";
+                        return $"{status} {message}".Trim();
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+            }
+
+            return body.Length > 200 ? body[..200] : body;
         }
 
         private string ApiKey()

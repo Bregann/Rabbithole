@@ -170,6 +170,18 @@ namespace Rabbithole.Tests.Services.Stations
         }
 
         [Test]
+        public async Task Speak_WhenElevenLabsRefusesThePlan_ShouldRestTheVoiceForAnHourAndThrow()
+        {
+            // Arrange
+            _elevenLabs.Setup(x => x.Speak(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new VoiceRefusedException("paid_plan_required"));
+
+            // Act & Assert
+            await Assert.ThrowsAsync<VoiceRefusedException>(() => _service.Speak("Hello", "voice-1"));
+            Assert.That(_pause.IsPaused(_now.AddMinutes(59)), Is.True);
+            Assert.That(_pause.IsPaused(_now.AddHours(1)), Is.False);
+        }
+
+        [Test]
         public async System.Threading.Tasks.Task Speak_WhenElevenLabsIsDown_ShouldThrowWithoutRestingTheVoice()
         {
             // Arrange

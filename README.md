@@ -131,7 +131,7 @@ feature stays hidden until its setting is there.
 | `PodcastSearchUrl` | Podcast directory search: `https://itunes.apple.com`. Without it, podcasts are added by feed link |
 | `AudiobooksPath` | Audiobooks, e.g. `/audiobooks`: mount the folder there, one folder per book (`Author/Title`) |
 | `DiscordClientId` | A Discord application id, for the desktop app's Rich Presence |
-| `ElevenLabsVoiceId`, `ElevenLabsApiKey` | Radio stations' host: the ElevenLabs voice and key. Without a voice, stations play songs only. The key needs Text to Speech and User read access (to check the characters left, so the host stops before your plan's limit). Optional: `ElevenLabsModelId` (default `eleven_flash_v2_5`; `eleven_v3` and the v4 models, such as `eleven_v4_turbo`, also get laughs and sighs) |
+| `ElevenLabsVoiceId`, `ElevenLabsApiKey` | Radio stations' host: the ElevenLabs voice and key. Without a voice, stations play songs only. The key needs Text to Speech and User read access (to check the characters left, so the host stops before your plan's limit). On the free plan, use one of ElevenLabs' default voices: Voice Library voices need a paid plan through the API (HTTP 402), and the host rests an hour after one is refused. Optional: `ElevenLabsModelId` (default `eleven_flash_v2_5`; `eleven_v3` and the v4 models, such as `eleven_v4_turbo`, also get laughs and sighs) |
 | `StationHostWriter` | Who writes the host's lines: `Claude` (default, needs `AnthropicApiKey`) or `Gemini` (needs `GeminiApiKey`, optional `GeminiModel`). Optional: `StationHostName` (default Dougie Burrows) |
 | `ProjectMonitorApiKey` | Heartbeat to Project Monitor |
 
