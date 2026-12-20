@@ -7,7 +7,20 @@ import { GetArtistGraphDto } from '@/interfaces/api/discover/GetArtistGraphDto'
 import { GetArtistTopTracksDto } from '@/interfaces/api/discover/GetArtistTopTracksDto'
 import { GetDiscordSettingsDto } from '@/interfaces/api/discord/GetDiscordSettingsDto'
 import { GetPresenceCoverDto } from '@/interfaces/api/discord/GetPresenceCoverDto'
-import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist, fetchOrDownloaded } from '@/downloads/downloadedPages'
+import {
+  downloadedAlbum,
+  downloadedAudiobook,
+  downloadedAudiobooks,
+  downloadedLikedSongs,
+  downloadedPlaylist,
+  downloadedPodcast,
+  downloadedPodcasts,
+  fetchOrDownloaded,
+} from '@/downloads/downloadedPages'
+import {
+  withPendingAudiobookProgress, withPendingPodcastProgress, withPendingPodcastsProgress,
+} from '@/downloads/pendingProgress'
+import { spokenProgressQueue } from '@/downloads/spokenProgressQueue'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetDiscoverFeaturesDto } from '@/interfaces/api/discover/GetDiscoverFeaturesDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
@@ -356,15 +369,21 @@ export const soulseekStatusQuery = () => queryOptions({
 })
 
 // ── Podcasts ──
+// Without a connection these list the downloaded episodes. Places listened to offline and not yet sent are shown
+// over the server's (downloads/pendingProgress) as the data is read, not as it's fetched: offline, a page already in
+// the cache keeps its data when the refetch fails, and the cache itself (and the downloads synced from it) keeps the
+// server's places
 
 export const podcastsQuery = () => queryOptions({
   queryKey: [QueryKeys.Podcasts],
-  queryFn: () => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'), downloadedPodcasts, context),
+  select: (data) => withPendingPodcastsProgress(data, spokenProgressQueue.pending()),
 })
 
 export const podcastQuery = (podcastId: number) => queryOptions({
   queryKey: [QueryKeys.Podcast, podcastId],
-  queryFn: () => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }), () => downloadedPodcast(podcastId), context),
+  select: (data) => withPendingPodcastProgress(data, spokenProgressQueue.pending()),
 })
 
 /** The directory's results barely change, so the same search isn't sent again for a while */
@@ -377,14 +396,20 @@ export const podcastSearchQuery = (query: string) => queryOptions({
 
 // ── Audiobooks ──
 
+// A downloaded book opens from its saved copy, like an album; without a connection the list is the downloaded books
+
 export const audiobooksQuery = () => queryOptions({
   queryKey: [QueryKeys.Audiobooks],
-  queryFn: () => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'), downloadedAudiobooks, context),
 })
 
+// Places listened to offline are shown over the server's as the data is read, as on the podcast pages
 export const audiobookQuery = (audiobookId: number) => queryOptions({
   queryKey: [QueryKeys.Audiobook, audiobookId],
-  queryFn: () => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }), () => downloadedAudiobook(audiobookId), context),
+  initialData: () => downloadedAudiobook(audiobookId),
+  initialDataUpdatedAt: 0,
+  select: (data) => withPendingAudiobookProgress(data, spokenProgressQueue.pending()),
 })
 
 // ── Settings ──

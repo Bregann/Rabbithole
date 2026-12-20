@@ -1,10 +1,12 @@
 import Button from '@/components/common/Button'
 import IconButton from '@/components/common/IconButton'
 import SectionHeader from '@/components/common/SectionHeader'
+import OfflineNotice from '@/components/downloads/OfflineNotice'
 import StateView from '@/components/common/StateView'
 import BackButton from '@/components/library/BackButton'
 import CollectionHeader from '@/components/library/CollectionHeader'
 import EpisodeList from '@/components/podcasts/EpisodeList'
+import ConfirmModal from '@/components/modals/ConfirmModal'
 import EpisodeToolbar from '@/components/podcasts/EpisodeToolbar'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { ApiError } from '@/helpers/api/apiError'
@@ -23,7 +25,9 @@ import {
   podcastMeta,
   sortEpisodes,
 } from '@/helpers/ui/podcastHelper'
+import { useEpisodeDownload } from '@/hooks/downloads/useEpisodeDownload'
 import { useEpisodeActions } from '@/hooks/podcasts/useEpisodeActions'
+import { useIsOffline } from '@/hooks/ui/useIsOffline'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -49,6 +53,8 @@ export default function PodcastScreen() {
   const { isDesktop } = useResponsive()
   const padding = usePagePadding()
   const episodeActions = useEpisodeActions()
+  const episodeDownload = useEpisodeDownload()
+  const offline = useIsOffline()
   const { data, isLoading, error, refetch } = useQuery({ ...podcastQuery(podcastId), enabled: Number.isInteger(podcastId) })
   const compact = !isDesktop
   const [showAll, setShowAll] = useState(false)
@@ -87,7 +93,8 @@ export default function PodcastScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, compact && styles.pageCompact, padding]}>
       <BackButton />
       {isLoading && <StateView kind="loading" />}
-      {error !== null && (
+      {error !== null && offline && data === undefined && <OfflineNotice message="None of this podcast's episodes are downloaded, so it can't open until you're back online." />}
+      {error !== null && !offline && (
         <StateView
           kind="error"
           title={error instanceof ApiError && error.status === 404 ? 'Podcast not found' : undefined}
@@ -113,18 +120,22 @@ export default function PodcastScreen() {
               disabled={latest === null}
               onPress={() => latest && episodeActions.playEpisode(latest, sortedEpisodes)}
             />
-            {data.isSubscribed
+            {!offline && (data.isSubscribed
               ? <Button label="Following" icon="check" loading={unfollow.isPending} onPress={() => unfollow.mutate({ podcastId: data.id })} />
-              : <Button label="Follow" icon="plus" loading={follow.isPending} onPress={() => follow.mutate({ feedUrl: data.feedUrl })} />}
-            <IconButton
-              icon="repeat"
-              label="Check for new episodes"
-              size={44}
-              iconSize={20}
-              disabled={refresh.isPending}
-              onPress={() => refresh.mutate({ podcastId: data.id })}
-            />
+              : <Button label="Follow" icon="plus" loading={follow.isPending} onPress={() => follow.mutate({ feedUrl: data.feedUrl })} />)}
+            {!offline && (
+              <IconButton
+                icon="repeat"
+                label="Check for new episodes"
+                size={44}
+                iconSize={20}
+                disabled={refresh.isPending}
+                onPress={() => refresh.mutate({ podcastId: data.id })}
+              />
+            )}
           </CollectionHeader>
+
+          {offline && <OfflineNotice message="Only the episodes you've downloaded play until you're back online." />}
 
           {data.description !== null && <Text style={podcastStyles.description} numberOfLines={compact ? 4 : 3}>{data.description}</Text>}
 
@@ -147,6 +158,7 @@ export default function PodcastScreen() {
                   currentId={episodeActions.currentId}
                   onPlay={(episode) => episodeActions.playEpisode(episode, sortedEpisodes)}
                   onTogglePlayed={episodeActions.togglePlayed}
+                  onDownload={episodeDownload.isSupported ? episodeDownload.press : undefined}
                   onMore={episodeActions.openMore}
                 />
               )}
@@ -158,6 +170,7 @@ export default function PodcastScreen() {
           </View>
         </>
       )}
+      <ConfirmModal {...episodeDownload.confirm} />
     </ScrollView>
   )
 }

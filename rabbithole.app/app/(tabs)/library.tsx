@@ -16,7 +16,7 @@ import LibraryChips from '@/components/library/LibraryChips'
 import LibraryToolbar from '@/components/library/LibraryToolbar'
 import { usePlayer } from '@/context/playerContext'
 import { useCollectionActions } from '@/context/collectionActionsContext'
-import { downloadedName, likedDownload } from '@/downloads/downloadedCollections'
+import { downloadedName, downloadedPage, likedDownload } from '@/downloads/downloadedCollections'
 import { downloadManager } from '@/downloads/downloadManager'
 import { useSongActions } from '@/context/songActionsContext'
 import { formatBytes, pluralise } from '@/helpers/ui/formatHelper'
@@ -111,10 +111,10 @@ export default function LibraryScreen() {
             if (collection.kind === 'liked') {
               router.setParams({ view: 'songs' })
             } else {
-              router.push({ pathname: collection.kind === 'album' ? '/album/[id]' : '/playlist/[id]', params: { id: collection.id } })
+              router.push(downloadedPage(collection))
             }
           }}
-          onMore={collection.kind === 'liked' ? undefined : (anchor) => {
+          onMore={collection.kind !== 'album' && collection.kind !== 'playlist' ? undefined : (anchor) => {
             const ref = downloadedRef(collection, anchor)
 
             if (ref !== null) {

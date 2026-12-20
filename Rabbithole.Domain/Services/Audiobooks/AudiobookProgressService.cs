@@ -16,7 +16,7 @@ namespace Rabbithole.Domain.Services.Audiobooks
 
         /// <summary>
         /// Saves the place in the book. Reaching the end of the last part finishes it; listening again to a finished book
-        /// starts it over, so its place is saved as usual
+        /// starts it over, so its place is saved as usual. A place reached earlier than the saved one is ignored
         /// </summary>
         public async Task<Result> SaveProgress(SaveAudiobookProgressRequest request)
         {
@@ -43,12 +43,19 @@ namespace Rabbithole.Domain.Services.Audiobooks
 
             var position = Math.Max(0, request.PositionSeconds);
             var finished = file.IsLast && file.DurationSeconds > 0 && position >= file.DurationSeconds - FinishedWithinSeconds;
+            var listenedAt = request.ListenedAt.ToListenedAt(timeProvider.GetUtcNow().UtcDateTime);
             var progress = await GetOrAddProgress(file.AudiobookId);
+
+            // A place kept offline that's older than the one saved since (on another device) would move the book back
+            if (progress.Id != 0 && progress.UpdatedAt > listenedAt)
+            {
+                return Result.Ok();
+            }
 
             progress.FileIndex = finished ? 0 : file.Index;
             progress.PositionSeconds = finished ? 0 : position;
             progress.IsFinished = finished;
-            progress.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
+            progress.UpdatedAt = listenedAt;
             await context.SaveChangesAsync();
 
             return Result.Ok();

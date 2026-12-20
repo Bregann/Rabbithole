@@ -50,3 +50,28 @@ export const MoreOptions: Story = {
     await expect(args.onMore).toHaveBeenCalledWith(null)
   },
 }
+
+/** Where downloads can be kept, each episode has its own download button */
+export const Downloadable: Story = {
+  args: { onDownload: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Download episode' }))
+    await expect(args.onDownload).toHaveBeenCalledOnce()
+    await expect(args.onPlay).not.toHaveBeenCalled()
+  },
+}
+
+export const Downloaded: Story = {
+  args: { onDownload: fn() },
+  parameters: { world: { download: { state: 'downloaded', downloadedSongs: 1, totalSongs: 1, bytes: 30_000_000 } } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Downloaded. Remove download' })).toBeVisible()
+  },
+}
+
+/** No button where downloads can't be kept */
+export const NotDownloadable: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button', { name: 'Download episode' })).toBeNull()
+  },
+}

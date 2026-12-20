@@ -1,12 +1,14 @@
 import Button from '@/components/common/Button'
 import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
+import OfflineNotice from '@/components/downloads/OfflineNotice'
 import BackButton from '@/components/library/BackButton'
 import MediaCollection, { SHELF_TILE_WIDTH } from '@/components/media/MediaCollection'
 import MediaTile from '@/components/media/MediaTile'
 import { audiobooksQuery } from '@/helpers/api/queryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { audiobookProgressFraction, audiobookProgressLabel } from '@/helpers/ui/audiobookHelper'
+import { useIsOffline } from '@/hooks/ui/useIsOffline'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
@@ -26,6 +28,7 @@ export default function AudiobooksScreen() {
   const padding = usePagePadding()
   const { data, isLoading, isError, error, refetch } = useQuery(audiobooksQuery())
   const section = isDesktop ? styles.section : styles.sectionCompact
+  const offline = useIsOffline()
 
   const scan = useMutationPost<void, void>({
     url: '/api/Audiobooks/ScanLibrary',
@@ -58,7 +61,7 @@ export default function AudiobooksScreen() {
       {!isDesktop && <BackButton />}
       <View style={styles.titleRow}>
         <Text style={[styles.title, !isDesktop && styles.titleCompact, styles.titleFlex]} accessibilityRole="header">Audiobooks</Text>
-        {data?.isEnabled === true && (
+        {data?.isEnabled === true && !offline && (
           <View style={styles.titleActions}>
             <Button label="Upload" icon="arrowUp" onPress={() => router.push('/audiobook-upload')} />
             <Button label="Scan now" icon="repeat" loading={scan.isPending} onPress={() => scan.mutate()} />
@@ -67,7 +70,12 @@ export default function AudiobooksScreen() {
       </View>
 
       {isLoading && <StateView kind="loading" />}
-      {isError && <StateView kind="error" message={error.message} onRetry={refetch} />}
+      {offline && (
+        <OfflineNotice
+          message={data === undefined ? "You haven't downloaded any audiobooks, so they need a connection." : "Only the audiobooks you've downloaded play until you're back online."}
+        />
+      )}
+      {isError && !offline && <StateView kind="error" message={error.message} onRetry={refetch} />}
 
       {data !== undefined && !data.isEnabled && (
         <StateView
