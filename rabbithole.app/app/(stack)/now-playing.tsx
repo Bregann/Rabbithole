@@ -173,7 +173,8 @@ export default function NowPlayingScreen() {
                     repeat={player.repeat}
                     disabled={false}
                     spokenWord={spokenWord}
-                    shuffleLocked={player.source?.kind === 'station'}
+                    station={player.source?.kind === 'station'}
+                    onStop={player.stop}
                     onSkipBack={() => player.skipBy(-SKIP_BACK_SECONDS)}
                     onSkipForward={() => player.skipBy(SKIP_FORWARD_SECONDS)}
                     onTogglePlay={player.togglePlay}

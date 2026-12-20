@@ -59,6 +59,8 @@ interface PlayerActions {
   removeAt: (_index: number) => void
   move: (_from: number, _to: number) => void
   clearUpcoming: () => void
+  /** Stops playing and empties the queue, e.g. tuning out of a station so it doesn't carry on */
+  stop: () => void
   setSongFavourite: (_songId: string, _isFavourite: boolean) => void
   /** Saves the queue and position to the server now, e.g. before another device carries on from it */
   saveQueueNow: () => Promise<void>
@@ -240,6 +242,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       removeAt: (index) => dispatch({ type: 'removeAt', index }),
       move: (from, to) => dispatch({ type: 'move', from, to }),
       clearUpcoming: () => dispatch({ type: 'clearUpcoming' }),
+      stop: () => dispatch({ type: 'reset' }),
       setSongFavourite: (songId, isFavourite) => dispatch({ type: 'updateSong', songId, changes: { isFavourite } }),
       saveQueueNow: async () => {
         const { queue, index } = stateRef.current

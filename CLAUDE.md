@@ -417,7 +417,7 @@ rabbithole.app/
 ├── components/menus/                # the song and collection action menus (right-click / long-press) and their parts
 ├── components/modals/               # ModalSheet and the generic modals built on it (ConfirmModal, TextInputModal)
 ├── components/player/               # PlayerBar, MiniPlayer, QueuePanel, SeekBar
-├── components/stations/             # the Radio page's stations: StationHero (Rabbithole Radio), StationTile, OnAirBadge
+├── components/stations/             # the Radio page's stations: StationHero (Rabbithole Radio), StationTile, OnAirBadge, OnAirBar (Stop)
 ├── constants/theme.ts               # themes (Dark, Light, Midnight, OLED, Slate), accents, Theme type
 ├── context/                         # authContext.tsx, themeContext.tsx, playerContext.tsx, remoteContext.tsx
 ├── helpers/api/                     # apiClient (401 → refresh → retry once, Orbit's), apiError, queryHelper, QueryKeys, mediaUrls
@@ -479,7 +479,8 @@ rabbithole.app/
 - **A station's host clips are queue items as well:** `kind: 'HostClip'`, media id `hostclip-<id>`, streamed through the song
   endpoints (a clip still being recorded is waited for, then stood in for by another). They aren't scrobbled, prefetched or saved
   in Navidrome's play queue (`isScrobbled`), and one that fails to play is skipped. A station's queue (source `station`, id
-  `Kind:id`) is never shuffled, and `useStationRefill` adds the next batch when three items are left.
+  `Kind:id`) is never shuffled, and `useStationRefill` adds the next batch when three items are left. Stop (in shuffle's place
+  in the player, and in the Radio page's on-air bar) is `usePlayer().stop()`: it stops playing and empties the queue.
 - Lint: `eslint-config-expo` flat config (as `orbit.app`), CI runs `npx expo lint -- --max-warnings 0` and `npx tsc --noEmit`.
 - **Stories.** Every component in `components/` has a `<Component>.stories.tsx` beside it (Storybook with React Native Web and
   Vite); `components/storyCoverage.test.ts` fails when one is missing. One story per state worth seeing (loading, empty, failed,
