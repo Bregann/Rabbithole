@@ -49,7 +49,7 @@ export default function AudiobookScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, compact && styles.pageCompact, padding]}>
       <BackButton />
       {isLoading && <StateView kind="loading" />}
-      {error !== null && offline && <OfflineNotice message="This audiobook isn't downloaded, so it can't open until you're back online." />}
+      {error !== null && offline && data === undefined && <OfflineNotice message="This audiobook isn't downloaded, so it can't open until you're back online." />}
       {error !== null && !offline && (
         <StateView
           kind="error"

@@ -52,7 +52,7 @@ export default function PodcastsScreen() {
       {isLoading && <StateView kind="loading" />}
       {offline && (
         <OfflineNotice
-          message={isError ? "You haven't downloaded any episodes, so podcasts need a connection." : "Only the episodes you've downloaded play until you're back online."}
+          message={data === undefined ? "You haven't downloaded any episodes, so podcasts need a connection." : "Only the episodes you've downloaded play until you're back online."}
         />
       )}
       {isError && !offline && <StateView kind="error" message={error.message} onRetry={refetch} />}

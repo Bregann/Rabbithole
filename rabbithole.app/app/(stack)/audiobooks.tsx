@@ -72,7 +72,7 @@ export default function AudiobooksScreen() {
       {isLoading && <StateView kind="loading" />}
       {offline && (
         <OfflineNotice
-          message={isError ? "You haven't downloaded any audiobooks, so they need a connection." : "Only the audiobooks you've downloaded play until you're back online."}
+          message={data === undefined ? "You haven't downloaded any audiobooks, so they need a connection." : "Only the audiobooks you've downloaded play until you're back online."}
         />
       )}
       {isError && !offline && <StateView kind="error" message={error.message} onRetry={refetch} />}

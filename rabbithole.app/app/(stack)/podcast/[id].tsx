@@ -93,7 +93,7 @@ export default function PodcastScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, compact && styles.pageCompact, padding]}>
       <BackButton />
       {isLoading && <StateView kind="loading" />}
-      {error !== null && offline && <OfflineNotice message="None of this podcast's episodes are downloaded, so it can't open until you're back online." />}
+      {error !== null && offline && data === undefined && <OfflineNotice message="None of this podcast's episodes are downloaded, so it can't open until you're back online." />}
       {error !== null && !offline && (
         <StateView
           kind="error"

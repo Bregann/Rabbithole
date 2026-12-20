@@ -374,16 +374,16 @@ export const soulseekStatusQuery = () => queryOptions({
 
 export const podcastsQuery = () => queryOptions({
   queryKey: [QueryKeys.Podcasts],
-  queryFn: async () => withPendingPodcastsProgress(
-    await fetchOrDownloaded(() => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'), downloadedPodcasts),
+  queryFn: async (context) => withPendingPodcastsProgress(
+    await fetchOrDownloaded(() => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'), downloadedPodcasts, context),
     spokenProgressQueue.pending(),
   ),
 })
 
 export const podcastQuery = (podcastId: number) => queryOptions({
   queryKey: [QueryKeys.Podcast, podcastId],
-  queryFn: async () => withPendingPodcastProgress(
-    await fetchOrDownloaded(() => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }), () => downloadedPodcast(podcastId)),
+  queryFn: async (context) => withPendingPodcastProgress(
+    await fetchOrDownloaded(() => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }), () => downloadedPodcast(podcastId), context),
     spokenProgressQueue.pending(),
   ),
 })
@@ -402,7 +402,7 @@ export const podcastSearchQuery = (query: string) => queryOptions({
 
 export const audiobooksQuery = () => queryOptions({
   queryKey: [QueryKeys.Audiobooks],
-  queryFn: () => fetchOrDownloaded(() => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'), downloadedAudiobooks),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'), downloadedAudiobooks, context),
 })
 
 const downloadedAudiobookWithProgress = (audiobookId: number) => {
@@ -412,8 +412,8 @@ const downloadedAudiobookWithProgress = (audiobookId: number) => {
 
 export const audiobookQuery = (audiobookId: number) => queryOptions({
   queryKey: [QueryKeys.Audiobook, audiobookId],
-  queryFn: async () => withPendingAudiobookProgress(
-    await fetchOrDownloaded(() => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }), () => downloadedAudiobook(audiobookId)),
+  queryFn: async (context) => withPendingAudiobookProgress(
+    await fetchOrDownloaded(() => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }), () => downloadedAudiobook(audiobookId), context),
     spokenProgressQueue.pending(),
   ),
   initialData: () => downloadedAudiobookWithProgress(audiobookId),
