@@ -22,6 +22,9 @@ namespace Rabbithole.Domain.Services.Stations
         // When ElevenLabs doesn't say when the month resets, or the allowance can't be read, look again after this
         private static readonly TimeSpan _restWhenUnknown = TimeSpan.FromHours(6);
 
+        // A key without User read access is a setting to fix, not a spent month, so look again soon after it's fixed
+        private static readonly TimeSpan _restWhenUnreadable = TimeSpan.FromMinutes(10);
+
         public async Task<bool> CanSpeak()
         {
             var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -35,7 +38,7 @@ namespace Rabbithole.Domain.Services.Stations
 
             if (subscription == null)
             {
-                pauseHelper.PauseUntil(now + _restWhenUnknown, "the ElevenLabs key can't read the subscription, so the characters left can't be checked (give the key User read access)");
+                pauseHelper.PauseUntil(now + _restWhenUnreadable, "the ElevenLabs key can't read the subscription, so the characters left can't be checked (give the key User read access)");
                 return false;
             }
 

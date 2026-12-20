@@ -102,7 +102,7 @@ namespace Rabbithole.Tests.Services.Stations
         }
 
         [Test]
-        public async Task CanSpeak_WhenTheKeyCantReadTheSubscription_ShouldRestTheVoice()
+        public async Task CanSpeak_WhenTheKeyCantReadTheSubscription_ShouldRestTheVoiceForTenMinutes()
         {
             // Arrange
             _elevenLabs.Setup(x => x.GetSubscription()).ReturnsAsync((ElevenLabsSubscription?)null);
@@ -112,7 +112,8 @@ namespace Rabbithole.Tests.Services.Stations
 
             // Assert
             Assert.That(canSpeak, Is.False);
-            Assert.That(_pause.IsPaused(_now.AddHours(1)), Is.True);
+            Assert.That(_pause.IsPaused(_now.AddMinutes(9)), Is.True);
+            Assert.That(_pause.IsPaused(_now.AddMinutes(10)), Is.False);
         }
 
         [Test]
