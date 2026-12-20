@@ -98,7 +98,7 @@ export const albumsQuery = (sort: AlbumSort) => infiniteQueryOptions({
 
 export const albumQuery = (albumId: string) => queryOptions({
   queryKey: [QueryKeys.Album, albumId],
-  queryFn: () => fetchOrDownloaded(() => getData<GetAlbumDto>('/api/Library/GetAlbum', { albumId }), () => downloadedAlbum(albumId)),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetAlbumDto>('/api/Library/GetAlbum', { albumId }), () => downloadedAlbum(albumId), context),
   initialData: () => downloadedAlbum(albumId),
   initialDataUpdatedAt: 0,
 })
@@ -115,7 +115,7 @@ export const artistQuery = (artistId: string) => queryOptions({
 
 export const likedSongsQuery = () => queryOptions({
   queryKey: [QueryKeys.LikedSongs],
-  queryFn: () => fetchOrDownloaded(() => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'), downloadedLikedSongs),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'), downloadedLikedSongs, context),
   initialData: downloadedLikedSongs,
   initialDataUpdatedAt: 0,
 })
@@ -183,7 +183,7 @@ export const playlistsQuery = () => queryOptions({
 
 export const playlistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.Playlist, playlistId],
-  queryFn: () => fetchOrDownloaded(() => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }), () => downloadedPlaylist(playlistId)),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }), () => downloadedPlaylist(playlistId), context),
   initialData: () => downloadedPlaylist(playlistId),
   initialDataUpdatedAt: 0,
 })

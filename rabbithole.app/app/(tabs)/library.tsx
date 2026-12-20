@@ -95,7 +95,10 @@ export default function LibraryScreen() {
   const likedSource = { kind: 'liked' as const, id: null, name: 'Liked songs' }
   const showDownloads = () => router.setParams({ view: 'downloads' })
 
-  /** A list that didn't load: offline, the notice above already says why, so nothing more; otherwise the error */
+  /** The open view's query, so the offline notice can ask the server again (Android never says the connection is back) */
+  const viewQuery = { playlists, albums, artists, songs: liked, genres, years, downloads: null }[view]
+
+  /** A list that didn't load: offline, the notice above already says why (and has Try again), so nothing more; otherwise the error */
   const failed = (error: Error, retry: () => void) => (offline ? null : <StateView kind="error" message={error.message} onRetry={retry} />)
 
   const renderDownloadList = (collections: DownloadedCollection[]) => (
@@ -126,6 +129,11 @@ export default function LibraryScreen() {
 
   /** Offline, Playlists and Albums show the ones that are downloaded, A to Z, rather than an error */
   const renderDownloadedOnly = (kind: 'playlist' | 'album') => {
+    // Until the saved index is read the list is empty, which would say nothing's downloaded
+    if (!downloads.isLoaded) {
+      return <StateView kind="loading" />
+    }
+
     const noun = kind === 'playlist' ? 'PLAYLIST' : 'ALBUM'
     const collections = downloads.collections
       .filter((collection) => collection.kind === kind)
@@ -146,11 +154,15 @@ export default function LibraryScreen() {
   const renderContent = () => {
     switch (view) {
       case 'playlists':
+        // Offline, only the downloaded ones: the saved list has playlists that can't be opened without the server
+        if (offline) {
+          return renderDownloadedOnly('playlist')
+        }
         if (playlists.isLoading) {
           return <StateView kind="loading" />
         }
         if (playlists.isError && playlists.data === undefined) {
-          return offline ? renderDownloadedOnly('playlist') : <StateView kind="error" message={playlists.error.message} onRetry={playlists.refetch} />
+          return <StateView kind="error" message={playlists.error.message} onRetry={playlists.refetch} />
         }
         return (
           <>
@@ -177,11 +189,14 @@ export default function LibraryScreen() {
         )
 
       case 'albums':
+        if (offline) {
+          return renderDownloadedOnly('album')
+        }
         if (albums.isLoading) {
           return <StateView kind="loading" />
         }
         if (albums.isError && albums.data === undefined) {
-          return offline ? renderDownloadedOnly('album') : <StateView kind="error" message={albums.error.message} onRetry={albums.refetch} />
+          return <StateView kind="error" message={albums.error.message} onRetry={albums.refetch} />
         }
         return (
           <>
@@ -389,7 +404,12 @@ export default function LibraryScreen() {
         onOpenAudiobooks={() => router.push('/audiobooks')}
       />
       {offline && view !== 'downloads' && (
-        <OfflineNotice message="Only what you've downloaded plays until you're back online." onShowDownloads={showDownloads} />
+        <OfflineNotice
+          message="Only what you've downloaded plays until you're back online."
+          onShowDownloads={showDownloads}
+          onRetry={viewQuery === null ? undefined : () => void viewQuery.refetch()}
+          retrying={viewQuery?.isFetching ?? false}
+        />
       )}
       {renderContent()}
       <ConfirmModal
