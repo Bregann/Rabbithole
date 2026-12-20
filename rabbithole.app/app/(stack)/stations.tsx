@@ -2,6 +2,7 @@ import SectionHeader from '@/components/common/SectionHeader'
 import StateView from '@/components/common/StateView'
 import BackButton from '@/components/library/BackButton'
 import MediaCollection from '@/components/media/MediaCollection'
+import OnAirBar from '@/components/stations/OnAirBar'
 import StationHero from '@/components/stations/StationHero'
 import StationTile from '@/components/stations/StationTile'
 import { usePlayer } from '@/context/playerContext'
@@ -24,7 +25,7 @@ export default function StationsScreen() {
   const styles = useThemedStyles(makePageStyles)
   const { isDesktop } = useResponsive()
   const padding = usePagePadding()
-  const { source } = usePlayer()
+  const { source, stop } = usePlayer()
   const { tuneIn, tuning } = useTuneIn()
   const years = useQuery(yearsQuery())
   const genres = useQuery(genresQuery())
@@ -55,6 +56,8 @@ export default function StationsScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={[styles.page, !isDesktop && styles.pageCompact, padding]}>
       {!isDesktop && <BackButton />}
       <Text style={[styles.title, !isDesktop && styles.titleCompact]} accessibilityRole="header">Radio</Text>
+
+      {onAir !== null && source !== null && <OnAirBar stationName={source.name} onStop={stop} />}
 
       <StationHero
         onAir={isSameStation(libraryStation, onAir)}

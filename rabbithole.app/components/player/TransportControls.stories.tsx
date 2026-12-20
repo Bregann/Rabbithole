@@ -55,11 +55,13 @@ export const SpokenWord: Story = {
   },
 }
 
-/** A station: it plays in its own order, so shuffle can't be turned on */
+/** A station: it plays in its own order, so Stop takes shuffle's place */
 export const Station: Story = {
-  args: { shuffleLocked: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: 'Shuffle off' })).toHaveAttribute('aria-disabled', 'true')
+  args: { station: true, onStop: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.queryByRole('button', { name: /Shuffle/ })).toBeNull()
     await expect(canvas.getByRole('button', { name: 'Next' })).not.toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(canvas.getByRole('button', { name: 'Stop the station' }))
+    await expect(args.onStop).toHaveBeenCalled()
   },
 }

@@ -15,8 +15,11 @@ interface TransportControlsProps {
   disabled: boolean
   /** A podcast episode: skip back and forward take the places of shuffle and repeat */
   spokenWord?: boolean
-  /** A station plays in its own order, with the host's breaks in the right places: shuffle can't be turned on */
-  shuffleLocked?: boolean
+  /**
+   * A station plays in its own order, with the host's breaks in the right places, so there's no shuffle: a Stop button
+   * takes its place, to tune out
+   */
+  station?: boolean
   onTogglePlay: () => void
   onNext: () => void
   onPrevious: () => void
@@ -24,12 +27,13 @@ interface TransportControlsProps {
   onCycleRepeat: () => void
   onSkipBack?: () => void
   onSkipForward?: () => void
+  onStop?: () => void
 }
 
 const repeatLabels: Record<RepeatMode, string> = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' }
 
 export default function TransportControls(props: TransportControlsProps) {
-  const { size, isPlaying, isBuffering, shuffle, repeat, disabled, spokenWord = false, shuffleLocked = false } = props
+  const { size, isPlaying, isBuffering, shuffle, repeat, disabled, spokenWord = false, station = false } = props
   const styles = useThemedStyles(makePlayerStyles)
   const { theme } = useTheme()
   const large = size === 'large'
@@ -37,28 +41,37 @@ export default function TransportControls(props: TransportControlsProps) {
 
   return (
     <View style={[styles.transport, large && styles.transportLarge]}>
-      {spokenWord
-        ? (
-          <IconButton
-            icon="skipBack"
-            label={`Back ${SKIP_BACK_SECONDS} seconds`}
-            onPress={() => props.onSkipBack?.()}
-            size={large ? 48 : 40}
-            iconSize={large ? 28 : 22}
-            disabled={disabled}
-          />
-        )
-        : (
-          <IconButton
-            icon="shuffle"
-            label={shuffle ? 'Shuffle on' : 'Shuffle off'}
-            onPress={props.onToggleShuffle}
-            size={large ? 48 : 40}
-            iconSize={large ? 22 : 18}
-            colour={shuffle ? theme.colours.accent : theme.colours.muted}
-            disabled={disabled || shuffleLocked}
-          />
-        )}
+      {spokenWord && (
+        <IconButton
+          icon="skipBack"
+          label={`Back ${SKIP_BACK_SECONDS} seconds`}
+          onPress={() => props.onSkipBack?.()}
+          size={large ? 48 : 40}
+          iconSize={large ? 28 : 22}
+          disabled={disabled}
+        />
+      )}
+      {station && !spokenWord && (
+        <IconButton
+          icon="stop"
+          label="Stop the station"
+          onPress={() => props.onStop?.()}
+          size={large ? 48 : 40}
+          iconSize={large ? 22 : 18}
+          disabled={disabled}
+        />
+      )}
+      {!station && !spokenWord && (
+        <IconButton
+          icon="shuffle"
+          label={shuffle ? 'Shuffle on' : 'Shuffle off'}
+          onPress={props.onToggleShuffle}
+          size={large ? 48 : 40}
+          iconSize={large ? 22 : 18}
+          colour={shuffle ? theme.colours.accent : theme.colours.muted}
+          disabled={disabled}
+        />
+      )}
       <IconButton icon="previous" label="Previous" onPress={props.onPrevious} size={large ? 56 : 40} iconSize={large ? 30 : 20} disabled={disabled} />
       <View>
         <IconButton

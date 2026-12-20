@@ -84,6 +84,7 @@ export const worldActions = {
     removeAt: fn().mockName('player.removeAt'),
     move: fn().mockName('player.move'),
     clearUpcoming: fn().mockName('player.clearUpcoming'),
+    stop: fn().mockName('player.stop'),
     setSongFavourite: fn().mockName('player.setSongFavourite'),
     saveQueueNow: fn(async () => {}).mockName('player.saveQueueNow'),
     resumeSavedQueue: fn(async () => true).mockName('player.resumeSavedQueue'),
