@@ -25,6 +25,20 @@ namespace Rabbithole.Tests.Helpers.Stations
             Assert.That(helper.GetOptionalSetting(EnvironmentalSettingEnum.AnthropicApiKey), Is.Empty);
         }
 
+        [TestCase("eleven_v3", true)]
+        [TestCase("eleven_v4", true)]
+        [TestCase("eleven_v4_turbo", true)]
+        [TestCase("eleven_flash_v2_5", false)]
+        [TestCase("eleven_multilingual_v2", false)]
+        public void VoiceTakesAudioTags_ShouldBeTrueOnlyForTheV3AndV4Models(string model, bool expected)
+        {
+            // Arrange
+            var helper = Create(new() { [EnvironmentalSettingEnum.ElevenLabsModelId] = model });
+
+            // Act & Assert
+            Assert.That(helper.VoiceTakesAudioTags(), Is.EqualTo(expected));
+        }
+
         [Test]
         public void Settings_WhenSet_ShouldBeUsed()
         {

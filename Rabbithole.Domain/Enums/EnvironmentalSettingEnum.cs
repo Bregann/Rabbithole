@@ -28,7 +28,7 @@ namespace Rabbithole.Domain.Enums
         ElevenLabsApiKey,
 
         // The ElevenLabs model the host speaks with. Optional: eleven_flash_v2_5 (half the credits) when left out;
-        // eleven_v3 is more expressive and lets the host [laugh]
+        // eleven_v3 and the eleven_v4 models (eleven_v4_turbo too) are more expressive and let the host [laugh]
         ElevenLabsModelId,
 
         // The ElevenLabs voice the station host speaks with (its voice id). Stations play without a host until it's set

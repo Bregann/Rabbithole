@@ -17,7 +17,10 @@ namespace Rabbithole.Domain.Helpers.Stations
 
         public string GetVoiceModelId() => OrDefault(EnvironmentalSettingEnum.ElevenLabsModelId, DefaultVoiceModel);
 
-        public bool VoiceTakesAudioTags() => GetVoiceModelId().StartsWith("eleven_v3", StringComparison.OrdinalIgnoreCase);
+        // Only the v3 and v4 models act out tags; the older ones read them aloud
+        private static readonly string[] _audioTagModels = ["eleven_v3", "eleven_v4"];
+
+        public bool VoiceTakesAudioTags() => _audioTagModels.Any(x => GetVoiceModelId().StartsWith(x, StringComparison.OrdinalIgnoreCase));
 
         public HostLineWriterKind GetWriter()
         {

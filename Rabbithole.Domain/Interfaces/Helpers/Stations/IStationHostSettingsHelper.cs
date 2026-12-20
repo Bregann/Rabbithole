@@ -15,7 +15,7 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Stations
 
         string GetVoiceModelId();
 
-        /// <summary>Whether the voice model takes audio tags such as [laughs] (eleven_v3 does)</summary>
+        /// <summary>Whether the voice model takes audio tags such as [laughs] (the eleven_v3 and eleven_v4 models do, eleven_v4_turbo included)</summary>
         bool VoiceTakesAudioTags();
 
         HostLineWriterKind GetWriter();
