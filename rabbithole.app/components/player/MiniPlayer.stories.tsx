@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
-import { episode, song } from '../../.storybook/world/sampleData'
+import { episode, hostClip, song } from '../../.storybook/world/sampleData'
 import { View } from 'react-native'
 import { expect, fn } from 'storybook/test'
 import MiniPlayer from './MiniPlayer'
@@ -44,6 +44,15 @@ export const Episode: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Back 15 seconds' }))
     await expect(args.onSkipBack).toHaveBeenCalledOnce()
+  },
+}
+
+/** A station host's break: no heart, as it isn't a library song */
+export const HostClip: Story = {
+  args: { song: hostClip() },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button', { name: 'Favourite' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /Back 15 seconds/ })).toBeNull()
   },
 }
 

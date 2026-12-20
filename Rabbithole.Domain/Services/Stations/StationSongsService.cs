@@ -1,10 +1,8 @@
-using Microsoft.EntityFrameworkCore;
-using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.DTOs.Navidrome;
 using Rabbithole.Domain.DTOs.Stations;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
-using Rabbithole.Domain.Interfaces.Api.Feedback;
+using Rabbithole.Domain.Interfaces.Api.Radio;
 using Rabbithole.Domain.Interfaces.Api.Stations;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
@@ -18,9 +16,8 @@ namespace Rabbithole.Domain.Services.Stations
     /// "Not for me" (and live recordings when radio leaves them out); a playlist plays everything in it, as the user chose it
     /// </summary>
     public class StationSongsService(
-        AppDbContext context,
         INavidromeClient navidromeClient,
-        IBlocklistService blocklistService,
+        IRadioSongFilterService radioSongFilterService,
         ICurrentUserHelper currentUserHelper) : IStationSongsService
     {
         public const string LibraryStationName = "Rabbithole Radio";
@@ -93,13 +90,11 @@ namespace Rabbithole.Domain.Services.Stations
 
         private async Task<Result<StationSongs>> Filtered(string name, string key, NavidromeSong[] songs, string emptyError)
         {
-            var blocklist = await blocklistService.GetBlocklist();
-            var userId = currentUserHelper.UserId;
-            var skipLive = await context.Users.Where(x => x.Id == userId).Select(x => x.RadioSkipsLiveSongs).FirstOrDefaultAsync();
+            var filter = await radioSongFilterService.GetFilter();
 
             var kept = songs
                 .DistinctBy(x => x.Id)
-                .Where(x => !blocklist.IsBlocked(x) && !(skipLive && x.IsLiveRecording()))
+                .Where(filter.Allows)
                 .Take(BatchSize)
                 .ToArray();
 

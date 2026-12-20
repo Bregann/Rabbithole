@@ -1,7 +1,7 @@
 import Cover from '@/components/common/Cover'
 import IconButton from '@/components/common/IconButton'
 import { useTheme } from '@/context/themeContext'
-import { hasBylineLink } from '@/helpers/ui/playerHelper'
+import { hasBylineLink, isLibrarySong } from '@/helpers/ui/playerHelper'
 import { useContextMenuProps } from '@/hooks/ui/useContextMenuProps'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { MenuAnchor } from '@/interfaces/MenuAnchor'
@@ -46,7 +46,7 @@ export default function NowPlayingInfo({ song, onOpenNowPlaying, onOpenArtist, o
           <Text style={styles.songArtist} numberOfLines={1}>{song.artistName}</Text>
         </Pressable>
       </View>
-      {song.kind === 'Song' && (
+      {isLibrarySong(song) && (
         <IconButton
           icon={song.isFavourite ? 'heart' : 'heartOutline'}
           label={song.isFavourite ? 'Unfavourite' : 'Favourite'}

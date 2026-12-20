@@ -6,6 +6,7 @@ using Rabbithole.Domain.Helpers.Stations;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Feedback;
+using Rabbithole.Domain.Services.Radio;
 using Rabbithole.Domain.Services.Stations;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
@@ -32,7 +33,7 @@ namespace Rabbithole.Tests.Services.Stations
                 [EnvironmentalSettingEnum.StationHostName] = "Dougie"
             }).Object);
 
-            var songs = new StationSongsService(DbContext, _navidromeClient.Object, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
+            var songs = new StationSongsService(_navidromeClient.Object, new RadioSongFilterService(DbContext, new BlocklistService(DbContext, currentUserHelper), currentUserHelper), currentUserHelper);
             var clips = new StationClipService(DbContext, new StationScheduleHelper(), settings, MockFactory.CreateBackgroundJobClient().Object,
                 new StationVoicePauseHelper(), TimeProvider.System);
             return new StationsService(songs, clips, settings);
@@ -58,7 +59,8 @@ namespace Rabbithole.Tests.Services.Stations
             Assert.That(result.Value.Name, Is.EqualTo("Rabbithole Radio"));
             Assert.That(result.Value.HostName, Is.EqualTo("Dougie"));
             Assert.That(result.Value.Items.Count(x => x.Kind == MediaKind.Song), Is.EqualTo(25));
-            Assert.That(result.Value.Items.Count(x => x.Kind == MediaKind.HostClip), Is.GreaterThanOrEqualTo(7));
+            // The opening ident, then a break every 3 to 5 songs: 4 to 7 more in 25 songs
+            Assert.That(result.Value.Items.Count(x => x.Kind == MediaKind.HostClip), Is.InRange(5, 8));
             Assert.That(result.Value.Items[0].Kind, Is.EqualTo(MediaKind.Song));
         }
 

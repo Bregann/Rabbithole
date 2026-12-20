@@ -10,7 +10,7 @@ import { useDeviceSettings } from '@/context/deviceSettingsContext'
 import { usePlayer } from '@/context/playerContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { useTheme } from '@/context/themeContext'
-import { isSpokenWord, qualityLabels } from '@/helpers/ui/playerHelper'
+import { isLibrarySong, isSpokenWord, qualityLabels } from '@/helpers/ui/playerHelper'
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from '@/helpers/ui/podcastHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { useSpokenSpeed } from '@/hooks/player/useSpokenSpeed'
@@ -84,8 +84,8 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
           )}
         <RemoteControl />
         <CastControl />
-        {/* Episodes have no lyrics */}
-        {!spokenWord && (
+        {/* Only library songs have lyrics: not episodes, audiobooks or a station host's clips */}
+        {(isLibrarySong(song) || song === null) && (
           <IconButton
             icon="lyrics"
             label={lyricsOpen ? 'Hide lyrics' : 'Show lyrics'}

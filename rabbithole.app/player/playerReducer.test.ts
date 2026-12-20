@@ -27,6 +27,30 @@ describe('stations in the player', () => {
     expect(playerReducer(playing, { type: 'toggleShuffle', seed: 7 })).toBe(playing)
   })
 
+  it("hold the user's shuffle and give it back when something else plays", () => {
+    const shuffled = { ...initialPlayerState, shuffle: true }
+    const album: PlaySource = { kind: 'album', id: 'al-1', name: 'Album' }
+    const songs = [song('a-1'), song('a-2'), song('a-3')]
+
+    const onStation = playerReducer(shuffled, { type: 'play', songs: batch, startIndex: 0, source: station, shuffle: false, seed: 1, startSeconds: 0 })
+    const again = playerReducer(onStation, { type: 'play', songs: batch, startIndex: 0, source: station, shuffle: false, seed: 1, startSeconds: 0 })
+    const after = playerReducer(again, { type: 'play', songs, startIndex: 0, source: album, shuffle: false, seed: 5, startSeconds: 0 })
+
+    expect(onStation.shuffle).toBe(false)
+    expect(again.shuffleHeld).toBe(true)
+    expect(after.shuffle).toBe(true)
+    expect(after.shuffleHeld).toBe(false)
+  })
+
+  it('start a new queue every time one is tuned in, even the same station', () => {
+    const first = playerReducer(initialPlayerState, { type: 'play', songs: batch, startIndex: 0, source: station, shuffle: false, seed: 1, startSeconds: 0 })
+    const refilled = playerReducer(first, { type: 'addToEnd', songs: [song('s-4')] })
+    const retuned = playerReducer(refilled, { type: 'play', songs: batch, startIndex: 0, source: station, shuffle: false, seed: 1, startSeconds: 0 })
+
+    expect(refilled.queueId).toBe(first.queueId)
+    expect(retuned.queueId).not.toBe(first.queueId)
+  })
+
   it('still shuffles anything else', () => {
     const state = playerReducer(initialPlayerState, {
       type: 'play', songs: batch, startIndex: 0, source: { kind: 'album', id: 'al-1', name: 'Album' }, shuffle: true, seed: 42, startSeconds: 0,

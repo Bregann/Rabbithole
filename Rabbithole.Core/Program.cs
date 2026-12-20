@@ -287,6 +287,7 @@ builder.Services.AddScoped<ILyricsService, LyricsService>();
 // Radio
 builder.Services.AddScoped<IRadioService, RadioService>();
 builder.Services.AddScoped<ISimilarSongsService, SimilarSongsService>();
+builder.Services.AddScoped<IRadioSongFilterService, RadioSongFilterService>();
 
 // Stations: shuffles of the library, a playlist, a genre or a decade with a host talking between the songs
 builder.Services.AddScoped<IStationsService, StationsService>();

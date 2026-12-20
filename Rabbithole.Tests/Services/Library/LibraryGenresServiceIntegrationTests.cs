@@ -1,7 +1,9 @@
 using Moq;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
+using Rabbithole.Domain.Services.Feedback;
 using Rabbithole.Domain.Services.Library;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
@@ -13,10 +15,11 @@ namespace Rabbithole.Tests.Services.Library
     {
         private Mock<INavidromeClient> _navidromeClient = null!;
         private LibraryGenresService _libraryGenresService = null!;
+        private int _userId;
 
         protected override async Task CustomSetUp()
         {
-            await TestDatabaseSeedHelper.SeedTestUser(DbContext);
+            _userId = (await TestDatabaseSeedHelper.SeedTestUser(DbContext)).Id;
             _navidromeClient = MockFactory.CreateNavidromeClient();
             _navidromeClient.Setup(x => x.GetGenres(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
             [
@@ -26,7 +29,8 @@ namespace Rabbithole.Tests.Services.Library
                 new NavidromeGenre { Value = "", SongCount = 3, AlbumCount = 1 },
                 new NavidromeGenre { Value = "Polka", SongCount = 0, AlbumCount = 0 }
             ]);
-            _libraryGenresService = new LibraryGenresService(_navidromeClient.Object, MockFactory.CreateCurrentUserHelper().Object);
+            var currentUserHelper = MockFactory.CreateCurrentUserHelper(_userId).Object;
+            _libraryGenresService = new LibraryGenresService(_navidromeClient.Object, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
         }
 
         [Test]
@@ -183,6 +187,44 @@ namespace Rabbithole.Tests.Services.Library
             // Assert
             Assert.That(result.Success, Is.True);
             Assert.That(result.Value.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-2" }));
+        }
+
+        [Test]
+        public async Task GetGenreShuffle_ShouldLeaveOutBlockedSongsAndArtists()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, _userId, BlockedItemKind.Artist, "ar-1", "Nope");
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, _userId, BlockedItemKind.Song, "s-3", "Skip Me", "Fine");
+            _navidromeClient.Setup(x => x.GetRandomSongs(It.IsAny<NavidromeCredentials>(), 200, "Jazz", null, null)).ReturnsAsync(
+            [
+                new NavidromeSong { Id = "s-1", Title = "Keep", Artist = "Fine" },
+                new NavidromeSong { Id = "s-2", Title = "Blocked Artist", Artist = "Nope", ArtistId = "ar-1" },
+                new NavidromeSong { Id = "s-3", Title = "Skip Me", Artist = "Fine" }
+            ]);
+
+            // Act
+            var result = await _libraryGenresService.GetGenreShuffle("Jazz");
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            Assert.That(result.Value.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1" }));
+        }
+
+        [Test]
+        public async Task GetGenreShuffle_WhenEverySongIsBlocked_ShouldReturnNotFound()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedBlockedItem(DbContext, _userId, BlockedItemKind.Artist, "ar-1", "Nope");
+            _navidromeClient.Setup(x => x.GetRandomSongs(It.IsAny<NavidromeCredentials>(), 200, "Jazz", null, null)).ReturnsAsync(
+                [new NavidromeSong { Id = "s-1", Title = "Blocked", Artist = "Nope", ArtistId = "ar-1" }]);
+
+            // Act
+            var result = await _libraryGenresService.GetGenreShuffle("Jazz");
+
+            // Assert
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorType, Is.EqualTo(ResultErrorType.NotFound));
+            Assert.That(result.Error, Is.EqualTo("There are no songs in this genre"));
         }
 
         [Test]

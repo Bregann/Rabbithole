@@ -1,5 +1,6 @@
 using Rabbithole.Domain.DTOs.Library.Responses;
 using Rabbithole.Domain.Extensions;
+using Rabbithole.Domain.Interfaces.Api.Feedback;
 using Rabbithole.Domain.Interfaces.Api.Library;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
@@ -7,8 +8,14 @@ using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Library
 {
-    /// <summary>Browsing the library by genre: the genre list, and one genre's albums and songs</summary>
-    public class LibraryGenresService(INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : ILibraryGenresService
+    /// <summary>
+    /// Browsing the library by genre: the genre list, and one genre's albums and songs. A genre's shuffle leaves out what the
+    /// user marked "Not for me", as the library shuffle does
+    /// </summary>
+    public class LibraryGenresService(
+        INavidromeClient navidromeClient,
+        IBlocklistService blocklistService,
+        ICurrentUserHelper currentUserHelper) : ILibraryGenresService
     {
         private const int MaxPageSize = 500;
         private const int ShuffleSize = 200;
@@ -96,7 +103,8 @@ namespace Rabbithole.Domain.Services.Library
             }
 
             var credentials = await currentUserHelper.GetCredentials();
-            var songs = await navidromeClient.GetRandomSongs(credentials, ShuffleSize, genre, null, null);
+            var blocklist = await blocklistService.GetBlocklist();
+            var songs = (await navidromeClient.GetRandomSongs(credentials, ShuffleSize, genre, null, null)).Where(x => !blocklist.IsBlocked(x)).ToArray();
 
             if (songs.Length == 0)
             {

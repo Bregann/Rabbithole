@@ -505,7 +505,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   useCarHandOff({ username, isPlaying, quality, stateRef, getPosition, engineRef, dispatch })
 
   // A station never runs out: more songs and host clips are added as the queue runs low
-  useStationRefill({ source: state.source, queueLength: queue.length, index, stateRef, dispatch, queryClient })
+  useStationRefill({ source: state.source, queueId: state.queueId, queueLength: queue.length, index, stateRef, dispatch, queryClient })
 
   const value = useMemo<PlayerContextType>(() => ({
     ...actions,

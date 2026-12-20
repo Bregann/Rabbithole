@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.DTOs.Stations;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
@@ -125,7 +126,7 @@ namespace Rabbithole.Tests.Services.Stations
         public async Task GenerateClip_WhenAbandonedMidWay_ShouldMakeIt()
         {
             // Arrange
-            var clip = await TestDatabaseSeedHelper.SeedStationClip(DbContext, status: StationClipStatus.Generating, text: null, statusChangedAt: _now.AddMinutes(-5));
+            var clip = await TestDatabaseSeedHelper.SeedStationClip(DbContext, status: StationClipStatus.Generating, text: null, statusChangedAt: _now.AddMinutes(-15));
 
             // Act
             var ready = await _service.GenerateClip(clip.Id);
@@ -165,7 +166,53 @@ namespace Rabbithole.Tests.Services.Stations
         }
 
         [Test]
-        public async Task GenerateClip_WhenAServiceIsDown_ShouldDeleteTheClip()
+        public async Task GenerateClip_WhenStillBeingMadeAfterAFewMinutes_ShouldLeaveItAlone()
+        {
+            // Arrange
+            var clip = await TestDatabaseSeedHelper.SeedStationClip(DbContext, status: StationClipStatus.Generating, text: null, statusChangedAt: _now.AddMinutes(-4));
+
+            // Act
+            var ready = await _service.GenerateClip(clip.Id);
+
+            // Assert
+            Assert.That(ready, Is.False);
+            _writer.Verify(x => x.WriteLine(It.IsAny<HostLinePrompt>()), Times.Never);
+        }
+
+        [Test]
+        public async Task GenerateClip_WhenTheAudioIsAlreadySaved_ShouldMarkItReadyWithoutSavingItAgain()
+        {
+            // Arrange
+            var clip = await TestDatabaseSeedHelper.SeedStationClip(DbContext, status: StationClipStatus.Generating, text: "Already written", statusChangedAt: _now.AddMinutes(-15));
+            DbContext.StationClipAudio.Add(new StationClipAudio { StationClipId = clip.Id, Data = [1], ContentType = "audio/mpeg" });
+            await DbContext.SaveChangesAsync();
+
+            // Act
+            var ready = await _service.GenerateClip(clip.Id);
+
+            // Assert
+            Assert.That(ready, Is.True);
+            Assert.That(await DbContext.StationClipAudio.CountAsync(), Is.EqualTo(1));
+            Assert.That((await DbContext.StationClips.AsNoTracking().SingleAsync()).Status, Is.EqualTo(StationClipStatus.Ready));
+        }
+
+        [Test]
+        public async Task GenerateClip_WhenTheWriterIsDown_ShouldDeleteTheClip()
+        {
+            // Arrange
+            _writer.Setup(x => x.WriteLine(It.IsAny<HostLinePrompt>())).ThrowsAsync(new ExternalServiceException("down"));
+            var clip = await TestDatabaseSeedHelper.SeedStationClip(DbContext, status: StationClipStatus.Pending, text: null);
+
+            // Act
+            var ready = await _service.GenerateClip(clip.Id);
+
+            // Assert
+            Assert.That(ready, Is.False);
+            Assert.That(await DbContext.StationClips.AnyAsync(), Is.False);
+        }
+
+        [Test]
+        public async Task GenerateClip_WhenTheVoiceIsDown_ShouldKeepTheLineForNextTime()
         {
             // Arrange
             _voice.Setup(x => x.Speak(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new ExternalServiceException("down"));
@@ -176,7 +223,27 @@ namespace Rabbithole.Tests.Services.Stations
 
             // Assert
             Assert.That(ready, Is.False);
-            Assert.That(await DbContext.StationClips.AnyAsync(), Is.False);
+            var saved = await DbContext.StationClips.AsNoTracking().SingleAsync();
+            Assert.That(saved.Status, Is.EqualTo(StationClipStatus.Pending));
+            Assert.That(saved.Text, Is.EqualTo("It's raining in the hallway!"));
+        }
+
+        [Test]
+        public async Task GenerateClip_WhenTheVoicesAllowanceCantBeRead_ShouldGiveUpWithoutThrowing()
+        {
+            // Arrange
+            _voice.Setup(x => x.CanSpeak()).ThrowsAsync(new ExternalServiceException("down"));
+            var clip = await TestDatabaseSeedHelper.SeedStationClip(DbContext, status: StationClipStatus.Pending, text: "Already written");
+
+            // Act
+            var ready = await _service.GenerateClip(clip.Id);
+
+            // Assert
+            Assert.That(ready, Is.False);
+            var saved = await DbContext.StationClips.AsNoTracking().SingleAsync();
+            Assert.That(saved.Status, Is.EqualTo(StationClipStatus.Pending));
+            Assert.That(saved.Text, Is.EqualTo("Already written"));
+            _voice.Verify(x => x.Speak(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
         [Test]

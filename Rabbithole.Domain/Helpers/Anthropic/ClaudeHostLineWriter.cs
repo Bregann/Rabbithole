@@ -51,6 +51,12 @@ namespace Rabbithole.Domain.Helpers.Anthropic
                 Log.Error(ex, "[Stations] Claude couldn't write a line");
                 throw new ExternalServiceException("Claude couldn't write the host's line", ex);
             }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                // A timeout or dropped connection the SDK doesn't wrap
+                Log.Error(ex, "[Stations] Could not reach Claude");
+                throw new ExternalServiceException("Could not reach Claude", ex);
+            }
 
             if (message.StopReason == "refusal")
             {

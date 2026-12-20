@@ -81,6 +81,23 @@ export const audiobookPart = (overrides: Partial<SongItem> = {}): SongItem => so
   ...overrides,
 })
 
+/** A station host's break, as a station's queue holds it */
+export const hostClip = (overrides: Partial<SongItem> = {}): SongItem => song({
+  id: 'hostclip-12',
+  title: 'Coming up: Paper Cranes',
+  artistName: 'Rabbit',
+  artistId: null,
+  albumName: 'Rabbithole Radio',
+  albumId: null,
+  coverArtId: null,
+  contentType: 'audio/mpeg',
+  durationSeconds: 9,
+  trackNumber: null,
+  playCount: 0,
+  kind: 'HostClip',
+  ...overrides,
+})
+
 export const podcastEpisode = (overrides: Partial<PodcastEpisodeItem> = {}): PodcastEpisodeItem => ({
   id: '12',
   podcastId: 4,

@@ -5,6 +5,7 @@ using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Feedback;
+using Rabbithole.Domain.Services.Radio;
 using Rabbithole.Domain.Services.Stations;
 using Rabbithole.Tests.Infrastructure;
 using MockFactory = Rabbithole.Tests.Infrastructure.MockFactory;
@@ -23,7 +24,7 @@ namespace Rabbithole.Tests.Services.Stations
             _userId = (await TestDatabaseSeedHelper.SeedTestUser(DbContext)).Id;
             _navidromeClient = MockFactory.CreateNavidromeClient();
             var currentUserHelper = MockFactory.CreateCurrentUserHelper(_userId).Object;
-            _stationSongsService = new StationSongsService(DbContext, _navidromeClient.Object, new BlocklistService(DbContext, currentUserHelper), currentUserHelper);
+            _stationSongsService = new StationSongsService(_navidromeClient.Object, new RadioSongFilterService(DbContext, new BlocklistService(DbContext, currentUserHelper), currentUserHelper), currentUserHelper);
         }
 
         private static NavidromeSong[] Songs(int count, string artist = "Artist") =>
