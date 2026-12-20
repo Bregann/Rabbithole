@@ -61,6 +61,61 @@ namespace Rabbithole.Tests.Services.Audiobooks
         }
 
         [Test]
+        public async Task SaveProgress_WhenKeptOfflineAndNewerThanTheSavedPlace_ShouldSaveItAsWhenItWasReached()
+        {
+            // Arrange
+            var book = await TestDatabaseSeedHelper.SeedAudiobook(DbContext, fileDurations: [600, 600]);
+            await TestDatabaseSeedHelper.SeedAudiobookProgress(DbContext, _userId, book.Id, 0, 50, false, _now.AddDays(-1));
+            var part = book.Files.Single(x => x.Index == 1);
+
+            // Act
+            var result = await _audiobookProgressService.SaveProgress(new SaveAudiobookProgressRequest { PartId = part.Id.ToAudiobookPartMediaId(), PositionSeconds = 200, ListenedAt = _now.AddHours(-2) });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            var progress = await DbContext.AudiobookProgress.AsNoTracking().SingleAsync();
+            Assert.That(progress.FileIndex, Is.EqualTo(1));
+            Assert.That(progress.PositionSeconds, Is.EqualTo(200));
+            Assert.That(progress.UpdatedAt, Is.EqualTo(_now.AddHours(-2)));
+        }
+
+        [Test]
+        public async Task SaveProgress_WhenKeptOfflineAndOlderThanTheSavedPlace_ShouldKeepTheSavedPlace()
+        {
+            // Arrange
+            var book = await TestDatabaseSeedHelper.SeedAudiobook(DbContext, fileDurations: [600, 600]);
+            await TestDatabaseSeedHelper.SeedAudiobookProgress(DbContext, _userId, book.Id, 1, 400, false, _now.AddHours(-1));
+            var part = book.Files.Single(x => x.Index == 0);
+
+            // Act
+            var result = await _audiobookProgressService.SaveProgress(new SaveAudiobookProgressRequest { PartId = part.Id.ToAudiobookPartMediaId(), PositionSeconds = 100, ListenedAt = _now.AddHours(-2) });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            var progress = await DbContext.AudiobookProgress.AsNoTracking().SingleAsync();
+            Assert.That(progress.FileIndex, Is.EqualTo(1));
+            Assert.That(progress.PositionSeconds, Is.EqualTo(400));
+            Assert.That(progress.UpdatedAt, Is.EqualTo(_now.AddHours(-1)));
+        }
+
+        [Test]
+        public async Task SaveProgress_WhenKeptOfflineAndNeverStarted_ShouldAddIt()
+        {
+            // Arrange
+            var book = await TestDatabaseSeedHelper.SeedAudiobook(DbContext, fileDurations: [600]);
+            var part = book.Files.Single();
+
+            // Act
+            var result = await _audiobookProgressService.SaveProgress(new SaveAudiobookProgressRequest { PartId = part.Id.ToAudiobookPartMediaId(), PositionSeconds = 100, ListenedAt = _now.AddHours(-2) });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            var progress = await DbContext.AudiobookProgress.AsNoTracking().SingleAsync();
+            Assert.That(progress.PositionSeconds, Is.EqualTo(100));
+            Assert.That(progress.UpdatedAt, Is.EqualTo(_now.AddHours(-2)));
+        }
+
+        [Test]
         public async Task SaveProgress_WhenNearTheEndOfTheLastPart_ShouldFinishTheBookAndStartItOver()
         {
             // Arrange

@@ -111,7 +111,13 @@ export function useDownloadSync(username: string) {
     const syncAll = async () => {
       // Before anything is sent: places kept for someone else who used this device are cleared with their downloads
       await downloadManager.setUser(username)
+
+      if (stopped) {
+        return
+      }
+
       ready = true
+      spokenProgressQueue.start()
       await sendPlaces()
       const synced = new Set<string>()
 
@@ -135,6 +141,7 @@ export function useDownloadSync(username: string) {
 
     return () => {
       stopped = true
+      spokenProgressQueue.stop()
       unsubscribe()
       unsubscribeConnection()
       unsubscribeOnline()

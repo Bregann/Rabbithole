@@ -25,12 +25,19 @@ namespace Rabbithole.Domain.Services.Podcasts
 
             var position = Math.Max(0, request.PositionSeconds);
             var finished = episode.DurationSeconds > 0 && position >= episode.DurationSeconds - FinishedWithinSeconds;
+            var listenedAt = request.ListenedAt.ToListenedAt(timeProvider.GetUtcNow().UtcDateTime);
             var progress = await GetOrAddProgress(episode.Id);
+
+            // A place kept offline that's older than the one saved since (on another device) would move the episode back
+            if (progress.Id != 0 && progress.UpdatedAt > listenedAt)
+            {
+                return Result.Ok();
+            }
 
             progress.PositionSeconds = finished ? 0 : position;
             // Listening again to a finished episode doesn't make it unplayed; only marking it does
             progress.IsPlayed = progress.IsPlayed || finished;
-            progress.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
+            progress.UpdatedAt = listenedAt;
             await context.SaveChangesAsync();
 
             return Result.Ok();

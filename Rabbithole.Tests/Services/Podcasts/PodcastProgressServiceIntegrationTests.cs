@@ -57,6 +57,38 @@ namespace Rabbithole.Tests.Services.Podcasts
             Assert.That(progress.UpdatedAt, Is.EqualTo(_now));
         }
 
+        [Test]
+        public async Task SaveEpisodeProgress_WhenKeptOfflineAndNewerThanTheSavedPlace_ShouldSaveItAsWhenItWasReached()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedEpisodeProgress(DbContext, _userId, _episodeId, 100, false, _now.AddDays(-1));
+
+            // Act
+            var result = await _podcastProgressService.SaveEpisodeProgress(new SaveEpisodeProgressRequest { EpisodeId = _episodeId.ToEpisodeMediaId(), PositionSeconds = 600, ListenedAt = _now.AddHours(-2) });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            var progress = await Progress();
+            Assert.That(progress.PositionSeconds, Is.EqualTo(600));
+            Assert.That(progress.UpdatedAt, Is.EqualTo(_now.AddHours(-2)));
+        }
+
+        [Test]
+        public async Task SaveEpisodeProgress_WhenKeptOfflineAndOlderThanTheSavedPlace_ShouldKeepTheSavedPlace()
+        {
+            // Arrange
+            await TestDatabaseSeedHelper.SeedEpisodeProgress(DbContext, _userId, _episodeId, 900, false, _now.AddHours(-1));
+
+            // Act
+            var result = await _podcastProgressService.SaveEpisodeProgress(new SaveEpisodeProgressRequest { EpisodeId = _episodeId.ToEpisodeMediaId(), PositionSeconds = 600, ListenedAt = _now.AddHours(-2) });
+
+            // Assert
+            Assert.That(result.Success, Is.True);
+            var progress = await Progress();
+            Assert.That(progress.PositionSeconds, Is.EqualTo(900));
+            Assert.That(progress.UpdatedAt, Is.EqualTo(_now.AddHours(-1)));
+        }
+
         [TestCase(1770)]
         [TestCase(1800)]
         [TestCase(5000)]

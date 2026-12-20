@@ -370,22 +370,20 @@ export const soulseekStatusQuery = () => queryOptions({
 
 // ── Podcasts ──
 // Without a connection these list the downloaded episodes. Places listened to offline and not yet sent are shown
-// over the server's (downloads/pendingProgress)
+// over the server's (downloads/pendingProgress) as the data is read, not as it's fetched: offline, a page already in
+// the cache keeps its data when the refetch fails, and the cache itself (and the downloads synced from it) keeps the
+// server's places
 
 export const podcastsQuery = () => queryOptions({
   queryKey: [QueryKeys.Podcasts],
-  queryFn: async (context) => withPendingPodcastsProgress(
-    await fetchOrDownloaded(() => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'), downloadedPodcasts, context),
-    spokenProgressQueue.pending(),
-  ),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetPodcastsDto>('/api/Podcasts/GetPodcasts'), downloadedPodcasts, context),
+  select: (data) => withPendingPodcastsProgress(data, spokenProgressQueue.pending()),
 })
 
 export const podcastQuery = (podcastId: number) => queryOptions({
   queryKey: [QueryKeys.Podcast, podcastId],
-  queryFn: async (context) => withPendingPodcastProgress(
-    await fetchOrDownloaded(() => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }), () => downloadedPodcast(podcastId), context),
-    spokenProgressQueue.pending(),
-  ),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetPodcastDto>('/api/Podcasts/GetPodcast', { podcastId }), () => downloadedPodcast(podcastId), context),
+  select: (data) => withPendingPodcastProgress(data, spokenProgressQueue.pending()),
 })
 
 /** The directory's results barely change, so the same search isn't sent again for a while */
@@ -405,19 +403,13 @@ export const audiobooksQuery = () => queryOptions({
   queryFn: (context) => fetchOrDownloaded(() => getData<GetAudiobooksDto>('/api/Audiobooks/GetAudiobooks'), downloadedAudiobooks, context),
 })
 
-const downloadedAudiobookWithProgress = (audiobookId: number) => {
-  const book = downloadedAudiobook(audiobookId)
-  return book === undefined ? undefined : withPendingAudiobookProgress(book, spokenProgressQueue.pending())
-}
-
+// Places listened to offline are shown over the server's as the data is read, as on the podcast pages
 export const audiobookQuery = (audiobookId: number) => queryOptions({
   queryKey: [QueryKeys.Audiobook, audiobookId],
-  queryFn: async (context) => withPendingAudiobookProgress(
-    await fetchOrDownloaded(() => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }), () => downloadedAudiobook(audiobookId), context),
-    spokenProgressQueue.pending(),
-  ),
-  initialData: () => downloadedAudiobookWithProgress(audiobookId),
+  queryFn: (context) => fetchOrDownloaded(() => getData<GetAudiobookDto>('/api/Audiobooks/GetAudiobook', { audiobookId }), () => downloadedAudiobook(audiobookId), context),
+  initialData: () => downloadedAudiobook(audiobookId),
   initialDataUpdatedAt: 0,
+  select: (data) => withPendingAudiobookProgress(data, spokenProgressQueue.pending()),
 })
 
 // ── Settings ──
