@@ -4,6 +4,7 @@ import ListRow from '@/components/media/ListRow'
 import ConfirmModal from '@/components/modals/ConfirmModal'
 import DownloadButton from '@/components/downloads/DownloadButton'
 import DownloadRow from '@/components/downloads/DownloadRow'
+import OfflineNotice from '@/components/downloads/OfflineNotice'
 import MediaCollection from '@/components/media/MediaCollection'
 import MediaTile from '@/components/media/MediaTile'
 import StateView from '@/components/common/StateView'
@@ -19,13 +20,17 @@ import { downloadedName, likedDownload } from '@/downloads/downloadedCollections
 import { downloadManager } from '@/downloads/downloadManager'
 import { useSongActions } from '@/context/songActionsContext'
 import { formatBytes, pluralise } from '@/helpers/ui/formatHelper'
-import { LibraryView, albumMeta, albumSortLabels, artistMeta, isLibraryView, nextAlbumSort, playlistMeta } from '@/helpers/ui/libraryHelper'
+import {
+  LibraryView, PlaylistSort, albumMeta, albumSortLabels, artistMeta, isLibraryView, isPlaylistSort, nextAlbumSort, nextPlaylistSort, playlistMeta,
+  playlistSortLabels, sortPlaylists,
+} from '@/helpers/ui/libraryHelper'
 import { useMutationPost } from '@/helpers/mutations/useMutationPost'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { albumsQuery, artistsQuery, genresQuery, likedSongsQuery, playlistsQuery, yearsQuery } from '@/helpers/api/queryHelper'
 import { albumRef, artistRef, downloadedRef, playlistRef } from '@/helpers/ui/collectionRefHelper'
 import { decadeParam } from '@/helpers/ui/yearsHelper'
 import { useCollectionDownload } from '@/hooks/downloads/useCollectionDownload'
+import { useIsOffline } from '@/hooks/ui/useIsOffline'
 import { useDownloads } from '@/hooks/downloads/useDownloads'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
@@ -49,7 +54,7 @@ export default function LibraryScreen() {
   const styles = useThemedStyles(makePageStyles)
   const libraryStyles = useThemedStyles(makeLibraryStyles)
   const router = useRouter()
-  const params = useLocalSearchParams<{ view?: string, sort?: string }>()
+  const params = useLocalSearchParams<{ view?: string, sort?: string, playlistSort?: string }>()
   const { isDesktop } = useResponsive()
   const padding = usePagePadding()
   const { play, currentSong } = usePlayer()
@@ -60,9 +65,11 @@ export default function LibraryScreen() {
   const [creating, setCreating] = useState(false)
   const [removing, setRemoving] = useState<DownloadedCollection | null>(null)
   const downloads = useDownloads()
+  const offline = useIsOffline()
 
   const view: LibraryView = isLibraryView(params.view) ? params.view : 'playlists'
   const sort: AlbumSort = albumSorts.includes(params.sort as AlbumSort) ? params.sort as AlbumSort : 'RecentlyAdded'
+  const playlistSort: PlaylistSort = isPlaylistSort(params.playlistSort) ? params.playlistSort : 'Name'
 
   // Only the open view's list loads
   const playlists = useQuery({ ...playlistsQuery(), enabled: view === 'playlists' })
@@ -86,6 +93,55 @@ export default function LibraryScreen() {
 
   const albumList = albums.data?.pages.flatMap((page) => page.albums) ?? []
   const likedSource = { kind: 'liked' as const, id: null, name: 'Liked songs' }
+  const showDownloads = () => router.setParams({ view: 'downloads' })
+
+  /** A list that didn't load: offline, the notice above already says why, so nothing more; otherwise the error */
+  const failed = (error: Error, retry: () => void) => (offline ? null : <StateView kind="error" message={error.message} onRetry={retry} />)
+
+  const renderDownloadList = (collections: DownloadedCollection[]) => (
+    <View>
+      {collections.map((collection) => (
+        <DownloadRow
+          key={`${collection.kind}:${collection.id}`}
+          collection={collection}
+          onPress={() => {
+            if (collection.kind === 'liked') {
+              router.setParams({ view: 'songs' })
+            } else {
+              router.push({ pathname: collection.kind === 'album' ? '/album/[id]' : '/playlist/[id]', params: { id: collection.id } })
+            }
+          }}
+          onMore={collection.kind === 'liked' ? undefined : (anchor) => {
+            const ref = downloadedRef(collection, anchor)
+
+            if (ref !== null) {
+              openCollectionActions(ref)
+            }
+          }}
+          onRemove={() => setRemoving(collection)}
+        />
+      ))}
+    </View>
+  )
+
+  /** Offline, Playlists and Albums show the ones that are downloaded, A to Z, rather than an error */
+  const renderDownloadedOnly = (kind: 'playlist' | 'album') => {
+    const noun = kind === 'playlist' ? 'PLAYLIST' : 'ALBUM'
+    const collections = downloads.collections
+      .filter((collection) => collection.kind === kind)
+      .sort((a, b) => downloadedName(a).localeCompare(downloadedName(b), undefined, { sensitivity: 'base', numeric: true }))
+
+    if (collections.length === 0) {
+      return <StateView kind="empty" title={`No ${noun.toLowerCase()}s downloaded`} message={`Download ${kind === 'playlist' ? 'a playlist' : 'an album'} with the arrow beside Play, and it'll be here without a connection.`} />
+    }
+
+    return (
+      <>
+        <LibraryToolbar countLabel={`${pluralise(collections.length, `DOWNLOADED ${noun}`)}`} />
+        {renderDownloadList(collections)}
+      </>
+    )
+  }
 
   const renderContent = () => {
     switch (view) {
@@ -93,15 +149,19 @@ export default function LibraryScreen() {
         if (playlists.isLoading) {
           return <StateView kind="loading" />
         }
-        if (playlists.isError) {
-          return <StateView kind="error" message={playlists.error.message} onRetry={playlists.refetch} />
+        if (playlists.isError && playlists.data === undefined) {
+          return offline ? renderDownloadedOnly('playlist') : <StateView kind="error" message={playlists.error.message} onRetry={playlists.refetch} />
         }
         return (
           <>
-            <LibraryToolbar countLabel={pluralise(playlists.data?.playlists.length ?? 0, 'PLAYLIST')} />
+            <LibraryToolbar
+              countLabel={pluralise(playlists.data?.playlists.length ?? 0, 'PLAYLIST')}
+              sortLabel={playlistSortLabels[playlistSort]}
+              onSortPress={() => router.setParams({ playlistSort: nextPlaylistSort(playlistSort) })}
+            />
             {playlists.data?.playlists.length === 0 && <StateView kind="empty" title="No playlists yet" message="Make one with the + button." />}
             <View>
-              {playlists.data?.playlists.map((playlist) => (
+              {sortPlaylists(playlists.data?.playlists ?? [], playlistSort).map((playlist) => (
                 <ListRow
                   key={playlist.id}
                   title={playlist.name}
@@ -120,8 +180,8 @@ export default function LibraryScreen() {
         if (albums.isLoading) {
           return <StateView kind="loading" />
         }
-        if (albums.isError) {
-          return <StateView kind="error" message={albums.error.message} onRetry={albums.refetch} />
+        if (albums.isError && albums.data === undefined) {
+          return offline ? renderDownloadedOnly('album') : <StateView kind="error" message={albums.error.message} onRetry={albums.refetch} />
         }
         return (
           <>
@@ -172,8 +232,8 @@ export default function LibraryScreen() {
         if (artists.isLoading) {
           return <StateView kind="loading" />
         }
-        if (artists.isError) {
-          return <StateView kind="error" message={artists.error.message} onRetry={artists.refetch} />
+        if (artists.isError && artists.data === undefined) {
+          return failed(artists.error, artists.refetch)
         }
         return (
           <>
@@ -218,8 +278,8 @@ export default function LibraryScreen() {
         if (genres.isLoading) {
           return <StateView kind="loading" />
         }
-        if (genres.isError) {
-          return <StateView kind="error" message={genres.error.message} onRetry={genres.refetch} />
+        if (genres.isError && genres.data === undefined) {
+          return failed(genres.error, genres.refetch)
         }
         return (
           <>
@@ -237,8 +297,8 @@ export default function LibraryScreen() {
         if (years.isLoading) {
           return <StateView kind="loading" />
         }
-        if (years.isError) {
-          return <StateView kind="error" message={years.error.message} onRetry={years.refetch} />
+        if (years.isError && years.data === undefined) {
+          return failed(years.error, years.refetch)
         }
         return (
           <>
@@ -263,7 +323,7 @@ export default function LibraryScreen() {
           return <StateView kind="loading" />
         }
         if (liked.isError && liked.data === undefined) {
-          return <StateView kind="error" message={liked.error.message} onRetry={liked.refetch} />
+          return failed(liked.error, liked.refetch)
         }
         const songs = liked.data?.songs ?? []
         return (
@@ -309,42 +369,7 @@ export default function LibraryScreen() {
         return (
           <>
             <LibraryToolbar countLabel={`${pluralise(downloads.collections.length, 'DOWNLOAD')} · ${formatBytes(downloads.totalBytes).toUpperCase()}`} />
-            <View>
-              {downloads.collections.map((collection) => (
-                <DownloadRow
-                  key={`${collection.kind}:${collection.id}`}
-                  collection={collection}
-                  onPress={() => {
-                    if (collection.kind === 'liked') {
-                      router.setParams({ view: 'songs' })
-                    } else {
-                      router.push({ pathname: collection.kind === 'album' ? '/album/[id]' : '/playlist/[id]', params: { id: collection.id } })
-                    }
-                  }}
-                  onMore={collection.kind === 'liked' ? undefined : (anchor) => {
-                    const ref = downloadedRef(collection, anchor)
-
-                    if (ref !== null) {
-                      openCollectionActions(ref)
-                    }
-                  }}
-                  onRemove={() => setRemoving(collection)}
-                />
-              ))}
-            </View>
-            <ConfirmModal
-              visible={removing !== null}
-              title="Remove download?"
-              message={`${removing === null ? '' : downloadedName(removing)} stays in your library; it just won't play without a connection.`}
-              confirmLabel="Remove"
-              onConfirm={() => {
-                if (removing !== null) {
-                  void downloadManager.remove(removing.kind, removing.id)
-                }
-                setRemoving(null)
-              }}
-              onClose={() => setRemoving(null)}
-            />
+            {renderDownloadList(downloads.collections)}
           </>
         )
     }
@@ -363,7 +388,23 @@ export default function LibraryScreen() {
         onOpenPodcasts={() => router.push('/podcasts')}
         onOpenAudiobooks={() => router.push('/audiobooks')}
       />
+      {offline && view !== 'downloads' && (
+        <OfflineNotice message="Only what you've downloaded plays until you're back online." onShowDownloads={showDownloads} />
+      )}
       {renderContent()}
+      <ConfirmModal
+        visible={removing !== null}
+        title="Remove download?"
+        message={`${removing === null ? '' : downloadedName(removing)} stays in your library; it just won't play without a connection.`}
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (removing !== null) {
+            void downloadManager.remove(removing.kind, removing.id)
+          }
+          setRemoving(null)
+        }}
+        onClose={() => setRemoving(null)}
+      />
       {creating && (
         <TextInputModal
           title="New playlist"

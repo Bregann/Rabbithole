@@ -1,4 +1,7 @@
+using Microsoft.EntityFrameworkCore;
+using Rabbithole.Domain.Database.Context;
 using Rabbithole.Domain.DTOs.Playlists.Responses;
+using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Playlists;
 using Rabbithole.Domain.Interfaces.Helpers.Auth;
@@ -7,14 +10,30 @@ using Rabbithole.Domain.Results;
 
 namespace Rabbithole.Domain.Services.Playlists
 {
-    public class PlaylistsService(INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : IPlaylistsService
+    public class PlaylistsService(AppDbContext context, INavidromeClient navidromeClient, ICurrentUserHelper currentUserHelper) : IPlaylistsService
     {
+        /// <summary>Sorted by name; each carries when it was made and when the user last played it, so the app can sort by those</summary>
         public async Task<GetPlaylistsDto> GetPlaylists()
         {
             var credentials = await currentUserHelper.GetCredentials();
             var playlists = await navidromeClient.GetPlaylists(credentials);
+            var userId = currentUserHelper.UserId;
 
-            return new GetPlaylistsDto { Playlists = [.. playlists.OrderBy(x => x.Name).Select(x => x.ToPlaylistSummaryItem())] };
+            var lastPlayed = await context.RecentPlays
+                .Where(x => x.UserId == userId && x.Kind == RecentlyPlayedKind.Playlist)
+                .ToDictionaryAsync(x => x.ItemId, x => x.PlayedAt);
+
+            return new GetPlaylistsDto
+            {
+                Playlists = [.. playlists
+                    .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(x =>
+                    {
+                        var item = x.ToPlaylistSummaryItem();
+                        item.LastPlayedAt = lastPlayed.TryGetValue(x.Id, out var playedAt) ? playedAt : null;
+                        return item;
+                    })]
+            };
         }
 
         public async Task<Result<GetPlaylistDto>> GetPlaylist(string playlistId)

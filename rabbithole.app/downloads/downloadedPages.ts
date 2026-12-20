@@ -1,4 +1,5 @@
 import { downloadManager } from '@/downloads/downloadManager'
+import { isUnreachableError } from '@/helpers/api/apiClient'
 import { GetAlbumDto } from '@/interfaces/api/library/GetAlbumDto'
 import { GetLikedSongsDto } from '@/interfaces/api/library/GetLikedSongsDto'
 import { GetPlaylistDto } from '@/interfaces/api/playlists/GetPlaylistDto'
@@ -22,4 +23,25 @@ export const downloadedPlaylist = (playlistId: string): GetPlaylistDto | undefin
 export const downloadedLikedSongs = (): GetLikedSongsDto | undefined => {
   const collection = downloadManager.getCollection('liked', LIKED_DOWNLOAD_ID)
   return collection?.kind === 'liked' ? collection.liked : undefined
+}
+
+/**
+ * Fetches a page, or gives its downloaded copy when the server can't be reached. A page opened before the downloads
+ * finished loading (just after starting with no connection) has no initial data, so its fetch falls back here
+ */
+export const fetchOrDownloaded = async <T>(fetch: () => Promise<T>, downloaded: () => T | undefined): Promise<T> => {
+  try {
+    return await fetch()
+  } catch (error) {
+    if (isUnreachableError(error)) {
+      await downloadManager.load()
+      const copy = downloaded()
+
+      if (copy !== undefined) {
+        return copy
+      }
+    }
+
+    throw error
+  }
 }

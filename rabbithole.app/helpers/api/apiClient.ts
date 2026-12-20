@@ -1,4 +1,5 @@
 import { apiBaseUrl } from '@/helpers/api'
+import { connectionStatus } from '@/helpers/api/connectionStatus'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { sessionEvents } from '@/helpers/auth/sessionEvents'
 import { sessionTransport } from '@/helpers/auth'
@@ -57,6 +58,8 @@ const performRefresh = async (): Promise<boolean> => {
 
 /** One notice per outage, however many requests fail */
 const notifyUnreachable = () => {
+  connectionStatus.setOffline(true)
+
   if (!unreachableNoticeShown) {
     unreachableNoticeShown = true
     notificationHelper.error("Can't reach Rabbithole. Check your connection and try again")
@@ -65,6 +68,7 @@ const notifyUnreachable = () => {
 
 const reachable = <T>(response: T): T => {
   unreachableNoticeShown = false
+  connectionStatus.setOffline(false)
   return response
 }
 

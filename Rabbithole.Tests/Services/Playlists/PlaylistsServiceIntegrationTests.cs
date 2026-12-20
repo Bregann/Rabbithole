@@ -1,5 +1,6 @@
 using Moq;
 using Rabbithole.Domain.DTOs.Navidrome;
+using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Results;
 using Rabbithole.Domain.Services.Playlists;
@@ -13,12 +14,13 @@ namespace Rabbithole.Tests.Services.Playlists
     {
         private Mock<INavidromeClient> _navidromeClient = null!;
         private PlaylistsService _playlistsService = null!;
+        private int _userId;
 
         protected override async Task CustomSetUp()
         {
-            await TestDatabaseSeedHelper.SeedTestUser(DbContext);
+            _userId = (await TestDatabaseSeedHelper.SeedTestUser(DbContext)).Id;
             _navidromeClient = MockFactory.CreateNavidromeClient();
-            _playlistsService = new PlaylistsService(_navidromeClient.Object, MockFactory.CreateCurrentUserHelper().Object);
+            _playlistsService = new PlaylistsService(DbContext, _navidromeClient.Object, MockFactory.CreateCurrentUserHelper(_userId).Object);
         }
 
         [Test]
@@ -36,6 +38,63 @@ namespace Rabbithole.Tests.Services.Playlists
 
             // Assert
             Assert.That(playlists.Playlists.Select(x => x.Id), Is.EqualTo(new[] { "pl-1", "pl-2" }));
+        }
+
+        [Test]
+        public async Task GetPlaylists_ShouldSortByNameIgnoringCase()
+        {
+            // Arrange
+            _navidromeClient.Setup(x => x.GetPlaylists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
+            [
+                new NavidromePlaylist { Id = "pl-1", Name = "beach" },
+                new NavidromePlaylist { Id = "pl-2", Name = "Autumn" },
+                new NavidromePlaylist { Id = "pl-3", Name = "Christmas" }
+            ]);
+
+            // Act
+            var playlists = await _playlistsService.GetPlaylists();
+
+            // Assert
+            Assert.That(playlists.Playlists.Select(x => x.Id), Is.EqualTo(new[] { "pl-2", "pl-1", "pl-3" }));
+        }
+
+        [Test]
+        public async Task GetPlaylists_ShouldIncludeWhenEachWasMadeAndLastPlayed()
+        {
+            // Arrange
+            var created = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+            var played = new DateTime(2026, 12, 19, 18, 30, 0, DateTimeKind.Utc);
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Playlist, "pl-1", "Chill", played);
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, _userId, RecentlyPlayedKind.Album, "pl-2", "An album with the same id", played);
+            _navidromeClient.Setup(x => x.GetPlaylists(It.IsAny<NavidromeCredentials>())).ReturnsAsync(
+            [
+                new NavidromePlaylist { Id = "pl-1", Name = "Chill", Created = created },
+                new NavidromePlaylist { Id = "pl-2", Name = "Workout" }
+            ]);
+
+            // Act
+            var playlists = await _playlistsService.GetPlaylists();
+
+            // Assert
+            Assert.That(playlists.Playlists[0].CreatedAt, Is.EqualTo(created));
+            Assert.That(playlists.Playlists[0].LastPlayedAt, Is.EqualTo(played));
+            Assert.That(playlists.Playlists[1].CreatedAt, Is.Null);
+            Assert.That(playlists.Playlists[1].LastPlayedAt, Is.Null);
+        }
+
+        [Test]
+        public async Task GetPlaylists_ShouldOnlyUseTheUsersOwnPlays()
+        {
+            // Arrange
+            var other = await TestDatabaseSeedHelper.SeedTestUser(DbContext, "someoneelse");
+            await TestDatabaseSeedHelper.SeedRecentPlay(DbContext, other.Id, RecentlyPlayedKind.Playlist, "pl-1", "Chill", DateTime.UtcNow);
+            _navidromeClient.Setup(x => x.GetPlaylists(It.IsAny<NavidromeCredentials>())).ReturnsAsync([new NavidromePlaylist { Id = "pl-1", Name = "Chill" }]);
+
+            // Act
+            var playlists = await _playlistsService.GetPlaylists();
+
+            // Assert
+            Assert.That(playlists.Playlists[0].LastPlayedAt, Is.Null);
         }
 
         [Test]

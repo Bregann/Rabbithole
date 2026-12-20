@@ -526,7 +526,13 @@ rabbithole.app/
   (downloads first, then the cache ahead), so a downloaded song is never cached or streamed again.
 - **Offline:** the signed-in user is remembered, and a refresh that fails for lack of a connection never signs out.
   Album, playlist and liked-songs queries start from the downloaded copy (`initialData`), and `Cover` shows downloaded art,
-  so downloads open and play with no connection; "Can't reach Rabbithole" shows once per outage.
+  so downloads open and play with no connection; "Can't reach Rabbithole" shows once per outage. Those queries also fall back
+  to the downloaded copy when the request can't reach the API (`fetchOrDownloaded`, after the download index has loaded).
+  Queries run whatever the browser thinks of the network (`networkMode: 'always'`) and don't retry an unreachable API.
+  `helpers/api/connectionStatus` (read with `useIsOffline`) is set by `apiClient` and the browser's offline event; offline,
+  Home and Library show `OfflineNotice` instead of errors, and Library's Playlists and Albums list the downloaded ones.
+- **Library:** on a phone the Library tab opens on Playlists (desktop: Albums). Playlists sort A–Z by default (`sortPlaylists`),
+  or by recently added, recently played (Rabbithole's recent plays), most songs or longest, kept in the `playlistSort` param.
 - `cast/castManager.ts`: devices and the cast session, over the providers this platform has (`cast/providers`). A connected
   provider hands the player an `AudioEngine` through `player/activeEngine.ts`; nothing else switches engines. Speakers fetch
   audio through signed cast links (`helpers/api/castLinks.ts`), never with the user's token.

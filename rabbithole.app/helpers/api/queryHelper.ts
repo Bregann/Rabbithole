@@ -7,7 +7,7 @@ import { GetArtistGraphDto } from '@/interfaces/api/discover/GetArtistGraphDto'
 import { GetArtistTopTracksDto } from '@/interfaces/api/discover/GetArtistTopTracksDto'
 import { GetDiscordSettingsDto } from '@/interfaces/api/discord/GetDiscordSettingsDto'
 import { GetPresenceCoverDto } from '@/interfaces/api/discord/GetPresenceCoverDto'
-import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist } from '@/downloads/downloadedPages'
+import { downloadedAlbum, downloadedLikedSongs, downloadedPlaylist, fetchOrDownloaded } from '@/downloads/downloadedPages'
 import { GetDiscoverDto } from '@/interfaces/api/discover/GetDiscoverDto'
 import { GetDiscoverFeaturesDto } from '@/interfaces/api/discover/GetDiscoverFeaturesDto'
 import { GetMadeForYouPlaylistDto } from '@/interfaces/api/discover/GetMadeForYouPlaylistDto'
@@ -98,7 +98,7 @@ export const albumsQuery = (sort: AlbumSort) => infiniteQueryOptions({
 
 export const albumQuery = (albumId: string) => queryOptions({
   queryKey: [QueryKeys.Album, albumId],
-  queryFn: () => getData<GetAlbumDto>('/api/Library/GetAlbum', { albumId }),
+  queryFn: () => fetchOrDownloaded(() => getData<GetAlbumDto>('/api/Library/GetAlbum', { albumId }), () => downloadedAlbum(albumId)),
   initialData: () => downloadedAlbum(albumId),
   initialDataUpdatedAt: 0,
 })
@@ -115,7 +115,7 @@ export const artistQuery = (artistId: string) => queryOptions({
 
 export const likedSongsQuery = () => queryOptions({
   queryKey: [QueryKeys.LikedSongs],
-  queryFn: () => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'),
+  queryFn: () => fetchOrDownloaded(() => getData<GetLikedSongsDto>('/api/Library/GetLikedSongs'), downloadedLikedSongs),
   initialData: downloadedLikedSongs,
   initialDataUpdatedAt: 0,
 })
@@ -183,7 +183,7 @@ export const playlistsQuery = () => queryOptions({
 
 export const playlistQuery = (playlistId: string) => queryOptions({
   queryKey: [QueryKeys.Playlist, playlistId],
-  queryFn: () => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }),
+  queryFn: () => fetchOrDownloaded(() => getData<GetPlaylistDto>('/api/Playlists/GetPlaylist', { playlistId }), () => downloadedPlaylist(playlistId)),
   initialData: () => downloadedPlaylist(playlistId),
   initialDataUpdatedAt: 0,
 })

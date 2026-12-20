@@ -1,6 +1,7 @@
 import MediaCollection, { SHELF_TILE_WIDTH } from '@/components/media/MediaCollection'
 import MediaTile from '@/components/media/MediaTile'
 import SectionHeader from '@/components/common/SectionHeader'
+import OfflineNotice from '@/components/downloads/OfflineNotice'
 import StateView from '@/components/common/StateView'
 import MadeForYouShelf from '@/components/discover/MadeForYouShelf'
 import TopArtistsShelf from '@/components/discover/TopArtistsShelf'
@@ -20,6 +21,7 @@ import { deviceTimeZone } from '@/helpers/ui/timeZoneHelper'
 import { RecentlyPlayedItem } from '@/interfaces/api/home/GetHomeDto'
 import { MenuAnchor } from '@/interfaces/MenuAnchor'
 import { wrapUpSeasonYear } from '@/helpers/ui/wrapUpHelper'
+import { useIsOffline } from '@/hooks/ui/useIsOffline'
 import { usePagePadding } from '@/hooks/ui/usePagePadding'
 import { useResponsive } from '@/hooks/ui/useResponsive'
 import { useSongLinks } from '@/hooks/ui/useSongLinks'
@@ -33,6 +35,7 @@ import { ScrollView, View } from 'react-native'
 export default function HomeScreen() {
   const styles = useThemedStyles(makePageStyles)
   const router = useRouter()
+  const offline = useIsOffline()
   const { user } = useAuth()
   const { isDesktop } = useResponsive()
   const padding = usePagePadding()
@@ -118,7 +121,14 @@ export default function HomeScreen() {
         onOpenAccount={() => router.push('/settings')}
       />
 
-      {showWrapUp && seasonYear !== null && (
+      {offline && (
+        <OfflineNotice
+          message="What you've downloaded still plays."
+          onShowDownloads={() => router.navigate({ pathname: '/library', params: { view: 'downloads' } })}
+        />
+      )}
+
+      {showWrapUp && seasonYear !== null && !offline && (
         <WrapUpBanner
           year={seasonYear}
           isFinished={seasonYear < now.getFullYear()}
@@ -126,10 +136,10 @@ export default function HomeScreen() {
         />
       )}
 
-      <RadioBanner onOpen={() => router.push('/stations')} />
+      {!offline && <RadioBanner onOpen={() => router.push('/stations')} />}
 
       {isLoading && <StateView kind="loading" />}
-      {isError && <StateView kind="error" message="Home couldn't load. Is Navidrome running?" onRetry={refetch} />}
+      {isError && !offline && <StateView kind="error" message="Home couldn't load. Is Navidrome running?" onRetry={refetch} />}
 
       {data !== undefined && (
         <>
