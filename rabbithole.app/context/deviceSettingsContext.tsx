@@ -1,5 +1,5 @@
 import { preferenceStorage } from '@/helpers/storage'
-import { PLAYBACK_SPEEDS } from '@/helpers/ui/podcastHelper'
+import { clampSpeed, isValidSpeed } from '@/helpers/ui/speedHelper'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
@@ -64,8 +64,8 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
       }
 
       setDiscordPresenceState(storedDiscord === 'true')
-      if (storedSpeed !== null && PLAYBACK_SPEEDS.includes(Number(storedSpeed))) {
-        setSpokenSpeedState(Number(storedSpeed))
+      if (storedSpeed !== null && isValidSpeed(Number(storedSpeed))) {
+        setSpokenSpeedState(clampSpeed(Number(storedSpeed)))
       }
     })
   }, [])
@@ -93,8 +93,9 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
       preferenceStorage.setItem(DISCORD_KEY, String(enabled))
     },
     setSpokenSpeed: (speed) => {
-      setSpokenSpeedState(speed)
-      preferenceStorage.setItem(SPOKEN_SPEED_KEY, String(speed))
+      const kept = clampSpeed(speed)
+      setSpokenSpeedState(kept)
+      preferenceStorage.setItem(SPOKEN_SPEED_KEY, String(kept))
     },
   }), [quality, preloadCount, volume, discordPresence, spokenSpeed])
 

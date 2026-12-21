@@ -2,7 +2,7 @@ import CastControl from '@/components/cast/CastControl'
 import IconButton from '@/components/common/IconButton'
 import NowPlayingInfo from '@/components/player/NowPlayingInfo'
 import PlayerSeekBar from '@/components/player/PlayerSeekBar'
-import SpeedButton from '@/components/player/SpeedButton'
+import SpeedControl from '@/components/player/SpeedControl'
 import TransportControls from '@/components/player/TransportControls'
 import VolumeControl from '@/components/player/VolumeControl'
 import RemoteControl from '@/components/remote/RemoteControl'
@@ -36,7 +36,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
   const { quality, volume, setVolume } = useDeviceSettings()
   const toggleFavourite = useToggleFavourite()
   const { openArtist } = useSongLinks()
-  const { speed, cycleSpeed } = useSpokenSpeed()
+  const { speed, setSpeed } = useSpokenSpeed()
   // Follows the slider while dragging; the saved volume only changes on release
   const [liveVolume, setLiveVolume] = useState<number | null>(null)
   const song = player.currentSong
@@ -77,7 +77,7 @@ export default function PlayerBar({ queueOpen, onToggleQueue }: PlayerBarProps) 
       </View>
       <View style={styles.barRight}>
         {spokenWord
-          ? <SpeedButton speed={speed} onPress={cycleSpeed} />
+          ? <SpeedControl speed={speed} onChange={setSpeed} />
           : (
             <View style={styles.qualityBadge}>
               <Text style={styles.qualityLabel}>{qualityLabels[quality]}</Text>
