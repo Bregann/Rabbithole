@@ -14,6 +14,7 @@ import { usePlayer } from '@/context/playerContext'
 import { useCollectionActions } from '@/context/collectionActionsContext'
 import { useSongActions } from '@/context/songActionsContext'
 import { getGreeting } from '@/helpers/ui/greetingHelper'
+import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { discoverQuery, homeQuery, wrapUpYearsQuery } from '@/helpers/api/queryHelper'
 import { HomeSection, homeSectionNumber, radioSeedOf, recentlyPlayedBadge, recentlyPlayedIcon } from '@/helpers/ui/homeHelper'
 import { albumRef, recentlyPlayedRef } from '@/helpers/ui/collectionRefHelper'
@@ -28,8 +29,9 @@ import { useSongLinks } from '@/hooks/ui/useSongLinks'
 import { useShufflePlay } from '@/hooks/player/useShufflePlay'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePageStyles } from '@/styles/pageStyles'
-import { useQuery } from '@tanstack/react-query'
-import { useRouter } from 'expo-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useCallback } from 'react'
 import { ScrollView, View } from 'react-native'
 
 export default function HomeScreen() {
@@ -47,6 +49,13 @@ export default function HomeScreen() {
   const { data, isLoading, isError, isFetching, refetch } = useQuery(homeQuery())
   // Separate from Home's own query: ListenBrainz is slower, and Home shouldn't wait for it or fail with it
   const { data: discover } = useQuery(discoverQuery())
+
+  // Home stays loaded behind the other pages, so coming back to it wouldn't show what's been added or played since
+  const queryClient = useQueryClient()
+  useFocusEffect(useCallback(() => {
+    void queryClient.refetchQueries({ queryKey: [QueryKeys.Home], stale: true }, { cancelRefetch: false })
+  }, [queryClient]))
+
   const tileWidth = isDesktop ? undefined : SHELF_TILE_WIDTH
 
   // In December and January Home offers the year's wrap-up, once there's something in it

@@ -64,7 +64,8 @@ The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and c
 - **Artist graph:** related artists from Deezer, with 30-second previews of the ones you don't have.
 - **Requests:** request albums and artists through Lidarr (with an optional weekly limit), choose a release yourself,
   and see whether Soulseek (slskd) is connected.
-- **YouTube downloads:** paste a YouTube or YouTube Music link and it's saved as audio into a folder Navidrome reads.
+- **YouTube downloads:** paste a YouTube or YouTube Music link and it's saved as audio into a folder Navidrome reads,
+  and shows up in Recently added.
 
 | Discover | Artist graph |
 |---|---|
@@ -128,7 +129,7 @@ feature stays hidden until its setting is there.
 | `DeezerUrl` | The artist graph and previews: `https://api.deezer.com` |
 | `LidarrUrl`, `LidarrApiKey` | Requests. Optional: `LidarrQualityProfileId`, `LidarrMetadataProfileId`, `LidarrRootFolderPath`, `LidarrWeeklyRequestLimit` |
 | `SlskdUrl`, `SlskdApiKey` | Soulseek status on Requests. slskd's primary key also lets Reconnect work |
-| `YouTubeDownloadPath` | YouTube downloads, e.g. `/youtube`: mount the folder Navidrome reads there, writable by the container's user (uid 1654) |
+| `YouTubeDownloadPath` | YouTube downloads, e.g. `/youtube`: mount the folder Navidrome reads there, writable by the container's user (uid 1654). A Navidrome admin's downloads show up straight away; everyone else's when Navidrome's folder watching or next scan finds them |
 | `PodcastSearchUrl` | Podcast directory search: `https://itunes.apple.com`. Without it, podcasts are added by feed link |
 | `AudiobooksPath` | Audiobooks, e.g. `/audiobooks`: mount the folder there, one folder per book (`Author/Title`) |
 | `DiscordClientId` | A Discord application id, for the desktop app's Rich Presence |

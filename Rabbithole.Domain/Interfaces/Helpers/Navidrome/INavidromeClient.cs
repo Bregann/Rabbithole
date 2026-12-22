@@ -12,6 +12,13 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Navidrome
         Task<bool> Ping(NavidromeCredentials credentials);
 
         Task<NavidromeScanStatus> GetScanStatus(NavidromeCredentials credentials);
+
+        /// <summary>
+        /// Starts a scan for new and changed files; it's running (or already done) when this returns. False when the user
+        /// isn't a Navidrome admin
+        /// </summary>
+        Task<bool> StartScan(NavidromeCredentials credentials);
+
         Task<NavidromeAlbum[]> GetAlbumList(NavidromeCredentials credentials, string type, int size, int offset);
         Task<NavidromeAlbum[]> GetAlbumsByGenre(NavidromeCredentials credentials, string genre, int size, int offset);
 

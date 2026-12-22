@@ -50,6 +50,58 @@ namespace Rabbithole.Tests.Helpers.Navidrome
         }
 
         [Test]
+        public async Task StartScan_ForAnAdmin_ShouldReturnTrue()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","scanStatus":{"scanning":true,"count":0,"folderCount":0,"lastScan":"2026-12-22T10:00:00.123456789Z"}}}""");
+
+            // Act
+            var started = await client.StartScan(_credentials);
+
+            // Assert
+            Assert.That(started, Is.True);
+            Assert.That(_requests.Single().RequestUri!.AbsolutePath, Is.EqualTo("/rest/startScan"));
+        }
+
+        [Test]
+        public async Task StartScan_WhenTheUserIsNotAnAdmin_ShouldReturnFalse()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"failed","version":"1.16.1","error":{"code":50,"message":"User is not authorized for the given operation"}}}""");
+
+            // Act
+            var started = await client.StartScan(_credentials);
+
+            // Assert
+            Assert.That(started, Is.False);
+        }
+
+        [Test]
+        public async Task StartScan_WhenNavidromeFails_ShouldThrow()
+        {
+            // Arrange
+            var client = CreateClient(ServerError);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ExternalServiceException>(() => client.StartScan(_credentials));
+        }
+
+        [Test]
+        public async Task GetScanStatus_ShouldReadWhetherItIsScanningAndWhenItLastDid()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","scanStatus":{"scanning":true,"count":12,"folderCount":3,"lastScan":"2026-12-22T10:00:00.123456789Z"}}}""");
+
+            // Act
+            var status = await client.GetScanStatus(_credentials);
+
+            // Assert
+            Assert.That(status.Scanning, Is.True);
+            Assert.That(status.Count, Is.EqualTo(12));
+            Assert.That(status.LastScan, Is.EqualTo("2026-12-22T10:00:00.123456789Z"));
+        }
+
+        [Test]
         public async Task Ping_ShouldSignWithTokenAuthAndNeverSendThePassword()
         {
             // Arrange

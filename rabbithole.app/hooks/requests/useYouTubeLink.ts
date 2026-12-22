@@ -14,7 +14,7 @@ export function useYouTubeLink() {
   const download = useMutationPost<DownloadYouTubeRequest, DownloadYouTubeDto>({
     url: '/api/Requests/DownloadYouTube',
     invalidateQueries: [[QueryKeys.YouTubeDownloads]],
-    successMessage: 'Downloading. It shows up in your library once Navidrome finds it',
+    successMessage: 'Downloading. It shows up on Home when it\'s saved',
     onSuccess: () => setText(''),
   })
 

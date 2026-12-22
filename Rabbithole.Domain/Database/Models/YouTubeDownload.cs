@@ -7,7 +7,7 @@ namespace Rabbithole.Domain.Database.Models
 {
     /// <summary>
     /// A YouTube video or playlist someone asked Rabbithole to save as audio. yt-dlp downloads it into the
-    /// YouTubeDownloadPath folder, which Navidrome picks up like any other music.
+    /// YouTubeDownloadPath folder, then has Navidrome scan so it's in the library.
     /// </summary>
     [Index(nameof(UserId), nameof(RequestedAt))]
     [Index(nameof(Status))]
@@ -58,6 +58,7 @@ namespace Rabbithole.Domain.Database.Models
         [Required]
         public DateTime RequestedAt { get; set; }
 
+        /// <summary>When its files were saved, or it failed. Set while still Downloading, it's waiting for Navidrome's scan</summary>
         public DateTime? FinishedAt { get; set; }
     }
 }

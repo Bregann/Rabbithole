@@ -155,6 +155,7 @@ builder.Services.AddSingleton<ICastLinkProtector, CastLinkProtector>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IUserCredentialsHelper, UserCredentialsHelper>();
 builder.Services.AddScoped<ICurrentUserHelper, CurrentUserHelper>();
+builder.Services.AddScoped<ILibraryScanHelper, LibraryScanHelper>();
 builder.Services.AddSingleton<ILocalNetworkAddressHelper, LocalNetworkAddressHelper>();
 builder.Services.AddScoped<IRequestUrlHelper, RequestUrlHelper>();
 builder.Services.AddSingleton<IPresenceCoverStore, PresenceCoverStore>();

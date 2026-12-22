@@ -5,6 +5,7 @@ using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.DTOs.YouTube;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Rabbithole.Domain.Services.Requests;
 using Rabbithole.Tests.Infrastructure;
@@ -16,6 +17,7 @@ namespace Rabbithole.Tests.Services.Requests
     public class YouTubeDownloadServiceIntegrationTests : DatabaseIntegrationTestBase
     {
         private Mock<IYtDlpClient> _ytDlpClient = null!;
+        private Mock<ILibraryScanHelper> _libraryScanHelper = null!;
         private YouTubeDownloadService _service = null!;
         private int _userId;
 
@@ -23,7 +25,9 @@ namespace Rabbithole.Tests.Services.Requests
         {
             _userId = (await TestDatabaseSeedHelper.SeedTestUser(DbContext)).Id;
             _ytDlpClient = MockFactory.CreateYtDlpClient();
-            _service = new YouTubeDownloadService(DbContext, _ytDlpClient.Object, TimeProvider.System);
+            _libraryScanHelper = new Mock<ILibraryScanHelper>();
+            _libraryScanHelper.Setup(x => x.ScanForNewFiles(It.IsAny<int>())).ReturnsAsync(true);
+            _service = new YouTubeDownloadService(DbContext, _ytDlpClient.Object, _libraryScanHelper.Object, TimeProvider.System);
         }
 
         private void SetUpDownload(YtDlpDownloadResult result, params double[] progress) =>
@@ -191,6 +195,7 @@ namespace Rabbithole.Tests.Services.Requests
             Assert.That(saved.Message, Is.EqualTo("Video unavailable"));
             Assert.That(saved.Progress, Is.Null);
             Assert.That(saved.FinishedAt, Is.Not.Null);
+            _libraryScanHelper.Verify(x => x.ScanForNewFiles(It.IsAny<int>()), Times.Never);
         }
 
         [Test]
@@ -227,6 +232,84 @@ namespace Rabbithole.Tests.Services.Requests
             var saved = await Reload(download.Id);
             Assert.That(saved.Status, Is.EqualTo(YouTubeDownloadStatus.Failed));
             Assert.That(saved.Message, Is.EqualTo("Something went wrong saving it"));
+        }
+
+        [Test]
+        public async Task RunDownload_ShouldOnlyBeDoneOnceNavidromeHasScanned()
+        {
+            // Arrange
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId);
+            SetUpDownload(new YtDlpDownloadResult { SavedCount = 1 });
+            YouTubeDownload? duringScan = null;
+            _libraryScanHelper
+                .Setup(x => x.ScanForNewFiles(_userId))
+                .Returns(async () =>
+                {
+                    duringScan = await Reload(download.Id);
+                    return true;
+                });
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            Assert.That(duringScan!.Status, Is.EqualTo(YouTubeDownloadStatus.Downloading));
+            Assert.That(duringScan.Progress, Is.EqualTo(1));
+            Assert.That((await Reload(download.Id)).Status, Is.EqualTo(YouTubeDownloadStatus.Done));
+        }
+
+        [Test]
+        public async Task RunDownload_WhenNoScanFinishes_ShouldBeDoneAndSayItComesLater()
+        {
+            // Arrange
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId, itemCount: 3);
+            SetUpDownload(new YtDlpDownloadResult { SavedCount = 2, Error = "Video unavailable." });
+            _libraryScanHelper.Setup(x => x.ScanForNewFiles(_userId)).ReturnsAsync(false);
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            var saved = await Reload(download.Id);
+            Assert.That(saved.Status, Is.EqualTo(YouTubeDownloadStatus.Done));
+            Assert.That(saved.Message, Is.EqualTo("Saved 2 of 3. Video unavailable. It'll be in your library after Navidrome's next scan"));
+        }
+
+        [Test]
+        public async Task RunDownload_WhenNavidromeCantBeReached_ShouldStillBeDone()
+        {
+            // Arrange
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId);
+            SetUpDownload(new YtDlpDownloadResult { SavedCount = 1 });
+            _libraryScanHelper.Setup(x => x.ScanForNewFiles(_userId)).ThrowsAsync(new ExternalServiceException("Couldn't reach Navidrome"));
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            var saved = await Reload(download.Id);
+            Assert.That(saved.Status, Is.EqualTo(YouTubeDownloadStatus.Done));
+            Assert.That(saved.Message, Is.EqualTo("It'll be in your library after Navidrome's next scan"));
+        }
+
+        [Test]
+        public async Task RunDownload_WhenTheServerStoppedDuringTheScan_ShouldScanWithoutDownloadingAgain()
+        {
+            // Arrange
+            var download = await TestDatabaseSeedHelper.SeedYouTubeDownload(DbContext, _userId, status: YouTubeDownloadStatus.Downloading);
+            await DbContext.YouTubeDownloads
+                .Where(x => x.Id == download.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(d => d.FinishedAt, DateTime.UtcNow).SetProperty(d => d.Message, "Saved 2 of 3"));
+
+            // Act
+            await _service.RunDownload(download.Id);
+
+            // Assert
+            var saved = await Reload(download.Id);
+            Assert.That(saved.Status, Is.EqualTo(YouTubeDownloadStatus.Done));
+            Assert.That(saved.Message, Is.EqualTo("Saved 2 of 3"));
+            _libraryScanHelper.Verify(x => x.ScanForNewFiles(_userId), Times.Once);
+            _ytDlpClient.Verify(x => x.Download(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<Action<double>>()), Times.Never);
         }
 
         [Test]

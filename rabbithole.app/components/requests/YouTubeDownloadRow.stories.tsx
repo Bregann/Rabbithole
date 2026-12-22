@@ -28,6 +28,9 @@ export const Waiting: Story = {
 
 export const Downloading: Story = { args: { download: { ...video, status: 'Downloading', progress: 0.42, finishedAt: null } } }
 
+/** Saved, and Navidrome is scanning for it */
+export const AddingToLibrary: Story = { args: { download: { ...video, status: 'Downloading', progress: 1 } } }
+
 export const Saved: Story = { args: { download: video } }
 
 export const SavedPlaylist: Story = {
