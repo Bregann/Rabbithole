@@ -9,7 +9,7 @@ import PlayerSeekBar from '@/components/player/PlayerSeekBar'
 import PlayerSwipeArea from '@/components/player/PlayerSwipeArea'
 import QueueSheet from '@/components/player/QueueSheet'
 import SheetSwipeArea from '@/components/player/SheetSwipeArea'
-import SpeedButton from '@/components/player/SpeedButton'
+import SpeedControl from '@/components/player/SpeedControl'
 import TransportControls from '@/components/player/TransportControls'
 import UpNextSheet from '@/components/player/UpNextSheet'
 import { useDeviceSettings } from '@/context/deviceSettingsContext'
@@ -48,7 +48,7 @@ export default function NowPlayingScreen() {
   const cast = useCast()
   const toggleFavourite = useToggleFavourite()
   const { openArtist } = useSongLinks()
-  const { speed, cycleSpeed } = useSpokenSpeed()
+  const { speed, setSpeed } = useSpokenSpeed()
   const [queueOpen, setQueueOpen] = useState(false)
   // The page's own width (the desktop's rail and queue panel take part of the window) and the player column's height,
   // which the lyrics beside it match
@@ -94,7 +94,7 @@ export default function NowPlayingScreen() {
             {player.source !== null && <Text style={styles.nowPlayingSourceName} numberOfLines={1}>{player.source.name}</Text>}
           </View>
           {spokenWord
-            ? <SpeedButton speed={speed} large onPress={cycleSpeed} />
+            ? <SpeedControl speed={speed} large onChange={setSpeed} />
             : (librarySong || song === null) && (
               <IconButton
                 icon="lyrics"

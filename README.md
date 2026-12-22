@@ -75,7 +75,7 @@ The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and c
 ### Podcasts, audiobooks and your year
 
 - **Podcasts:** follow by directory search or feed link. Feeds refresh hourly, each person's place in each episode is saved,
-  and episodes play in the same queue as songs, with speed control and 15 s back / 30 s forward.
+  and episodes play in the same queue as songs, with any speed from 0.5× to 2× (presets, 0.05 steps or typed in) and 15 s back / 30 s forward.
 - **Audiobooks** from a folder mounted into the API: chapters from tags or files, each person's place saved, and uploads
   from the app.
 - **Wrap-up:** your year in Rabbithole (minutes listened, top songs, artists and albums, earlier listens imported from

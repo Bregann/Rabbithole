@@ -1,4 +1,4 @@
-import { formatSpeed } from '@/helpers/ui/podcastHelper'
+import { formatSpeed } from '@/helpers/ui/speedHelper'
 import { useThemedStyles } from '@/hooks/ui/useThemedStyles'
 import { makePlayerStyles } from '@/styles/playerStyles'
 import { Pressable, Text } from 'react-native'
@@ -9,7 +9,7 @@ interface SpeedButtonProps {
   onPress: () => void
 }
 
-/** Shows an episode's playback speed; each press moves to the next speed, wrapping round to the slowest */
+/** Shows an episode's or audiobook's playback speed; pressing it opens the speed picker (SpeedControl) */
 export default function SpeedButton({ speed, large = false, onPress }: SpeedButtonProps) {
   const styles = useThemedStyles(makePlayerStyles)
   const changed = speed !== 1

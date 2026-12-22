@@ -8,7 +8,7 @@ const iconNames = Object.keys({
   home: true, search: true, discover: true, library: true, playlists: true, settings: true, shuffle: true, heart: true,
   heartOutline: true, previous: true, next: true, play: true, pause: true, repeat: true, repeatOne: true, queue: true,
   volume: true, volumeMute: true, close: true, chevronDown: true, chevronLeft: true, chevronRight: true, more: true,
-  plus: true, trash: true, edit: true, check: true, disc: true, person: true, playNext: true, addToQueue: true,
+  plus: true, minus: true, trash: true, edit: true, check: true, disc: true, person: true, playNext: true, addToQueue: true,
   signOut: true, arrowUp: true, arrowDown: true, cast: true, speaker: true, tv: true, phone: true, radio: true,
   lyrics: true, download: true, downloaded: true, graph: true, refresh: true, stop: true, devices: true, laptop: true,
   browser: true, block: true, podcast: true, skipBack: true, skipForward: true, link: true, book: true, eye: true,

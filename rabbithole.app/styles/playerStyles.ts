@@ -128,6 +128,42 @@ export const makePlayerStyles = (theme: Theme) => StyleSheet.create({
   speedLabelChanged: {
     color: theme.colours.accent,
   },
+
+  // Speed picker
+  speedStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 20,
+  },
+  speedValue: {
+    minWidth: 96,
+    textAlign: 'center',
+    fontFamily: theme.fonts.mono,
+    fontSize: 28,
+    color: theme.colours.text,
+  },
+  speedPresets: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  speedCustom: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 10,
+  },
+  speedCustomField: {
+    flex: 1,
+  },
+  speedHint: {
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    color: theme.colours.muted,
+  },
+  speedHintError: {
+    color: theme.colours.negative,
+  },
   volume: {
     flexDirection: 'row',
     alignItems: 'center',

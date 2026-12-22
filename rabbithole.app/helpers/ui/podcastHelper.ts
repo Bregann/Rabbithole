@@ -2,9 +2,6 @@ import { formatCount, formatTotalDuration, pluralise } from '@/helpers/ui/format
 import { PodcastEpisodeItem } from '@/interfaces/api/shared/PodcastEpisodeItem'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 
-/** Speeds offered for spoken word, slowest first */
-export const PLAYBACK_SPEEDS = [0.8, 1, 1.2, 1.5, 1.75, 2]
-
 export const SKIP_BACK_SECONDS = 15
 export const SKIP_FORWARD_SECONDS = 30
 
@@ -62,14 +59,6 @@ export const episodeProgressFraction = (episode: PodcastEpisodeItem): number => 
 }
 
 export const unplayedLabel = (count: number): string => (count === 0 ? 'ALL PLAYED' : `${formatCount(count)} UNPLAYED`)
-
-/** 1 → "1×", 1.5 → "1.5×" */
-export const formatSpeed = (speed: number): string => `${speed}×`
-
-export const nextSpeed = (speed: number): number => {
-  const next = PLAYBACK_SPEEDS.find((candidate) => candidate > speed + 0.001)
-  return next ?? PLAYBACK_SPEEDS[0]
-}
 
 /** The newest episode not yet played, for a podcast page's Play button; the newest when they've all been played */
 export const latestUnplayed = (episodes: PodcastEpisodeItem[]): PodcastEpisodeItem | null =>

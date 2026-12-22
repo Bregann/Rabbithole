@@ -477,7 +477,7 @@ rabbithole.app/
   from the folder). For spoken word (`isSpokenWord`) the player doesn't scrobble or prefetch, saves the place
   (`player/spokenProgressTracker.ts`: every 15 s, on pause and when moving on, to the podcast or audiobook endpoint through
   `downloads/spokenProgressQueue`, which keeps a place that can't reach the server and sends it later), plays at the
-  device's spoken-word speed, and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
+  device's spoken-word speed (the speed button's picker, `SpeedModal`: presets, 0.05 steps or any speed typed, 0.5× to 2×), and swaps shuffle/repeat for 15 s back / 30 s forward. Navidrome's saved play queue leaves them out.
   An audiobook plays as its whole list of parts; a chapter is a part plus a start time, so a single-file book's chapters are seeks.
 - **A station's host clips are queue items as well:** `kind: 'HostClip'`, media id `hostclip-<id>`, streamed through the song
   endpoints (a clip still being recorded is waited for, then stood in for by another). They aren't scrobbled, prefetched or saved

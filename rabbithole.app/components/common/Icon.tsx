@@ -4,7 +4,7 @@ import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg'
 export type IconName =
   | 'home' | 'search' | 'discover' | 'library' | 'playlists' | 'settings'
   | 'shuffle' | 'heart' | 'heartOutline' | 'previous' | 'next' | 'play' | 'pause' | 'repeat' | 'repeatOne'
-  | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus'
+  | 'queue' | 'volume' | 'volumeMute' | 'close' | 'chevronDown' | 'chevronLeft' | 'chevronRight' | 'more' | 'plus' | 'minus'
   | 'trash' | 'edit' | 'check' | 'disc' | 'person' | 'playNext' | 'addToQueue' | 'signOut' | 'arrowUp' | 'arrowDown'
   | 'cast' | 'speaker' | 'tv' | 'phone' | 'radio' | 'lyrics' | 'download' | 'downloaded' | 'graph' | 'refresh' | 'stop'
   | 'devices' | 'laptop' | 'browser'
@@ -52,6 +52,7 @@ const shapes: Record<IconName, ReactNode> = {
   chevronRight: <Path d="m9 6 6 6-6 6" />,
   more: <><Circle cx={5} cy={12} r={2} /><Circle cx={12} cy={12} r={2} /><Circle cx={19} cy={12} r={2} /></>,
   plus: <Path d="M12 5v14M5 12h14" />,
+  minus: <Path d="M5 12h14" />,
   trash: <Path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   edit: <Path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z" />,
   check: <Path d="m5 12.5 4.5 4.5L19 7" />,
