@@ -23,24 +23,25 @@ export interface PlaylistWindow {
 const EMPTY_WINDOW: PlaylistWindow = { entries: [], currentIndex: -1, coversQueue: false }
 
 /**
- * The slice of the queue the audio engine holds: the current song, one before it and a few after it.
- * With repeat all it wraps around the end of the queue, but never holds the same queue position twice.
+ * The slice of the queue the audio engine holds: the current song, one before it and `ahead` after it (a speaker
+ * asks for more, see AudioEngine.lookAhead). With repeat all it wraps around the end of the queue, but never holds
+ * the same queue position twice.
  */
-export function buildPlaylistWindow(queue: SongItem[], index: number, repeat: RepeatMode): PlaylistWindow {
+export function buildPlaylistWindow(queue: SongItem[], index: number, repeat: RepeatMode, ahead = WINDOW_AHEAD): PlaylistWindow {
   if (index < 0 || index >= queue.length) {
     return EMPTY_WINDOW
   }
 
   const wraps = repeat === 'all'
   const behind = wraps ? Math.min(WINDOW_BEHIND, queue.length - 1) : Math.min(WINDOW_BEHIND, index)
-  const ahead = wraps
-    ? Math.min(WINDOW_AHEAD, queue.length - 1 - behind)
-    : Math.min(WINDOW_AHEAD, queue.length - 1 - index)
+  const after = wraps
+    ? Math.min(ahead, queue.length - 1 - behind)
+    : Math.min(ahead, queue.length - 1 - index)
 
   const seen = new Map<string, number>()
   const entries: PlaylistWindowEntry[] = []
 
-  for (let offset = -behind; offset <= ahead; offset++) {
+  for (let offset = -behind; offset <= after; offset++) {
     const queueIndex = (index + offset + queue.length) % queue.length
     const song = queue[queueIndex]
     const occurrence = seen.get(song.id) ?? 0
