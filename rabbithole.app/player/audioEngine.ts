@@ -83,6 +83,12 @@ const onStatus = (status: StatusWithError) => {
     return
   }
 
+  // Android delivers its statuses late, and ExoPlayer counts emptying the playlist (see rebuild) as having finished.
+  // By the time that arrives the new songs are in, and it would skip the first of them
+  if (status.trackCount === 0 && tracks.length > 0) {
+    return
+  }
+
   events?.onProgress(status.currentTime, status.duration > 0 ? status.duration : tracks[status.currentIndex]?.durationSeconds ?? 0)
 
   if (status.playing !== wasPlaying || status.isBuffering !== wasBuffering) {
