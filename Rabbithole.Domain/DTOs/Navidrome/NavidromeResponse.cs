@@ -48,6 +48,7 @@ namespace Rabbithole.Domain.DTOs.Navidrome
     public static class NavidromeErrorCodes
     {
         public const int WrongCredentials = 40;
+        public const int NotAllowed = 50;
         public const int NotFound = 70;
     }
 }

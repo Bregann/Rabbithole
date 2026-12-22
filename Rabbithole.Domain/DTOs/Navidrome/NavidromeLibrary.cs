@@ -94,5 +94,8 @@ namespace Rabbithole.Domain.DTOs.Navidrome
     {
         public bool Scanning { get; set; }
         public int Count { get; set; }
+
+        /// <summary>When the last scan finished, as Navidrome writes it: only compared, to see whether there's been another</summary>
+        public string? LastScan { get; set; }
     }
 }

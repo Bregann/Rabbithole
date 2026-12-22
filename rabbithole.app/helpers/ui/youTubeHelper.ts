@@ -21,10 +21,14 @@ const statusTones: Record<YouTubeDownloadStatus, StatusTone> = {
   Failed: 'negative',
 }
 
-export const youTubeStatusLabel = (download: YouTubeDownloadItem): string =>
-  download.status === 'Downloading' && download.progress !== null
-    ? `DOWNLOADING · ${Math.round(download.progress * 100)}%`
-    : statusLabels[download.status]
+export const youTubeStatusLabel = (download: YouTubeDownloadItem): string => {
+  if (download.status !== 'Downloading' || download.progress === null) {
+    return statusLabels[download.status]
+  }
+
+  // All downloaded: it's being tagged, then Navidrome scans for it
+  return download.progress >= 1 ? 'ADDING TO LIBRARY' : `DOWNLOADING · ${Math.round(download.progress * 100)}%`
+}
 
 export const youTubeStatusTone = (status: YouTubeDownloadStatus): StatusTone => statusTones[status]
 
@@ -37,3 +41,9 @@ export const youTubeDownloadSubtitle = (download: YouTubeDownloadItem): string =
 
 export const isYouTubeDownloadActive = (download: YouTubeDownloadItem): boolean =>
   download.status === 'Queued' || download.status === 'Downloading'
+
+/** Downloads that were still going last time and are now saved, so the library has something new */
+export const newlySavedDownloads = (previous: YouTubeDownloadItem[], current: YouTubeDownloadItem[]): YouTubeDownloadItem[] => {
+  const active = new Set(previous.filter(isYouTubeDownloadActive).map((download) => download.id))
+  return current.filter((download) => download.status === 'Done' && active.has(download.id))
+}

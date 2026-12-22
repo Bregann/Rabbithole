@@ -26,6 +26,9 @@ namespace Rabbithole.Domain.MockNavidrome
             return Task.FromResult(new NavidromeScanStatus { Count = _data.Songs.Length });
         }
 
+        /// <summary>The mock library is fixed, so a scan is over at once</summary>
+        public Task<bool> StartScan(NavidromeCredentials credentials) => Task.FromResult(true);
+
         public Task<NavidromeAlbum[]> GetAlbumList(NavidromeCredentials credentials, string type, int size, int offset)
         {
             lock (_lock)

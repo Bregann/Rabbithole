@@ -46,6 +46,18 @@ namespace Rabbithole.Domain.Helpers.Navidrome
             return response.ScanStatus ?? new NavidromeScanStatus();
         }
 
+        public async Task<bool> StartScan(NavidromeCredentials credentials)
+        {
+            var response = await GetJson("startScan", credentials, []);
+
+            if (response.IsOk)
+            {
+                return true;
+            }
+
+            return response.Error?.Code == NavidromeErrorCodes.NotAllowed ? false : throw Failed("startScan", response);
+        }
+
         public async Task<NavidromeAlbum[]> GetAlbumList(NavidromeCredentials credentials, string type, int size, int offset)
         {
             var response = await GetOk("getAlbumList2", credentials, [("type", type), ("size", size.ToString()), ("offset", offset.ToString())]);

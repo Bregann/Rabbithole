@@ -37,6 +37,18 @@ namespace Rabbithole.Tests.MockNavidrome
         }
 
         [Test]
+        public async Task StartScan_ShouldBeOverAtOnce()
+        {
+            // Act
+            var started = await _client.StartScan(_credentials);
+            var status = await _client.GetScanStatus(_credentials);
+
+            // Assert
+            Assert.That(started, Is.True);
+            Assert.That(status.Scanning, Is.False);
+        }
+
+        [Test]
         public async Task GetSong_ShouldReturnTheSongAndNullForAnUnknownId()
         {
             // Act

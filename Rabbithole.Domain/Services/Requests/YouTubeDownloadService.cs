@@ -1,10 +1,12 @@
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Rabbithole.Domain.Database.Context;
+using Rabbithole.Domain.Database.Models;
 using Rabbithole.Domain.Enums;
 using Rabbithole.Domain.Exceptions;
 using Rabbithole.Domain.Extensions;
 using Rabbithole.Domain.Interfaces.Api.Requests;
+using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.YouTube;
 using Serilog;
 
@@ -13,14 +15,20 @@ namespace Rabbithole.Domain.Services.Requests
     /// <summary>
     /// Runs a queued YouTube download with yt-dlp: reads what the link is (title, channel, cover and how many of a
     /// playlist to save), then saves it, updating its progress every couple of seconds so the Requests page can show it.
-    /// Navidrome finds the new files on its next scan.
+    /// Navidrome then scans for the new files, and the download is only done once that has finished, so the app knows when to
+    /// load Recently added again.
     /// </summary>
-    public class YouTubeDownloadService(AppDbContext context, IYtDlpClient ytDlpClient, TimeProvider timeProvider) : IYouTubeDownloadService
+    public class YouTubeDownloadService(
+        AppDbContext context,
+        IYtDlpClient ytDlpClient,
+        ILibraryScanHelper libraryScanHelper,
+        TimeProvider timeProvider) : IYouTubeDownloadService
     {
         public static readonly TimeSpan ProgressInterval = TimeSpan.FromSeconds(2);
 
         private const int MaxMessageLength = 1000;
         private const string NothingThere = "Couldn't find anything to download at that link";
+        private const string NotScanned = "It'll be in your library after Navidrome's next scan";
 
         /// <summary>A failed download isn't retried: the error is shown and the user can paste the link again</summary>
         [AutomaticRetry(Attempts = 0)]
@@ -31,6 +39,13 @@ namespace Rabbithole.Domain.Services.Requests
             // Hangfire runs a job again if the server stopped part way, so a finished one is left alone
             if (download == null || download.Status is YouTubeDownloadStatus.Done or YouTubeDownloadStatus.Failed)
             {
+                return;
+            }
+
+            // The files were already saved when the server stopped: only the scan is left
+            if (download.FinishedAt is { } savedAt)
+            {
+                await AddToLibrary(download, download.Message, savedAt);
                 return;
             }
 
@@ -100,8 +115,9 @@ namespace Rabbithole.Domain.Services.Requests
                     ? $"Saved {result.SavedCount} of {itemCount}{(result.Error != null ? $". {result.Error}" : "")}"
                     : null;
 
-                await Update(downloadId, YouTubeDownloadStatus.Done, 1, message, finishedAt);
+                await Update(downloadId, YouTubeDownloadStatus.Downloading, 1, message, finishedAt);
                 Log.Information($"[YouTube] Saved {result.SavedCount} file(s) from {title}");
+                await AddToLibrary(download, message, finishedAt);
             }
             catch (ExternalServiceException ex)
             {
@@ -113,6 +129,24 @@ namespace Rabbithole.Domain.Services.Requests
                 await Update(downloadId, YouTubeDownloadStatus.Failed, null, "Something went wrong saving it", timeProvider.GetUtcNow().UtcDateTime);
                 Log.Error(ex, $"[YouTube] {title} failed");
             }
+        }
+
+        /// <summary>The files are saved whatever happens here, so a scan that doesn't work never fails the download</summary>
+        private async Task AddToLibrary(YouTubeDownload download, string? message, DateTime finishedAt)
+        {
+            var scanned = false;
+
+            try
+            {
+                scanned = await libraryScanHelper.ScanForNewFiles(download.UserId);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, $"[YouTube] Navidrome couldn't scan for download {download.Id}");
+            }
+
+            var note = scanned ? message : string.Join(". ", new[] { message?.TrimEnd('.'), NotScanned }.OfType<string>());
+            await Update(download.Id, YouTubeDownloadStatus.Done, 1, note, finishedAt);
         }
 
         public async Task UpdateYtDlp()

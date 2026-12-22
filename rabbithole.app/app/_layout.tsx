@@ -19,6 +19,7 @@ import AppShell from '@/components/layout/AppShell'
 import DiscordPresence from '@/components/player/DiscordPresence'
 import TaskbarControls from '@/components/player/TaskbarControls'
 import DownloadSync from '@/components/downloads/DownloadSync'
+import YouTubeLibrarySync from '@/components/requests/YouTubeLibrarySync'
 import { AuthProvider, useAuth } from '@/context/authContext'
 import { CollectionActionsProvider } from '@/context/collectionActionsContext'
 import { DeviceSettingsProvider } from '@/context/deviceSettingsContext'
@@ -151,6 +152,7 @@ function RootNavigator() {
       </CollectionActionsProvider>
       {signedIn && <DiscordPresence />}
       {signedIn && <TaskbarControls />}
+      {signedIn && <YouTubeLibrarySync />}
       {user !== null && <DownloadSync username={user.username} />}
       <ToastHost />
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
