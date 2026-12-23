@@ -57,5 +57,10 @@
       "releaseType": "release",
       "tagNamePrefix": "desktop-v"
     }
+  },
+  "overrides": {
+    "plist": "^5.0.1",
+    "tar": "^8.0.2",
+    "node-gyp": "^13.2.0"
   }
 }
