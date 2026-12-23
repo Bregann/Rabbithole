@@ -9,11 +9,11 @@ namespace Rabbithole.Domain.Helpers.Audiobooks
     /// <summary>Reads tags with ATL.NET, which knows MP3, M4B/M4A, FLAC, Ogg/Opus and WAV, chapters included</summary>
     public class AudioTagReader : IAudioTagReader
     {
-        public AudioTagReader()
-        {
-            // A file with no title tag would otherwise get its file name as its title, hiding that the tag is missing
-            ATL.Settings.UseFileNameWhenNoTitle = false;
-        }
+        /// <summary>
+        /// Options for every ATL read. A file with no title tag would otherwise get its file name as its title,
+        /// hiding that the tag is missing (and writing the file name back as the title if the track is saved)
+        /// </summary>
+        public static readonly ReadWriteOptions ReadOptions = new() { UseFileNameWhenNoTitle = false };
 
         public AudioFileTags? Read(string path)
         {
@@ -21,7 +21,7 @@ namespace Rabbithole.Domain.Helpers.Audiobooks
 
             try
             {
-                track = new Track(path);
+                track = new Track(path, ReadOptions);
             }
             catch (Exception ex)
             {

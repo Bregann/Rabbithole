@@ -1,4 +1,5 @@
 using ATL;
+using Rabbithole.Domain.Helpers.Audiobooks;
 using Rabbithole.Domain.MockNavidrome;
 using SkiaSharp;
 
@@ -64,7 +65,7 @@ namespace Rabbithole.Domain.MockAudiobooks
 
             if (tag != null)
             {
-                var track = new Track(path);
+                var track = new Track(path, AudioTagReader.ReadOptions);
                 tag(track);
                 track.Save();
             }
