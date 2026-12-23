@@ -1,4 +1,5 @@
 using ATL;
+using Rabbithole.Domain.Helpers.Audiobooks;
 using Rabbithole.Domain.MockNavidrome;
 
 namespace Rabbithole.Tests.Infrastructure
@@ -20,7 +21,7 @@ namespace Rabbithole.Tests.Infrastructure
 
             if (tag != null)
             {
-                var track = new Track(path);
+                var track = new Track(path, AudioTagReader.ReadOptions);
                 tag(track);
                 track.Save();
             }
