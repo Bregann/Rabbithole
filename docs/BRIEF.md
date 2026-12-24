@@ -231,7 +231,7 @@ External API clients live in `Helpers/` (like ShutterStream's `GeminiCaptionHelp
 
 - **`ci.yml`** (PRs and pushes to main): `api` (restore, `dotnet format --verify-no-changes`, build, test), `app` (`npm ci`,
   `expo lint --max-warnings 0`, `tsc --noEmit`, `expo export -p web`, advisory `expo install --check`), `desktop` (lint, build), `images` (both Dockerfiles).
-- **`PushToDocker.yml`**: build and push `192.168.1.100:5000/rabbitholeapi:latest` and `rabbitholeweb:latest` via the self-hosted runner.
+- **`PushToDocker.yml`**: build and push `ghcr.io/bregann/rabbitholeapi:latest` and `rabbitholeweb:latest`, built on GitHub's runners.
 - **`release-android.yml`**: manual "Run workflow" with a track choice (internal/alpha/beta) and optional release notes. Runs on the
   self-hosted Windows runner: Node, Java 17, Android SDK check, `npm ci`, next `versionCode` from Google Play, `expo prebuild`,
   long-path CMake fix, upload keystore signing, `gradlew bundleRelease`, upload with `r0adkll/upload-google-play`, keep the `.aab` as an artifact,
