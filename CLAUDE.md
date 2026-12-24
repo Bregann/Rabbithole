@@ -604,8 +604,8 @@ rabbithole.app/
     `npx expo export -p web` → advisory `npx expo install --check`.
   - **desktop:** `npm ci` → lint → build.
   - **images:** `docker build -f Dockerfile.api .` and `docker build -f Dockerfile.web .`
-- **`PushToDocker.yml`**: build and push `192.168.1.100:5000/rabbitholeapi:latest` and `rabbitholeweb:latest` on main via the
-  self-hosted runner.
+- **`PushToDocker.yml`**: build and push `ghcr.io/bregann/rabbitholeapi:latest` and `rabbitholeweb:latest` on main, built on
+  GitHub's runners (also a Run workflow button).
 - **`release-android.yml`**: copied from RetroTrack. Manual run with a Play track (internal/alpha/beta) on the self-hosted Windows runner;
   `versionCode` from Google Play, `expo prebuild`, upload-keystore signing, `bundleRelease`, upload to Play. Promote to production by hand.
   Package `com.bregan.rabbithole.app`. The first ever run ticks "First upload" (Play's API can't take an app's first bundle).
