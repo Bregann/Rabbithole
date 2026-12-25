@@ -169,7 +169,22 @@ namespace Rabbithole.Tests.MockNavidrome
             Assert.That(queue!.Entry.Select(x => x.Id), Is.EqualTo(songIds));
             Assert.That(queue.Current, Is.EqualTo(songIds[1]));
             Assert.That(queue.Position, Is.EqualTo(5_000));
+            Assert.That(queue.Changed, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(1)));
             Assert.That(someoneElses, Is.Null);
+        }
+
+        [Test]
+        public async Task SavePlayQueue_WithNoSongs_ShouldClearTheQueue()
+        {
+            // Arrange
+            var album = await _client.GetAlbum(_credentials, "al-1");
+            await _client.SavePlayQueue(_credentials, [album!.Song[0].Id], album.Song[0].Id, 5_000);
+
+            // Act
+            await _client.SavePlayQueue(_credentials, [], null, 0);
+
+            // Assert
+            Assert.That(await _client.GetPlayQueue(_credentials), Is.Null);
         }
 
         [Test]

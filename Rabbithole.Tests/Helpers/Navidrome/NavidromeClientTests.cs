@@ -24,11 +24,13 @@ namespace Rabbithole.Tests.Helpers.Navidrome
 
         private HttpClient _httpClient = null!;
         private List<HttpRequestMessage> _requests = null!;
+        private List<string> _requestBodies = null!;
 
         [SetUp]
         public void SetUp()
         {
             _requests = [];
+            _requestBodies = [];
         }
 
         [TearDown]
@@ -47,6 +49,18 @@ namespace Rabbithole.Tests.Helpers.Navidrome
         private NavidromeClient CreateClient(string body, HttpStatusCode statusCode = HttpStatusCode.OK)
         {
             return CreateClient(MockFactory.CreateHttpMessageHandler(body, statusCode: statusCode, requests: _requests));
+        }
+
+        /// <summary>Keeps each form it's sent too: the client disposes of a request's body once it's answered</summary>
+        private NavidromeClient CreateFormClient(string body)
+        {
+            return CreateClient(MockFactory.CreateHttpMessageHandler(request =>
+            {
+                using var reader = new StreamReader(request.Content!.ReadAsStream());
+                _requests.Add(request);
+                _requestBodies.Add(reader.ReadToEnd());
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            }));
         }
 
         [Test]
@@ -533,16 +547,32 @@ namespace Rabbithole.Tests.Helpers.Navidrome
         public async Task SavePlayQueue_ShouldSendSongsCurrentAndPosition()
         {
             // Arrange
-            var client = CreateClient(Ok);
+            var client = CreateFormClient(Ok);
 
             // Act
             await client.SavePlayQueue(_credentials, ["s-1", "s-2"], "s-2", 42_000);
 
             // Assert
-            var query = HttpUtility.ParseQueryString(_requests.Single().RequestUri!.Query);
-            Assert.That(query.GetValues("id"), Is.EqualTo(new[] { "s-1", "s-2" }));
-            Assert.That(query["current"], Is.EqualTo("s-2"));
-            Assert.That(query["position"], Is.EqualTo("42000"));
+            var form = HttpUtility.ParseQueryString(_requestBodies.Single());
+            Assert.That(form.GetValues("id"), Is.EqualTo(new[] { "s-1", "s-2" }));
+            Assert.That(form["current"], Is.EqualTo("s-2"));
+            Assert.That(form["position"], Is.EqualTo("42000"));
+        }
+
+        [Test]
+        public async Task SavePlayQueue_WithALongQueue_ShouldKeepTheAddressShortEnoughForAProxy()
+        {
+            // Arrange
+            var client = CreateFormClient(Ok);
+            var songIds = Enumerable.Range(0, 1000).Select(x => $"s5IynCtCRVliEX3We9{x:D4}").ToArray();
+
+            // Act
+            await client.SavePlayQueue(_credentials, songIds, songIds[0], 0);
+
+            // Assert
+            Assert.That(_requests.Single().Method, Is.EqualTo(HttpMethod.Post));
+            Assert.That(_requests.Single().RequestUri!.AbsoluteUri, Has.Length.LessThan(1000));
+            Assert.That(HttpUtility.ParseQueryString(_requestBodies.Single()).GetValues("id"), Is.EqualTo(songIds));
         }
 
         [Test]

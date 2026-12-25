@@ -35,7 +35,7 @@ The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and c
 - **Playlists:** create, rename, delete, add, remove and reorder, saved straight to Navidrome. "Songs that fit this playlist"
   suggests more from your library.
 - **Player:** queue with shuffle and repeat, play next / add to queue, seeking, media keys and lock-screen controls.
-  The queue is saved to Navidrome, so it follows you between devices.
+  The queue is kept on the device, so it's still there after closing the app, and in Navidrome, so it follows you between devices.
 - **Synced lyrics** on now playing, from Navidrome or LRCLIB, that follow the song.
 - **Radio** from any song, album or artist: songs that sound alike from your own library (AudioMuse, else Navidrome).
 - **Radio stations:** tune in to Rabbithole Radio (the whole library), a decade, a genre or a playlist, with a silly host between

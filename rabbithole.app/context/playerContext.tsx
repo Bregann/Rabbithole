@@ -5,25 +5,24 @@ import { downloadManager } from '@/downloads/downloadManager'
 import { spokenProgressQueue } from '@/downloads/spokenProgressQueue'
 import { authApiClient } from '@/helpers/api/apiClient'
 import { keychainHelper } from '@/helpers/auth'
-import { carLink } from '@/helpers/car'
 import { coverArtUrl, streamUrl, withMediaToken } from '@/helpers/api/mediaUrls'
 import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { isOnDevice, isScrobbled, isSpokenWord } from '@/helpers/ui/playerHelper'
 import { QueryKeys } from '@/helpers/api/QueryKeys'
 import { AudioEngine, AudioEngineEvents, AudioEngineTrack } from '@/interfaces/AudioEngine'
 import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
-import { SavePlayQueueRequest } from '@/interfaces/api/player/SavePlayQueueRequest'
 import { ScrobbleRequest } from '@/interfaces/api/player/ScrobbleRequest'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
 import { SongItem } from '@/interfaces/api/shared/SongItem'
 import { PlaySource } from '@/interfaces/player/PlaySource'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
 import { useCarHandOff } from '@/hooks/player/useCarHandOff'
+import { useSavedQueue } from '@/hooks/player/useSavedQueue'
 import { useStationRefill } from '@/hooks/player/useStationRefill'
 import { activeEngine } from '@/player/activeEngine'
 import { playerReducer } from '@/player/playerReducer'
 import { initialPlayerState } from '@/player/playerState'
-import { savedQueueSlice } from '@/player/savedQueue'
+import { queueKeeper } from '@/player/queueKeeper'
 import { buildPlaylistWindow, PlaylistWindowEntry } from '@/player/playlistWindow'
 import { recentPlayFor } from '@/player/recentPlay'
 import { advanceTracker, emptyTracker, startTracker } from '@/player/scrobbleTracker'
@@ -61,13 +60,13 @@ interface PlayerActions {
   /** Stops playing and empties the queue, e.g. tuning out of a station so it doesn't carry on */
   stop: () => void
   setSongFavourite: (_songId: string, _isFavourite: boolean) => void
-  /** Saves the queue and position to the server now, e.g. before another device carries on from it */
-  saveQueueNow: () => Promise<void>
   /** Loads the queue saved on the server (by another device) and plays it. False when there's nothing saved */
   resumeSavedQueue: () => Promise<boolean>
 }
 
 interface PlayerContextType extends PlayerActions {
+  /** Saves the queue and position to the server now, e.g. before another device carries on from it */
+  saveQueueNow: () => Promise<void>
   queue: SongItem[]
   index: number
   currentSong: SongItem | null
@@ -139,12 +138,6 @@ const DETACHED_EVENTS: AudioEngineEvents = {
 /** Songs a speaker couldn't play skipped one after another before giving up: something bigger is wrong */
 const MAX_SKIPPED_IN_A_ROW = 3
 
-const saveQueueRequest = (queue: SongItem[], index: number, positionSeconds: number): SavePlayQueueRequest => ({
-  songIds: savedQueueSlice(queue, index).songs.map((song) => song.id),
-  currentSongId: queue[index]?.id ?? null,
-  positionMs: Math.round(positionSeconds * 1000),
-})
-
 export function PlayerProvider({ children }: PlayerProviderProps) {
   const { user } = useAuth()
   const { quality, preloadCount, volume, spokenSpeed } = useDeviceSettings()
@@ -172,6 +165,17 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   useEffect(() => {
     qualityRef.current = quality
   }, [quality])
+
+  // Where the current song has got to. The engine's progress is still the last song's until the new one has loaded
+  const getPosition = useCallback(() => {
+    const { queue, index, loadRequest } = stateRef.current
+
+    if (loadRequest.token !== appliedLoadToken.current) {
+      return loadRequest.startSeconds
+    }
+
+    return trackedSongId.current === queue[index]?.id ? progressRef.current.position : 0
+  }, [])
 
   // Actions run outside render, so they reach the engine in use through a ref
   const engineRef = useRef<AudioEngine>(engine)
@@ -241,14 +245,9 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       clearUpcoming: () => dispatch({ type: 'clearUpcoming' }),
       stop: () => dispatch({ type: 'reset' }),
       setSongFavourite: (songId, isFavourite) => dispatch({ type: 'updateSong', songId, changes: { isFavourite } }),
-      saveQueueNow: async () => {
-        const { queue, index } = stateRef.current
-
-        if (index >= 0) {
-          await authApiClient.post('/api/Player/SavePlayQueue', saveQueueRequest(queue, index, progressRef.current.position))
-        }
-      },
       resumeSavedQueue: async () => {
+        // The other device's queue is the one wanted: a save of this one still waiting would replace it
+        queueKeeper.forget()
         const response = await authApiClient.get<GetPlayQueueDto>('/api/Player/GetPlayQueue')
 
         if (response.status !== 200 || response.data.songs.length === 0) {
@@ -312,6 +311,8 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       onProgress: (position, duration) => {
         progressRef.current = { position, duration }
         setProgress(progressRef.current)
+
+        queueKeeper.progressed(getPosition())
 
         const outcome = advanceTracker(scrobbleRef.current, position)
 
@@ -380,7 +381,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
         dispatch({ type: 'playAt', index: index + 1 })
       },
     })
-  }, [engine, queryClient])
+  }, [engine, queryClient, getPosition])
 
   // Keep the engine's playlist in step with the queue, and start whatever the reducer asks to load
   const loadRequest = state.loadRequest
@@ -475,67 +476,23 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     localAudio.prefetch(upcoming.map((song) => ({ songId: song.id, url: streamUrl(song.id, quality) })), quality)
   }, [queue, index, preloadCount, quality])
 
-  // Save the queue to Navidrome so it follows the user to other devices
-  const isPlaying = state.isPlaying
-  const username = user?.username ?? null
-  useEffect(() => {
-    if (username === null || index < 0) {
-      return
-    }
-
-    const timer = setTimeout(() => {
-      authApiClient.post('/api/Player/SavePlayQueue', saveQueueRequest(queue, index, progressRef.current.position)).catch(() => {})
-    }, 2000)
-
-    return () => clearTimeout(timer)
-  }, [queue, index, isPlaying, username])
-
-  // Restore the saved queue on sign in; stop everything on sign out
-  useEffect(() => {
-    if (username === null) {
-      if (stateRef.current.index >= 0) {
-        dispatch({ type: 'reset' })
-      }
-
-      return
-    }
-
-    let cancelled = false
-
-    // The car first, if it played while the app was closed: it saves where it got to and stops, so the queue
-    // loaded here is the car's, and the car doesn't keep a claim on it after the phone has moved on
-    carLink.takeBack()
-      .then(() => authApiClient.get<GetPlayQueueDto>('/api/Player/GetPlayQueue'))
-      .then((response) => {
-        if (!cancelled && response.status === 200 && stateRef.current.index < 0) {
-          dispatch({
-            type: 'restore',
-            songs: response.data.songs,
-            currentSongId: response.data.currentSongId,
-            positionSeconds: response.data.positionMs / 1000,
-          })
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      cancelled = true
-    }
-  }, [username])
-
   useEffect(() => {
     engine.setVolume(volume)
   }, [engine, volume])
 
+  // The queue is kept on this device and in Navidrome, and brought back on sign in
+  const username = user?.username ?? null
+  const { saveNow, loadCarQueue } = useSavedQueue({ username, state, stateRef, getPosition, dispatch })
+
   // Android Auto: the car gets the queue when it connects, and the app takes it back afterwards
-  const getPosition = useCallback(() => progressRef.current.position, [])
-  useCarHandOff({ username, isPlaying, quality, stateRef, getPosition, engineRef, dispatch })
+  useCarHandOff({ username, isPlaying: state.isPlaying, quality, stateRef, getPosition, engineRef, loadCarQueue })
 
   // A station never runs out: more songs and host clips are added as the queue runs low
   useStationRefill({ source: state.source, queueId: state.queueId, queueLength: queue.length, index, stateRef, dispatch, queryClient })
 
   const value = useMemo<PlayerContextType>(() => ({
     ...actions,
+    saveQueueNow: saveNow,
     queue: state.queue,
     index: state.index,
     currentSong: state.index >= 0 ? state.queue[state.index] ?? null : null,
@@ -544,7 +501,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     repeat: state.repeat,
     isPlaying: state.isPlaying,
     isBuffering: state.isBuffering,
-  }), [actions, state])
+  }), [actions, saveNow, state])
 
   return (
     <PlayerContext.Provider value={value}>

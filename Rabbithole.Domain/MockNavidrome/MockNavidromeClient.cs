@@ -402,6 +402,7 @@ namespace Rabbithole.Domain.MockNavidrome
                 {
                     Current = queue.Current,
                     Position = queue.Position,
+                    Changed = queue.Changed,
                     Entry = [.. queue.Entry.Select(Copy)]
                 });
             }
@@ -411,7 +412,20 @@ namespace Rabbithole.Domain.MockNavidrome
         {
             lock (_lock)
             {
-                _playQueues[credentials.Username] = new NavidromePlayQueue { Current = currentSongId, Position = positionMs, Entry = SongsById(songIds) };
+                // Like Navidrome, saving no songs clears the queue
+                if (songIds.Length == 0)
+                {
+                    _playQueues.Remove(credentials.Username);
+                    return Task.CompletedTask;
+                }
+
+                _playQueues[credentials.Username] = new NavidromePlayQueue
+                {
+                    Current = currentSongId,
+                    Position = positionMs,
+                    Changed = DateTime.UtcNow,
+                    Entry = SongsById(songIds)
+                };
                 return Task.CompletedTask;
             }
         }

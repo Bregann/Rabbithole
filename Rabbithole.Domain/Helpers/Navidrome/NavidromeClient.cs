@@ -260,7 +260,9 @@ namespace Rabbithole.Domain.Helpers.Navidrome
                 parameters.Add(("current", currentSongId));
             }
 
-            await GetOk("savePlayQueue", credentials, [.. parameters]);
+            // As a form, not a web address: a long queue makes an address of 26 KB, and a proxy in front of Navidrome
+            // refuses anything over 8 KB by default, so the old queue would stay the saved one
+            await PostOk("savePlayQueue", credentials, [.. parameters]);
         }
 
         public Task<NavidromeBinaryResponse?> GetCoverArt(NavidromeCredentials credentials, string coverArtId, int size)
@@ -290,6 +292,16 @@ namespace Rabbithole.Domain.Helpers.Navidrome
             return response.IsOk ? response : throw Failed(endpoint, response);
         }
 
+        private async Task<NavidromeResponse> PostOk(string endpoint, NavidromeCredentials credentials, (string Key, string Value)[] parameters)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, BuildUrl(endpoint, credentials, []))
+            {
+                Content = new FormUrlEncodedContent(parameters.Select(x => KeyValuePair.Create(x.Key, x.Value)))
+            };
+            var response = await SendForJson(endpoint, request);
+            return response.IsOk ? response : throw Failed(endpoint, response);
+        }
+
         /// <summary>Null when Navidrome says the item doesn't exist (error 70)</summary>
         private async Task<NavidromeResponse?> GetOkOrNotFound(string endpoint, NavidromeCredentials credentials, (string Key, string Value)[] parameters)
         {
@@ -306,6 +318,11 @@ namespace Rabbithole.Domain.Helpers.Navidrome
         private async Task<NavidromeResponse> GetJson(string endpoint, NavidromeCredentials credentials, (string Key, string Value)[] parameters)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, BuildUrl(endpoint, credentials, parameters));
+            return await SendForJson(endpoint, request);
+        }
+
+        private async Task<NavidromeResponse> SendForJson(string endpoint, HttpRequestMessage request)
+        {
             using var response = await Send(endpoint, request, HttpCompletionOption.ResponseContentRead);
 
             if (!response.IsSuccessStatusCode)

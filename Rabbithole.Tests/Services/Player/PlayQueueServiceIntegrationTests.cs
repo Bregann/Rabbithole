@@ -30,6 +30,7 @@ namespace Rabbithole.Tests.Services.Player
             {
                 Current = "s-2",
                 Position = 42_000,
+                Changed = new DateTime(2026, 12, 25, 10, 30, 0, DateTimeKind.Utc),
                 Entry = [new NavidromeSong { Id = "s-1", Title = "One" }, new NavidromeSong { Id = "s-2", Title = "Two" }]
             });
 
@@ -40,6 +41,7 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(queue.Songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1", "s-2" }));
             Assert.That(queue.CurrentSongId, Is.EqualTo("s-2"));
             Assert.That(queue.PositionMs, Is.EqualTo(42_000));
+            Assert.That(queue.ChangedAt, Is.EqualTo(new DateTime(2026, 12, 25, 10, 30, 0, DateTimeKind.Utc)));
         }
 
         [Test]
@@ -52,6 +54,7 @@ namespace Rabbithole.Tests.Services.Player
             Assert.That(queue.Songs, Is.Empty);
             Assert.That(queue.CurrentSongId, Is.Null);
             Assert.That(queue.PositionMs, Is.Zero);
+            Assert.That(queue.ChangedAt, Is.Null);
         }
 
         [Test]

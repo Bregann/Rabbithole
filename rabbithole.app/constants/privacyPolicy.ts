@@ -25,6 +25,7 @@ export const privacyPolicySections: PolicySection[] = [
     title: 'What stays on your device',
     paragraphs: [
       'Your theme, accent, streaming quality and similar choices are saved on the device you picked them on.',
+      'Your queue and where you are in it are kept on the device, so it\'s there when you open the app again. Signing out removes them.',
       'Songs coming up in your queue are downloaded to the app\'s cache so playback carries on through a bad connection. Clear them any time in Settings.',
     ],
   },
