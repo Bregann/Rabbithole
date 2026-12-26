@@ -1,12 +1,9 @@
-import { authApiClient } from '@/helpers/api/apiClient'
 import { carLink } from '@/helpers/car'
 import { AudioEngine } from '@/interfaces/AudioEngine'
-import { GetPlayQueueDto } from '@/interfaces/api/player/GetPlayQueueDto'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
-import { PlayerAction } from '@/player/playerReducer'
 import { PlayerState } from '@/player/playerState'
 import { savedQueueSlice } from '@/player/savedQueue'
-import { Dispatch, RefObject, useEffect } from 'react'
+import { RefObject, useEffect } from 'react'
 import { AppState } from 'react-native'
 
 interface UseCarHandOffOptions {
@@ -17,7 +14,8 @@ interface UseCarHandOffOptions {
   /** Where the current song has got to, in seconds */
   getPosition: () => number
   engineRef: RefObject<AudioEngine>
-  dispatch: Dispatch<PlayerAction>
+  /** Loads the queue the car saved, unless something else has been started here since the given queueId */
+  loadCarQueue: (_queueId: number) => Promise<void>
 }
 
 /**
@@ -26,7 +24,7 @@ interface UseCarHandOffOptions {
  * again after the car has played. The car only takes the queue while the app's is the newer one (see
  * CarBridge.handOff), so the phone playing anything takes it back too. Does nothing on the web.
  */
-export function useCarHandOff({ username, isPlaying, quality, stateRef, getPosition, engineRef, dispatch }: UseCarHandOffOptions) {
+export function useCarHandOff({ username, isPlaying, quality, stateRef, getPosition, engineRef, loadCarQueue }: UseCarHandOffOptions) {
   useEffect(() => {
     if (username !== null) {
       carLink.link(quality)
@@ -67,27 +65,14 @@ export function useCarHandOff({ username, isPlaying, quality, stateRef, getPosit
     }
 
     const subscription = AppState.addEventListener('change', async (appState) => {
+      const { queueId } = stateRef.current
+
       // A queue already playing on the phone is the one the user wants, whatever the car did
-      if (appState !== 'active' || !(await carLink.takeBack()) || stateRef.current.isPlaying) {
-        return
-      }
-
-      try {
-        const response = await authApiClient.get<GetPlayQueueDto>('/api/Player/GetPlayQueue')
-
-        if (response.status === 200) {
-          dispatch({
-            type: 'restore',
-            songs: response.data.songs,
-            currentSongId: response.data.currentSongId,
-            positionSeconds: response.data.positionMs / 1000,
-          })
-        }
-      } catch {
-        // The app keeps the queue it had
+      if (appState === 'active' && (await carLink.takeBack()) && !stateRef.current.isPlaying) {
+        await loadCarQueue(queueId)
       }
     })
 
     return () => subscription.remove()
-  }, [username, stateRef, dispatch])
+  }, [username, stateRef, loadCarQueue])
 }

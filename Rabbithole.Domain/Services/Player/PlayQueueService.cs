@@ -30,7 +30,8 @@ namespace Rabbithole.Domain.Services.Player
             {
                 Songs = [.. queue.Entry.Select(x => x.ToSongItem())],
                 CurrentSongId = queue.Current,
-                PositionMs = queue.Position ?? 0
+                PositionMs = queue.Position ?? 0,
+                ChangedAt = queue.Changed?.ToUniversalTime()
             };
         }
 

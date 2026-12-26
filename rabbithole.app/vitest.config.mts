@@ -12,8 +12,9 @@ export default defineConfig({
       {
         // Plain tests that need no browser, such as the check that every component has stories
         extends: true,
-        // The app's `@/` imports, for tests of modules that import others (the stories get theirs from .storybook/main.ts)
-        resolve: { alias: { '@': import.meta.dirname } },
+        // The app's `@/` imports, for tests of modules that import others (the stories get theirs from .storybook/main.ts),
+        // with the web side of the folders that have one per platform
+        resolve: { alias: { '@': import.meta.dirname }, extensions: ['.web.ts', '.web.tsx', '.mts', '.ts', '.tsx', '.mjs', '.js', '.json'] },
         test: { name: 'unit', environment: 'node', include: ['**/*.test.ts'], exclude: ['node_modules/**'] },
       },
       {

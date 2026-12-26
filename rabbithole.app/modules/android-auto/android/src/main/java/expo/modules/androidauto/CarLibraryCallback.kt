@@ -159,7 +159,9 @@ internal class CarLibraryCallback(
     mediaSession: MediaSession,
     controller: MediaSession.ControllerInfo,
     isForPlayback: Boolean
-  ): ListenableFuture<MediaItemsWithStartPosition> = playback(mediaSession, controller) { resume() }
+  ): ListenableFuture<MediaItemsWithStartPosition> = playback(mediaSession, controller) {
+    CarBridge.awaitHandOver(context)?.let(::resumeFrom) ?: resume()
+  }
 
   private fun tabs(): List<MediaItem> = listOf(
     items.folder(MediaIds.HOME, "Home", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, CarMediaItems.GRID),
@@ -233,8 +235,9 @@ internal class CarLibraryCallback(
     }
   }
 
-  private fun resume(): MediaItemsWithStartPosition {
-    val queue = api.playQueue()
+  private fun resume(): MediaItemsWithStartPosition = resumeFrom(api.playQueue())
+
+  private fun resumeFrom(queue: CarPlayQueue): MediaItemsWithStartPosition {
     val index = queue.songs.indexOfFirst { it.id == queue.currentSongId }
     return start(queue.songs, startSongId = null, startIndex = maxOf(0, index), positionMs = if (index >= 0) queue.positionMs else 0)
   }

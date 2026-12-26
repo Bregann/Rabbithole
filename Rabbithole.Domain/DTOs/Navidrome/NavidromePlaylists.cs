@@ -28,6 +28,9 @@ namespace Rabbithole.Domain.DTOs.Navidrome
         /// <summary>Position in the current song, in milliseconds</summary>
         public long? Position { get; set; }
 
+        /// <summary>When the queue was last saved, by any device</summary>
+        public DateTime? Changed { get; set; }
+
         public NavidromeSong[] Entry { get; set; } = [];
     }
 }

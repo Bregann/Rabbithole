@@ -424,6 +424,7 @@ rabbithole.app/
 ├── helpers/api/                     # apiClient (401 → refresh → retry once, Orbit's), apiError, queryHelper, QueryKeys, mediaUrls
 ├── helpers/auth/                    # keychainHelper + sessionTransport (native: secure store + bearer; web: cookies), sessionEvents
 ├── helpers/storage/                 # preferenceStorage
+├── helpers/queue/                   # queueStorage: this device's copy of the queue, native/ (documentDirectory/queue) and web/ (localStorage)
 ├── helpers/downloads/               # downloadStorage: native/ (documentDirectory/downloads) and web/ (Cache Storage), one interface
 ├── helpers/images/                  # imageSaver for images the API draws: native/ (share sheet) and web/ (a download)
 ├── helpers/mutations/               # useMutationPost | Put | Patch | Delete, all thin wrappers over useApiMutation
@@ -520,6 +521,11 @@ rabbithole.app/
 - `context/themeContext.tsx`: current theme + accent, persisted per device.
 - `context/playerContext.tsx`: queue, current song, position, and `usePlayer()` actions (play, pause, seek, next, previous,
   add next, add to end, reorder, clear). Delegates to `player/` and `cache/`; nothing else touches expo-audio.
+- `player/queueKeeper.ts` + `hooks/player/useSavedQueue`: the queue is kept on the device (exact, podcasts and audiobooks included; the
+  place every 5 s) and in Navidrome (for the car and other devices), one save at a time and in order. Android freezes JS timers off
+  the screen, so nothing about saving may rely on `setTimeout` alone: progress updates drive it, and changes made in the background
+  are saved at once. On start the device's copy comes back first; the server's replaces it only if it was saved later (`changedAt`)
+  and nothing has been started since. A queue that's only been brought back isn't saved again until it's played.
 - `downloads/downloadManager.ts`: pinned downloads of albums, playlists, the liked songs, audiobooks (every part) and single
   podcast episodes, kept on the device until removed. One module-level store (index, sequential queue, covers first; each song saved once however many downloads hold
   it), stored through `helpers/downloads` (a file index on Android, Cache Storage on the web, never preferenceStorage:
@@ -550,6 +556,8 @@ rabbithole.app/
   queue when a car connects and takes the queue back (`GetPlayQueue`) when the app is opened after the car has played.
   Whichever played last owns the queue: once the car has played, it isn't handed the phone's again (Android Auto
   reconnects mid-drive) until the phone takes it back, on opening, at start or by playing; only then does the car save its queue.
+  Taking it back also empties a queue the car was handed but never played, or it would play that old one next time. When the car
+  asks for something to play as it connects, it waits a moment for the phone's queue (`CarBridge.awaitHandOver`) before the saved one.
 
 ### Remote control
 - One SignalR hub, `Core/Hubs/RemoteHub` at `/hubs/remote`, `[Authorize]`, thin like a controller: it calls `IRemoteControlService`

@@ -5,7 +5,8 @@ import { shuffleWithSeed } from '@/player/shuffleHelper'
 
 export type PlayerAction =
   | { type: 'play', songs: SongItem[], startIndex: number, source: PlaySource, shuffle: boolean, seed: number, startSeconds: number }
-  | { type: 'restore', songs: SongItem[], currentSongId: string | null, positionSeconds: number, autoplay?: boolean }
+  // index and source come with this device's own copy; the server only knows the current song's id
+  | { type: 'restore', songs: SongItem[], currentSongId: string | null, positionSeconds: number, autoplay?: boolean, index?: number, source?: PlaySource | null }
   | { type: 'playAt', index: number }
   | { type: 'next', auto: boolean }
   | { type: 'trackChanged', index: number }
@@ -81,7 +82,9 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
         return state
       }
 
-      const index = Math.max(0, action.songs.findIndex((song) => song.id === action.currentSongId))
+      const index = action.index !== undefined
+        ? Math.min(Math.max(action.index, 0), action.songs.length - 1)
+        : Math.max(0, action.songs.findIndex((song) => song.id === action.currentSongId))
 
       return {
         ...state,
@@ -90,7 +93,7 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
         unshuffled: null,
         shuffle: false,
         shuffleHeld: false,
-        source: { kind: 'queue', id: null, name: 'Your queue' },
+        source: action.source ?? { kind: 'queue', id: null, name: 'Your queue' },
         loadRequest: load(state, action.positionSeconds, action.autoplay ?? false),
         queueId: state.queueId + 1,
       }

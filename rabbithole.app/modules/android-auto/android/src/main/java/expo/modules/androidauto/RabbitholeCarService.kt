@@ -75,9 +75,11 @@ class RabbitholeCarService : MediaLibraryService() {
   /** The app's queue, carried on in the car. Runs on the main thread */
   internal fun handOff(songs: List<CarSong>, index: Int, positionMs: Long, play: Boolean) {
     val player = player ?: return
+    // The car may have asked to play as it connected (Android Auto's autoplay): it still wants to
+    val playInCar = play || player.playWhenReady
     player.setMediaItems(songs.map(items::playable), index.coerceIn(0, songs.size - 1), positionMs)
     player.prepare()
-    player.playWhenReady = play
+    player.playWhenReady = playInCar
   }
 
   /** Saves the queue for the app to load. Runs on the main thread; the future finishes once it's saved */

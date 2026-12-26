@@ -59,3 +59,23 @@ describe('stations in the player', () => {
     expect(state.shuffle).toBe(true)
   })
 })
+
+describe('bringing the queue back', () => {
+  const songs = [song('s-1'), song('s-2'), song('s-1'), song('s-3')]
+  const playlist: PlaySource = { kind: 'playlist', id: 'p-1', name: 'Mix' }
+
+  it("carries on from this device's place, even at a song that's in the queue twice", () => {
+    const state = playerReducer(initialPlayerState, { type: 'restore', songs, currentSongId: null, positionSeconds: 42, index: 2, source: playlist })
+
+    expect(state.index).toBe(2)
+    expect(state.source).toEqual(playlist)
+    expect(state.loadRequest).toMatchObject({ startSeconds: 42, autoplay: false })
+  })
+
+  it("finds the current song in the server's queue", () => {
+    const state = playerReducer(initialPlayerState, { type: 'restore', songs, currentSongId: 's-3', positionSeconds: 0 })
+
+    expect(state.index).toBe(3)
+    expect(state.source?.kind).toBe('queue')
+  })
+})
