@@ -13,7 +13,8 @@ namespace Rabbithole.Core.Controllers
     [ApiController]
     [Authorize]
     public class PlayerController(IPlayerStreamService playerStreamService, IPlayerScrobbleService playerScrobbleService, IRecentPlaysService recentPlaysService,
-        IPlayQueueService playQueueService, IPlayerCastLinkService playerCastLinkService, IPlayerCastStreamService playerCastStreamService) : ControllerBase
+        IPlayQueueService playQueueService, IPlayerCastLinkService playerCastLinkService, IPlayerCastStreamService playerCastStreamService,
+        ISongLevelsService songLevelsService) : ControllerBase
     {
         [HttpGet]
         public async Task<IActionResult> Stream([FromQuery] string songId, [FromQuery] StreamQuality quality = StreamQuality.Original)
@@ -106,6 +107,14 @@ namespace Rabbithole.Core.Controllers
         public async Task<ActionResult> SavePlayQueue([FromBody] SavePlayQueueRequest request)
         {
             var result = await playQueueService.SavePlayQueue(request);
+            return result.ToActionResult();
+        }
+
+        /// <summary>How loud the given songs are, for volume levelling. A song that isn't known yet is left out: ask again in a while</summary>
+        [HttpPost]
+        public async Task<ActionResult<GetSongLevelsDto>> GetSongLevels([FromBody] GetSongLevelsRequest request)
+        {
+            var result = await songLevelsService.GetSongLevels(request);
             return result.ToActionResult();
         }
     }

@@ -24,6 +24,7 @@ using Rabbithole.Domain.Helpers.Http;
 using Rabbithole.Domain.Helpers.Images;
 using Rabbithole.Domain.Helpers.Lidarr;
 using Rabbithole.Domain.Helpers.ListenBrainz;
+using Rabbithole.Domain.Helpers.Loudness;
 using Rabbithole.Domain.Helpers.Lrclib;
 using Rabbithole.Domain.Helpers.Navidrome;
 using Rabbithole.Domain.Helpers.Podcasts;
@@ -64,6 +65,7 @@ using Rabbithole.Domain.Interfaces.Helpers.Http;
 using Rabbithole.Domain.Interfaces.Helpers.Images;
 using Rabbithole.Domain.Interfaces.Helpers.Lidarr;
 using Rabbithole.Domain.Interfaces.Helpers.ListenBrainz;
+using Rabbithole.Domain.Interfaces.Helpers.Loudness;
 using Rabbithole.Domain.Interfaces.Helpers.Lrclib;
 using Rabbithole.Domain.Interfaces.Helpers.Navidrome;
 using Rabbithole.Domain.Interfaces.Helpers.Podcasts;
@@ -181,6 +183,9 @@ builder.Services.AddSingleton<IReleaseScoringHelper, ReleaseScoringHelper>();
 builder.Services.AddScoped<IRequestQuotaHelper, RequestQuotaHelper>();
 builder.Services.AddScoped<ILidarrAddDefaultsHelper, LidarrAddDefaultsHelper>();
 builder.Services.AddSingleton<IProcessRunner, ProcessRunner>();
+// How loud songs are, for volume levelling
+builder.Services.AddSingleton<ILoudnessMeter, FfmpegLoudnessMeter>();
+builder.Services.AddSingleton<ILoudnessQueueHelper, LoudnessQueueHelper>();
 // The station host: its settings, where it talks, and what it's asked to say
 builder.Services.AddSingleton<IStationHostSettingsHelper, StationHostSettingsHelper>();
 builder.Services.AddSingleton<IStationScheduleHelper, StationScheduleHelper>();
@@ -306,6 +311,8 @@ builder.Services.AddScoped<IRecentPlaysService, RecentPlaysService>();
 builder.Services.AddScoped<IPlayQueueService, PlayQueueService>();
 builder.Services.AddScoped<IPlayerCastLinkService, PlayerCastLinkService>();
 builder.Services.AddScoped<IPlayerCastStreamService, PlayerCastStreamService>();
+builder.Services.AddScoped<ISongLevelsService, SongLevelsService>();
+builder.Services.AddScoped<ISongLoudnessService, SongLoudnessService>();
 
 // Discover
 builder.Services.AddScoped<IDiscoverService, DiscoverService>();

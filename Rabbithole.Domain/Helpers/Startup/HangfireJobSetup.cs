@@ -1,5 +1,6 @@
 using Hangfire;
 using Rabbithole.Domain.Interfaces.Api.Audiobooks;
+using Rabbithole.Domain.Interfaces.Api.Player;
 using Rabbithole.Domain.Interfaces.Api.Podcasts;
 using Rabbithole.Domain.Interfaces.Api.Requests;
 using Rabbithole.Domain.Interfaces.Api.WrapUp;
@@ -21,6 +22,8 @@ namespace Rabbithole.Domain.Helpers.Startup
             RecurringJob.AddOrUpdate<IListenImportService>("ImportListenBrainzListens", service => service.ImportPendingListens(), Cron.Daily(3));
             // YouTube changes often and old yt-dlp versions stop working, so it updates itself each night
             RecurringJob.AddOrUpdate<IYouTubeDownloadService>("UpdateYtDlp", service => service.UpdateYtDlp(), Cron.Daily(4));
+            // Works through songs whose loudness isn't known yet, for part of each hour until they're all done
+            RecurringJob.AddOrUpdate<ISongLoudnessService>("MeasureSongLoudness", service => service.MeasureLibrary(), Cron.Hourly(20));
         }
     }
 }

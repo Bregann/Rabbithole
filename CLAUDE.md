@@ -48,7 +48,7 @@ Rabbithole.sln
 │   ├── Enums/
 │   ├── Exceptions/                  # Only genuinely exceptional types (ExternalServiceException)
 │   ├── Extensions/
-│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Anthropic, Audiobooks, Auth, AudioMuse, Deezer, Discord, ElevenLabs, Gemini, Http, Images, Lidarr, ListenBrainz, Lrclib, Navidrome, Podcasts, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, Stations, WrapUp, YouTube
+│   ├── Helpers/<Area>/              # Our helpers AND external API clients, grouped: Anthropic, Audiobooks, Auth, AudioMuse, Deezer, Discord, ElevenLabs, Gemini, Http, Images, Lidarr, ListenBrainz, Loudness, Lrclib, Navidrome, Podcasts, Processes, ProjectMonitor, Requests, Settings, Slskd, Startup, Stations, WrapUp, YouTube
 │   ├── Interfaces/Api/<Feature>/    # I<Name>Service.cs
 │   ├── Interfaces/Helpers/<Area>/   # I<Name>Helper.cs / I<Name>Client.cs, same groups as Helpers/
 │   ├── MockNavidrome/               # DEBUG-only stand-in Navidrome (MockNavidromeClient) for running with no server
@@ -313,7 +313,7 @@ admin approval: the checks are the vetting. Unfinished uploads untouched for a d
   episodes, resized artwork, who follows what and each user's place in each episode) and audiobooks (what the scan found: books,
   files, chapters, resized covers, and each user's place as a file index and position, so it survives a rescan, plus who uploaded which
   book), the listen history (Navidrome only keeps a play count per song), and the station host's recorded clips (text and audio,
-  shared by everyone). Library data, playlists, stars and the play
+  shared by everyone), and how loud each song is (`SongLoudness`, for volume levelling). Library data, playlists, stars and the play
   queue stay in Navidrome.
 
 ### DTOs (`Domain/DTOs/<Feature>`)
@@ -439,7 +439,8 @@ rabbithole.app/
 ├── cast/                            # castManager + one provider/engine per protocol: chromecast/ (native, desktop, web), sonos/, dlna/, upnp/
 ├── remote/                          # remoteManager (SignalR connection, device list, commands) and deviceId
 ├── modules/                         # local Expo modules (Kotlin): ssdp (SSDP search), cast-scan (finds Cast devices and starts a cast on one),
-│                                    # android-auto (the car's media library service, player and sign-in)
+│                                    # android-auto (the car's media library service, player and sign-in), volume-levels (each song's
+│                                    # volume in the app's player and the car's)
 ├── styles/<feature>Styles.ts        # StyleSheet factories per feature (Orbit naming)
 ├── .storybook/                      # Storybook config: main.ts, preview.tsx (theme and accent toolbar), StoryTheme
 └── vitest.config.mts                # runs every story as a test in Chromium (`npm test`)
@@ -472,6 +473,13 @@ rabbithole.app/
   next song starts natively with the screen off (a Chromecast is given 20 after, `lookAhead`, so it plays on while the app sleeps;
   a song it can't play is skipped, `onTrackError`), and gives lock-screen, notification and media-key controls (Media Session on the web).
   The player context owns the queue and keeps that playlist in step with it. Background playback on Android needs a development build.
+- **Volume levelling** (Settings: Off, Quiet, Normal or Loud, per device) plays songs at about the same loudness. The server knows
+  each song's (LUFS): from its ReplayGain tags, else measured with ffmpeg (`SongLoudnessService`: the hourly `MeasureSongLoudness` job
+  works through the library, and songs about to play are measured when `GetSongLevels` asks). The app works out each song's gain
+  (`player/songGain`) and gives it to the engine with the track. `helpers/volume` applies it: turning down is the player's volume,
+  turning up is Android's `LoudnessEnhancer` (`modules/volume-levels`, which changes over natively as each song starts) or Web Audio
+  with a limiter (not on iPhone or iPad, where it would stop with the screen off). The car does its own (`CarVolumeLevels`). A song
+  already playing never changes volume when its level arrives. Podcasts, audiobooks, host clips and casting are left alone.
 - **Episodes and audiobooks are queue items too.** A podcast episode is a `SongItem` with `kind: 'Episode'` and media id `episode-<id>`
   (its podcast's cover is `podcast-<id>`); each file of an audiobook is one with `kind: 'AudiobookPart'` and media id `bookpart-<id>`
   (the book's cover is `audiobook-<id>`). They stream, cast and show their artwork through the song endpoints (audiobooks untranscoded,

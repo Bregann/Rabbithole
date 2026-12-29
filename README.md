@@ -36,6 +36,8 @@ The product plan is in [`docs/BRIEF.md`](docs/BRIEF.md); project structure and c
   suggests more from your library.
 - **Player:** queue with shuffle and repeat, play next / add to queue, seeking, media keys and lock-screen controls.
   The queue is kept on the device, so it's still there after closing the app, and in Navidrome, so it follows you between devices.
+- **Even volume:** quiet songs come up and loud ones come down, so you don't reach for the volume between songs. Off, Quiet, Normal
+  or Loud on each device, and in the car. Songs without ReplayGain tags are measured by the server in the background.
 - **Synced lyrics** on now playing, from Navidrome or LRCLIB, that follow the song.
 - **Radio** from any song, album or artist: songs that sound alike from your own library (AudioMuse, else Navidrome).
 - **Radio stations:** tune in to Rabbithole Radio (the whole library), a decade, a genre or a playlist, with a silly host between
@@ -138,7 +140,7 @@ feature stays hidden until its setting is there.
 | `ProjectMonitorApiKey` | Heartbeat to Project Monitor |
 
 Scheduled jobs (on the dashboard): podcast refresh (hourly), audiobook scan (every 6 hours), clearing unfinished audiobook
-uploads (hourly), importing ListenBrainz listens (daily) and updating yt-dlp (daily).
+uploads (hourly), importing ListenBrainz listens (daily), measuring how loud new songs are (hourly) and updating yt-dlp (daily).
 
 ## Developing
 

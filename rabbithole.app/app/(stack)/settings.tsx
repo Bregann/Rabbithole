@@ -24,6 +24,7 @@ import { notificationHelper } from '@/helpers/ui/notificationHelper'
 import { formatBytes } from '@/helpers/ui/formatHelper'
 import { qualityDescriptions, qualityLabels } from '@/helpers/ui/playerHelper'
 import { allowanceLabel, canReconnectSoulseek, soulseekHint, soulseekStateLabel, soulseekStateTone } from '@/helpers/ui/requestHelper'
+import { volumeModeDescriptions, volumeModes } from '@/helpers/ui/volumeHelper'
 import { useSoulseekStatus } from '@/hooks/requests/useSoulseekStatus'
 import { canShowDesktopUpdates, useDesktopUpdates } from '@/hooks/desktop/useDesktopUpdates'
 import { canShowOnDiscord } from '@/hooks/player/useDiscordPresence'
@@ -53,7 +54,7 @@ export default function SettingsScreen() {
   const router = useRouter()
   const { user, logout } = useAuth()
   const { theme, themeName, accentName, followSystem, setThemeName, setAccentName, setFollowSystem } = useTheme()
-  const { quality, preloadCount, discordPresence, setQuality, setPreloadCount, setDiscordPresence } = useDeviceSettings()
+  const { quality, preloadCount, volumeMode, discordPresence, setQuality, setPreloadCount, setVolumeMode, setDiscordPresence } = useDeviceSettings()
   const { data: accountSettings } = useQuery(accountSettingsQuery())
   // Only the desktop app can reach Discord, and only once the server has a Discord application set up
   const { data: discordSettings } = useQuery({ ...discordSettingsQuery(), enabled: canShowOnDiscord })
@@ -221,6 +222,13 @@ export default function SettingsScreen() {
           <View style={settingsStyles.options}>
             {qualities.map((option) => (
               <Chip key={option} label={qualityLabels[option]} active={quality === option} onPress={() => setQuality(option)} />
+            ))}
+          </View>
+        </SettingRow>
+        <SettingRow label="Even out volume" hint={volumeModeDescriptions[volumeMode]}>
+          <View style={settingsStyles.options}>
+            {volumeModes.map((mode) => (
+              <Chip key={mode} label={mode} active={volumeMode === mode} onPress={() => setVolumeMode(mode)} />
             ))}
           </View>
         </SettingRow>

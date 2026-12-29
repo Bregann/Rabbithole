@@ -52,6 +52,7 @@ Navidrome stays the music server; Rabbithole is a better front end for it, with 
 - Player: play/pause, seek, next/previous, shuffle, repeat, volume (web/desktop), queue (add next, add to end,
   reorder, clear), now playing view.
 - Streaming with cache + preload of the next N songs; per-device quality and cache settings.
+- Volume levelling: Off, Quiet, Normal or Loud per device, from ReplayGain tags or measured by the server.
 - Scrobbling to Navidrome (which forwards to ListenBrainz).
 - Lock screen, notification and headphone controls on Android; media keys on web and desktop.
 - Queue and position remembered per user between sessions and across devices.

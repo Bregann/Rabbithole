@@ -25,6 +25,9 @@ export const carLink: CarLink = {
       // Tried again next time the app starts
     }
   },
+  setTargetLoudness: async (target) => {
+    await androidAuto?.setTargetLoudness(target).catch(() => {})
+  },
   unlink: async () => {
     await androidAuto?.unlink().catch(() => {})
   },

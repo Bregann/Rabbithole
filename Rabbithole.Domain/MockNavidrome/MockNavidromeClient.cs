@@ -256,6 +256,14 @@ namespace Rabbithole.Domain.MockNavidrome
             }
         }
 
+        public Task<NavidromeSong[]> GetSongs(NavidromeCredentials credentials, int count, int offset)
+        {
+            lock (_lock)
+            {
+                return Task.FromResult(_data.Songs.Skip(offset).Take(count).Select(Copy).ToArray());
+            }
+        }
+
         public Task<bool> SetStarred(NavidromeCredentials credentials, string id, bool starred)
         {
             lock (_lock)

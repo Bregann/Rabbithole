@@ -52,6 +52,9 @@ namespace Rabbithole.Domain.Interfaces.Helpers.Navidrome
         Task<NavidromeSearchResult> GetStarred(NavidromeCredentials credentials);
         Task<NavidromeSearchResult> Search(NavidromeCredentials credentials, string query, int artistCount, int albumCount, int songCount);
 
+        /// <summary>One page of every song the user can see. Empty past the last one</summary>
+        Task<NavidromeSong[]> GetSongs(NavidromeCredentials credentials, int count, int offset);
+
         /// <summary>Star or unstar one song, album or artist. False when the id doesn't exist</summary>
         Task<bool> SetStarred(NavidromeCredentials credentials, string id, bool starred);
 

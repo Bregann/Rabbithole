@@ -22,6 +22,7 @@ class RabbitholeCarService : MediaLibraryService() {
   private val executor = MoreExecutors.listeningDecorator(Executors.newFixedThreadPool(THREADS))
   private var session: MediaLibrarySession? = null
   private var reporter: CarPlaybackReporter? = null
+  private var volumeLevels: CarVolumeLevels? = null
   private lateinit var items: CarMediaItems
 
   override fun onCreate() {
@@ -49,6 +50,7 @@ class RabbitholeCarService : MediaLibraryService() {
     session = builder.build()
 
     reporter = CarPlaybackReporter(player, api, CarGraph.store(this), executor).also { it.start() }
+    volumeLevels = CarVolumeLevels(player, api, CarGraph.store(this), executor).also { it.start() }
     CarBridge.attach(this)
   }
 
@@ -60,6 +62,7 @@ class RabbitholeCarService : MediaLibraryService() {
     // The executor finishes what it was given before it shuts down
     reporter?.flush()
     reporter?.release()
+    volumeLevels?.release()
     session?.run {
       player.release()
       release()
@@ -84,6 +87,11 @@ class RabbitholeCarService : MediaLibraryService() {
 
   /** Saves the queue for the app to load. Runs on the main thread; the future finishes once it's saved */
   internal fun flush(): Future<*>? = reporter?.flush()
+
+  /** The app's volume levelling setting changed. Runs on the main thread */
+  internal fun targetLoudnessChanged() {
+    volumeLevels?.targetChanged()
+  }
 
   /**
    * The app has the queue back: stop and let go of the car's copy, keeping the session. Play in the car then

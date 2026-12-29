@@ -382,6 +382,44 @@ namespace Rabbithole.Tests.Helpers.Navidrome
         }
 
         [Test]
+        public async Task GetSongs_ShouldAskForOnePageOfEverySong()
+        {
+            // Arrange
+            var client = CreateClient("""
+                {"subsonic-response":{"status":"ok","version":"1.16.1","searchResult3":{"song":[
+                {"id":"s-1","title":"Tidewater","size":1234,"replayGain":{"trackGain":-7.25,"trackPeak":0.98}},{"id":"s-2","title":"Untagged","replayGain":{}}]}}}
+                """);
+
+            // Act
+            var songs = await client.GetSongs(_credentials, 500, 1000);
+
+            // Assert
+            Assert.That(songs.Select(x => x.Id), Is.EqualTo(new[] { "s-1", "s-2" }));
+            Assert.That(songs[0].ReplayGain!.TrackGain, Is.EqualTo(-7.25));
+            Assert.That(songs[1].ReplayGain!.TrackGain, Is.Null);
+            var query = HttpUtility.ParseQueryString(_requests.Single().RequestUri!.Query);
+            Assert.That(_requests.Single().RequestUri!.AbsolutePath, Is.EqualTo("/rest/search3"));
+            Assert.That(query["query"], Is.EqualTo("\"\""));
+            Assert.That(query["artistCount"], Is.EqualTo("0"));
+            Assert.That(query["albumCount"], Is.EqualTo("0"));
+            Assert.That(query["songCount"], Is.EqualTo("500"));
+            Assert.That(query["songOffset"], Is.EqualTo("1000"));
+        }
+
+        [Test]
+        public async Task GetSongs_PastTheLastPage_ShouldReturnNone()
+        {
+            // Arrange
+            var client = CreateClient("""{"subsonic-response":{"status":"ok","version":"1.16.1","searchResult3":{}}}""");
+
+            // Act
+            var songs = await client.GetSongs(_credentials, 500, 5000);
+
+            // Assert
+            Assert.That(songs, Is.Empty);
+        }
+
+        [Test]
         public async Task GetAlbumsByGenre_ShouldAskForTheByGenreList()
         {
             // Arrange

@@ -46,6 +46,13 @@ class CarSessionStore(context: Context) {
     preferences.edit().clear().commit()
   }
 
+  /** The loudness (LUFS) songs are evened out to, from the app's setting. Null when levelling is off */
+  var targetLoudness: Double?
+    get() = if (preferences.contains(TARGET_LOUDNESS)) preferences.getFloat(TARGET_LOUDNESS, 0f).toDouble() else null
+    set(value) {
+      preferences.edit().run { if (value == null) remove(TARGET_LOUDNESS) else putFloat(TARGET_LOUDNESS, value.toFloat()) }.apply()
+    }
+
   /** The car played on since the app last handed it the queue, so the app should load the saved queue */
   var queueChangedInCar: Boolean
     get() = preferences.getBoolean(QUEUE_CHANGED, false)
@@ -61,6 +68,7 @@ class CarSessionStore(context: Context) {
     const val ACCESS_TOKEN = "accessToken"
     const val REFRESH_TOKEN = "refreshToken"
     const val QUEUE_CHANGED = "queueChangedInCar"
+    const val TARGET_LOUDNESS = "targetLoudness"
     const val DEFAULT_QUALITY = "High"
   }
 }

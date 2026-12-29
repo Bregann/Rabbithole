@@ -187,6 +187,21 @@ namespace Rabbithole.Domain.Helpers.Navidrome
             return response.SearchResult3 ?? new NavidromeSearchResult();
         }
 
+        public async Task<NavidromeSong[]> GetSongs(NavidromeCredentials credentials, int count, int offset)
+        {
+            // Navidrome takes a search for nothing (a pair of quotes) as everything
+            var response = await GetOk("search3", credentials,
+            [
+                ("query", "\"\""),
+                ("artistCount", "0"),
+                ("albumCount", "0"),
+                ("songCount", count.ToString()),
+                ("songOffset", offset.ToString())
+            ]);
+
+            return response.SearchResult3?.Song ?? [];
+        }
+
         public async Task<bool> SetStarred(NavidromeCredentials credentials, string id, bool starred)
         {
             var response = await GetOkOrNotFound(starred ? "star" : "unstar", credentials, [("id", id)]);

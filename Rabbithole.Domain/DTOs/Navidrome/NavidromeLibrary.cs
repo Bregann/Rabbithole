@@ -25,6 +25,16 @@ namespace Rabbithole.Domain.DTOs.Navidrome
 
         /// <summary>The MusicBrainz recording id from the file's tags (OpenSubsonic), when it has one</summary>
         public string? MusicBrainzId { get; set; }
+
+        /// <summary>The volume levelling tags in the file (OpenSubsonic), when it has them</summary>
+        public NavidromeReplayGain? ReplayGain { get; set; }
+    }
+
+    public class NavidromeReplayGain
+    {
+        /// <summary>How many dB to turn the song up (or down, when negative) to reach ReplayGain's reference level</summary>
+        public double? TrackGain { get; set; }
+        public double? TrackPeak { get; set; }
     }
 
     public class NavidromeAlbum
