@@ -20,6 +20,8 @@ export interface AudioEngineTrack {
   album: string
   artworkUrl: string | null
   durationSeconds: number
+  /** How many dB to turn it up (or down) for volume levelling. Cast engines ignore it: speakers play songs as they are */
+  gainDb: number
 }
 
 /** 'all' only when the playlist holds the whole queue, so looping it is the same as looping the queue */

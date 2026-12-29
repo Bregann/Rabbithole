@@ -9,6 +9,8 @@ import { SongItem } from '@/interfaces/api/shared/SongItem'
 export interface CarLink {
   /** Gives the car its own sign-in if it has none, and keeps its stream quality in step with the app's */
   link: (_quality: StreamQuality) => Promise<void>
+  /** The loudness (LUFS) the car evens songs out to, the same as the app's. Null when levelling is off */
+  setTargetLoudness: (_target: number | null) => Promise<void>
   /** Revokes the car's sign-in, on signing out */
   unlink: () => Promise<void>
   /** Calls back when a car connects; returns the unsubscribe */

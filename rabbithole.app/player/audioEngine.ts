@@ -1,3 +1,4 @@
+import { volumeLeveller } from '@/helpers/volume'
 import { AudioEngine, AudioEngineEvents, AudioEngineLoop, AudioEngineTrack } from '@/interfaces/AudioEngine'
 import { planPlaylistEdits } from '@/player/playlistEdits'
 import { AudioMetadata, AudioPlaylist, AudioPlaylistStatus, AudioSource, createAudioPlaylist, setAudioModeAsync } from 'expo-audio'
@@ -25,6 +26,9 @@ let reportedKey: string | null = null
  * track list nor the new one, so a track change read then would send the player to the wrong song (and round again).
  */
 let applyingTracks = false
+let volume = 1
+/** The songs in the playlist by the URL each was added with, which the current one keeps when a newer URL comes along */
+const keyByUrl = new Map<string, string>()
 
 const keyOf = (track: AudioEngineTrack) => track.key
 // Any change to a waiting track's URL (newly cached, or a refreshed token) replaces it
@@ -38,6 +42,24 @@ const metadataOf = (track: AudioEngineTrack): AudioMetadata => ({
   albumTitle: track.album,
   artworkUrl: track.artworkUrl ?? undefined,
 })
+
+/** Sets the volume for the song that's playing, and for the ones after it to start with */
+const applyVolume = (player: AudioPlaylist) => {
+  const gainByKey = new Map(tracks.map((track) => [track.key, track.gainDb]))
+  const gains = Object.fromEntries([...keyByUrl].map(([url, key]) => [url, gainByKey.get(key) ?? 0]))
+  volumeLeveller.apply(player, gains, volume)
+}
+
+/** Remembers the URLs of the songs now in the playlist and forgets the rest */
+const rememberUrls = () => {
+  const keys = new Set(tracks.map(keyOf))
+  keyByUrl.forEach((key, url) => {
+    if (!keys.has(key)) {
+      keyByUrl.delete(url)
+    }
+  })
+  tracks.forEach((track) => keyByUrl.set(track.url, track.key))
+}
 
 const showOnLockScreen = (player: AudioPlaylist) => {
   const track = tracks[player.currentIndex]
@@ -121,7 +143,10 @@ const getPlaylist = (): AudioPlaylist => {
   // The web sends its auth cookie with the audio requests; on Android the token is in each track's URL
   const created = createAudioPlaylist({ updateInterval: STATUS_INTERVAL_MS, loop: 'none', crossOrigin: 'use-credentials' })
   created.addListener('playlistStatusUpdate', onStatus)
-  created.addListener('trackChanged', () => reportCurrentTrack(created))
+  created.addListener('trackChanged', () => {
+    applyVolume(created)
+    reportCurrentTrack(created)
+  })
 
   playlist = created
   return created
@@ -166,6 +191,9 @@ export const audioEngine: AudioEngine = {
       applyingTracks = false
     }
 
+    rememberUrls()
+    applyVolume(player)
+
     // The app chose this track, so it doesn't need reporting back
     reportedKey = next[currentIndex]?.key ?? null
     showOnLockScreen(player)
@@ -174,7 +202,10 @@ export const audioEngine: AudioEngine = {
     getPlaylist().loop = LOOP_MODES[loop]
   },
   play: () => {
-    getPlaylist().play()
+    const player = getPlaylist()
+    // Again, as a browser won't turn a song up until something on the page has been pressed
+    applyVolume(player)
+    player.play()
   },
   pause: () => {
     getPlaylist().pause()
@@ -182,8 +213,9 @@ export const audioEngine: AudioEngine = {
   seek: (seconds) => {
     void getPlaylist().seekTo(seconds)
   },
-  setVolume: (volume) => {
-    getPlaylist().volume = Math.min(1, Math.max(0, volume))
+  setVolume: (newVolume) => {
+    volume = Math.min(1, Math.max(0, newVolume))
+    applyVolume(getPlaylist())
   },
   setRate: (rate) => {
     getPlaylist().playbackRate = rate

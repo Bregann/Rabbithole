@@ -13,6 +13,8 @@ declare class AndroidAutoModule extends NativeModule<AndroidAutoEvents> {
   /** Gives the car service a sign-in of its own (from Auth/CreateCarSession) */
   link(_apiUrl: string, _accessToken: string, _refreshToken: string, _quality: string): Promise<void>
   setQuality(_quality: string): Promise<void>
+  /** The loudness (LUFS) songs are evened out to in the car. Null when levelling is off */
+  setTargetLoudness(_target: number | null): Promise<void>
   /** Revokes and forgets the car's sign-in and stops anything it's playing */
   unlink(): Promise<void>
   /** Carries on the app's queue in the car. False when no car is connected */

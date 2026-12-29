@@ -73,6 +73,17 @@ class RabbitholeApi(private val store: CarSessionStore, private val httpClient: 
     post("api/Player/Scrobble", JSONObject().put("songId", songId).put("submission", submission))
   }
 
+  /**
+   * How loud each song is, in LUFS (null when it can't be measured). The server measures ones it doesn't know yet;
+   * until then they're left out
+   */
+  fun songLevels(songIds: List<String>): Map<String, Double?> {
+    val body = JSONObject().put("songIds", JSONArray(songIds)).put("measureMissing", true)
+    return JSONObject(post("api/Player/GetSongLevels", body)).optJSONArray("levels").objects().associate {
+      it.getString("songId") to if (it.isNull("loudnessLufs")) null else it.getDouble("loudnessLufs")
+    }
+  }
+
   /** For Home's "Recently played" in the app: kind is "Album" or "Playlist" */
   fun recordPlay(kind: String, id: String) {
     post("api/Player/RecordPlay", JSONObject().put("kind", kind).put("id", id))
@@ -144,9 +155,8 @@ class RabbitholeApi(private val store: CarSessionStore, private val httpClient: 
   private fun getJson(path: String, vararg query: Pair<String, String>): JSONObject =
     JSONObject(execute(path, query) { it.get() })
 
-  private fun post(path: String, body: JSONObject) {
+  private fun post(path: String, body: JSONObject): String =
     execute(path, emptyArray()) { it.post(body.toString().toRequestBody(JSON)) }
-  }
 
   private fun execute(
     path: String,

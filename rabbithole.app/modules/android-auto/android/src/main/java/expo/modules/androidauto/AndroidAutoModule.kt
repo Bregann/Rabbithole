@@ -38,6 +38,10 @@ class AndroidAutoModule : Module() {
       CarGraph.store(context).setQuality(quality)
     }
 
+    AsyncFunction("setTargetLoudness") { target: Double? ->
+      CarBridge.setTargetLoudness(context, target)
+    }
+
     AsyncFunction("unlink") {
       CarBridge.unlink(context)
     }

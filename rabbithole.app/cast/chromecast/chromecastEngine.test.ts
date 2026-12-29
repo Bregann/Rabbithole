@@ -25,6 +25,7 @@ const track = (n: number): AudioEngineTrack => ({
   album: 'An album with a long name (Expanded Edition)',
   artworkUrl: null,
   durationSeconds: 240,
+  gainDb: 0,
 })
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))

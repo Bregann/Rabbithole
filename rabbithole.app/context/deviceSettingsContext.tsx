@@ -1,11 +1,14 @@
 import { preferenceStorage } from '@/helpers/storage'
 import { clampSpeed, isValidSpeed } from '@/helpers/ui/speedHelper'
+import { volumeModes } from '@/helpers/ui/volumeHelper'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
+import { VolumeMode } from '@/interfaces/player/VolumeMode'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
 const QUALITY_KEY = 'rabbithole_stream_quality'
 const PRELOAD_KEY = 'rabbithole_preload_count'
 const VOLUME_KEY = 'rabbithole_volume'
+const VOLUME_MODE_KEY = 'rabbithole_volume_mode'
 const DISCORD_KEY = 'rabbithole_discord_presence'
 const SPOKEN_SPEED_KEY = 'rabbithole_spoken_speed'
 
@@ -17,6 +20,8 @@ interface DeviceSettingsContextType {
   /** How many upcoming songs to download ahead of time */
   preloadCount: number
   volume: number
+  /** Volume levelling: how loud songs are evened out to */
+  volumeMode: VolumeMode
   /** Show what's playing on Discord (desktop app only); off until turned on */
   discordPresence: boolean
   /** Playback speed for podcast episodes; songs always play at normal speed */
@@ -24,6 +29,7 @@ interface DeviceSettingsContextType {
   setQuality: (_quality: StreamQuality) => void
   setPreloadCount: (_count: number) => void
   setVolume: (_volume: number) => void
+  setVolumeMode: (_mode: VolumeMode) => void
   setDiscordPresence: (_enabled: boolean) => void
   setSpokenSpeed: (_speed: number) => void
 }
@@ -39,6 +45,7 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
   const [quality, setQualityState] = useState<StreamQuality>('High')
   const [preloadCount, setPreloadCountState] = useState(3)
   const [volume, setVolumeState] = useState(1)
+  const [volumeMode, setVolumeModeState] = useState<VolumeMode>('Normal')
   const [discordPresence, setDiscordPresenceState] = useState(false)
   const [spokenSpeed, setSpokenSpeedState] = useState(1)
 
@@ -49,7 +56,8 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
       preferenceStorage.getItem(VOLUME_KEY),
       preferenceStorage.getItem(DISCORD_KEY),
       preferenceStorage.getItem(SPOKEN_SPEED_KEY),
-    ]).then(([storedQuality, storedPreload, storedVolume, storedDiscord, storedSpeed]) => {
+      preferenceStorage.getItem(VOLUME_MODE_KEY),
+    ]).then(([storedQuality, storedPreload, storedVolume, storedDiscord, storedSpeed, storedVolumeMode]) => {
       if (storedQuality !== null && qualities.includes(storedQuality as StreamQuality)) {
         setQualityState(storedQuality as StreamQuality)
       }
@@ -63,6 +71,10 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
         setVolumeState(parsedVolume)
       }
 
+      if (storedVolumeMode !== null && volumeModes.includes(storedVolumeMode as VolumeMode)) {
+        setVolumeModeState(storedVolumeMode as VolumeMode)
+      }
+
       setDiscordPresenceState(storedDiscord === 'true')
       if (storedSpeed !== null && isValidSpeed(Number(storedSpeed))) {
         setSpokenSpeedState(clampSpeed(Number(storedSpeed)))
@@ -74,6 +86,7 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
     quality,
     preloadCount,
     volume,
+    volumeMode,
     discordPresence,
     spokenSpeed,
     setQuality: (newQuality) => {
@@ -88,6 +101,10 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
       setVolumeState(newVolume)
       preferenceStorage.setItem(VOLUME_KEY, String(newVolume))
     },
+    setVolumeMode: (mode) => {
+      setVolumeModeState(mode)
+      preferenceStorage.setItem(VOLUME_MODE_KEY, mode)
+    },
     setDiscordPresence: (enabled) => {
       setDiscordPresenceState(enabled)
       preferenceStorage.setItem(DISCORD_KEY, String(enabled))
@@ -97,7 +114,7 @@ export function DeviceSettingsProvider({ children }: DeviceSettingsProviderProps
       setSpokenSpeedState(kept)
       preferenceStorage.setItem(SPOKEN_SPEED_KEY, String(kept))
     },
-  }), [quality, preloadCount, volume, discordPresence, spokenSpeed])
+  }), [quality, preloadCount, volume, volumeMode, discordPresence, spokenSpeed])
 
   return <DeviceSettingsContext.Provider value={value}>{children}</DeviceSettingsContext.Provider>
 }

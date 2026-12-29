@@ -1,8 +1,10 @@
 import { carLink } from '@/helpers/car'
 import { AudioEngine } from '@/interfaces/AudioEngine'
 import { StreamQuality } from '@/interfaces/api/enums/StreamQuality'
+import { VolumeMode } from '@/interfaces/player/VolumeMode'
 import { PlayerState } from '@/player/playerState'
 import { savedQueueSlice } from '@/player/savedQueue'
+import { targetLoudness } from '@/player/songGain'
 import { RefObject, useEffect } from 'react'
 import { AppState } from 'react-native'
 
@@ -10,6 +12,7 @@ interface UseCarHandOffOptions {
   username: string | null
   isPlaying: boolean
   quality: StreamQuality
+  volumeMode: VolumeMode
   stateRef: RefObject<PlayerState>
   /** Where the current song has got to, in seconds */
   getPosition: () => number
@@ -24,12 +27,18 @@ interface UseCarHandOffOptions {
  * again after the car has played. The car only takes the queue while the app's is the newer one (see
  * CarBridge.handOff), so the phone playing anything takes it back too. Does nothing on the web.
  */
-export function useCarHandOff({ username, isPlaying, quality, stateRef, getPosition, engineRef, loadCarQueue }: UseCarHandOffOptions) {
+export function useCarHandOff({ username, isPlaying, quality, volumeMode, stateRef, getPosition, engineRef, loadCarQueue }: UseCarHandOffOptions) {
   useEffect(() => {
     if (username !== null) {
       carLink.link(quality)
     }
   }, [username, quality])
+
+  useEffect(() => {
+    if (username !== null) {
+      void carLink.setTargetLoudness(targetLoudness(volumeMode))
+    }
+  }, [username, volumeMode])
 
   useEffect(() => {
     if (username === null) {

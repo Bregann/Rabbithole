@@ -6,6 +6,7 @@ import type { CollectionDownloadStatus } from '@/interfaces/downloads/Collection
 import type { CacheStatus } from '@/interfaces/player/CacheStatus'
 import type { PlaySource } from '@/interfaces/player/PlaySource'
 import type { RepeatMode } from '@/interfaces/player/RepeatMode'
+import type { VolumeMode } from '@/interfaces/player/VolumeMode'
 import type { RemoteConnectionStatus } from '@/interfaces/remote/RemoteManager'
 import type { RemoteDevice } from '@/interfaces/remote/RemoteDevice'
 import { createContext, useContext } from 'react'
@@ -30,7 +31,7 @@ export interface StoryWorld {
   user: GetCurrentUserDto | null
   remote: { status: RemoteConnectionStatus, devices: RemoteDevice[], controlled: RemoteDevice | null }
   cast: CastState
-  settings: { quality: StreamQuality, preloadCount: number, volume: number, discordPresence: boolean, spokenSpeed: number }
+  settings: { quality: StreamQuality, preloadCount: number, volume: number, volumeMode: VolumeMode, discordPresence: boolean, spokenSpeed: number }
   /** A song's cache state, by id; songs not listed are 'stream' */
   cache: Record<string, CacheStatus>
   download: CollectionDownloadStatus
@@ -45,7 +46,7 @@ export const defaultWorld: StoryWorld = {
   user: { username: 'ben', isAdmin: true },
   remote: { status: 'connected', devices: [], controlled: null },
   cast: { available: true, devices: [], status: 'idle', device: null },
-  settings: { quality: 'High', preloadCount: 3, volume: 0.8, discordPresence: false, spokenSpeed: 1 },
+  settings: { quality: 'High', preloadCount: 3, volume: 0.8, volumeMode: 'Normal', discordPresence: false, spokenSpeed: 1 },
   cache: {},
   download: { state: 'none', downloadedSongs: 0, totalSongs: 0, bytes: 0 },
   route: { pathname: '/', params: {} },
@@ -106,6 +107,7 @@ export const worldActions = {
     setQuality: fn().mockName('settings.setQuality'),
     setPreloadCount: fn().mockName('settings.setPreloadCount'),
     setVolume: fn().mockName('settings.setVolume'),
+    setVolumeMode: fn().mockName('settings.setVolumeMode'),
     setDiscordPresence: fn().mockName('settings.setDiscordPresence'),
     setSpokenSpeed: fn().mockName('settings.setSpokenSpeed'),
   },

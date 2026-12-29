@@ -87,7 +87,11 @@ namespace Rabbithole.Domain.MockNavidrome
                     ContentType = "audio/wav",
                     PlayCount = _playCounts.GetValueOrDefault(title),
                     Starred = _starredSongs.Contains(title) ? now.AddDays(-albumIndex - 1) : null,
-                    Created = now.AddDays(-daysAgo)
+                    Created = now.AddDays(-daysAgo),
+                    // Every other song is tagged, from very quiet (-26 LUFS) to very loud (-6); the rest are measured
+                    ReplayGain = songIndex % 2 == 0
+                        ? new NavidromeReplayGain { TrackGain = 8 - (StableHash.Of(title + albumName) % 21), TrackPeak = 0.9 }
+                        : null
                 }).ToArray();
 
                 songs.AddRange(albumSongs);

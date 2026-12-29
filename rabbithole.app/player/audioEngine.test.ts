@@ -71,6 +71,9 @@ const android = vi.hoisted(() => {
   return { player, end }
 })
 
+const leveller = vi.hoisted(() => ({ apply: vi.fn() }))
+
+vi.mock('@/helpers/volume', () => ({ volumeLeveller: leveller }))
 vi.mock('expo-audio', () => ({ createAudioPlaylist: () => android.player, setAudioModeAsync: async () => {} }))
 
 const track = (id: string): AudioEngineTrack => ({
@@ -85,6 +88,7 @@ const track = (id: string): AudioEngineTrack => ({
   album: 'Album',
   artworkUrl: null,
   durationSeconds: 200,
+  gainDb: 0,
 })
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -135,5 +139,29 @@ describe('audioEngine on Android', () => {
     await flush()
 
     expect(events.onStateChange).toHaveBeenLastCalledWith(false, false)
+  })
+
+  it('plays each song with its own gain, at the volume that was set', async () => {
+    audioEngine.setVolume(0.5)
+    audioEngine.setTracks([{ ...track('loud'), gainDb: -7 }, { ...track('quiet'), gainDb: 6 }], 0)
+
+    expect(leveller.apply).toHaveBeenLastCalledWith(android.player, { 'https://example.com/loud': -7, 'https://example.com/quiet': 6 }, 0.5)
+    audioEngine.setVolume(1)
+    expect(leveller.apply).toHaveBeenLastCalledWith(android.player, expect.anything(), 1)
+  })
+
+  it('keeps the gain of the song playing when its address changes (a new access token)', async () => {
+    audioEngine.setTracks([{ ...track('song'), gainDb: -7 }], 0)
+    // The song playing isn't replaced, so the player still has it at the old address
+    audioEngine.setTracks([{ ...track('song'), url: 'https://example.com/song?new', gainDb: -7 }], 0)
+
+    expect(leveller.apply.mock.lastCall?.[1]).toEqual({ 'https://example.com/song': -7, 'https://example.com/song?new': -7 })
+  })
+
+  it('forgets songs that have left the playlist', async () => {
+    audioEngine.setTracks([{ ...track('old'), gainDb: -7 }], 0)
+    audioEngine.setTracks([{ ...track('new'), gainDb: 2 }], 0)
+
+    expect(leveller.apply.mock.lastCall?.[1]).toEqual({ 'https://example.com/new': 2 })
   })
 })

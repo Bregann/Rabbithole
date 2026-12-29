@@ -134,6 +134,12 @@ object CarBridge {
     return true
   }
 
+  /** The loudness songs are evened out to changed in the app's settings: the car follows, mid-drive too */
+  fun setTargetLoudness(context: Context, target: Double?) {
+    CarGraph.store(context).targetLoudness = target
+    onMain { service?.get()?.targetLoudnessChanged() }
+  }
+
   /** Signs the car service out: revokes its token, forgets it and stops anything playing */
   fun unlink(context: Context) {
     CarGraph.api(context).signOut()

@@ -18,6 +18,7 @@ import { PlaySource } from '@/interfaces/player/PlaySource'
 import { RepeatMode } from '@/interfaces/player/RepeatMode'
 import { useCarHandOff } from '@/hooks/player/useCarHandOff'
 import { useSavedQueue } from '@/hooks/player/useSavedQueue'
+import { useSongLevels } from '@/hooks/player/useSongLevels'
 import { useStationRefill } from '@/hooks/player/useStationRefill'
 import { activeEngine } from '@/player/activeEngine'
 import { playerReducer } from '@/player/playerReducer'
@@ -27,6 +28,7 @@ import { buildPlaylistWindow, PlaylistWindowEntry } from '@/player/playlistWindo
 import { recentPlayFor } from '@/player/recentPlay'
 import { advanceTracker, emptyTracker, startTracker } from '@/player/scrobbleTracker'
 import { newShuffleSeed } from '@/player/shuffleHelper'
+import { songLevels } from '@/player/songLevels'
 import {
   SpokenProgressTracker, advanceSpokenTracker, emptySpokenTracker, hasUnsavedProgress, moveSpokenTracker, startSpokenTracker,
 } from '@/player/spokenProgressTracker'
@@ -92,7 +94,7 @@ const postScrobble = (songId: string, submission: boolean) => {
   authApiClient.post('/api/Player/Scrobble', request).catch(() => {})
 }
 
-const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, quality: StreamQuality): AudioEngineTrack => ({
+const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, quality: StreamQuality, gainDb: number): AudioEngineTrack => ({
   key: entry.key,
   songId: entry.song.id,
   coverArtId: entry.song.coverArtId,
@@ -106,6 +108,7 @@ const toEngineTrack = (entry: PlaylistWindowEntry, cachedUrl: string | null, qua
     ? downloadManager.coverUrl(entry.song.coverArtId) ?? withMediaToken(coverArtUrl(entry.song.coverArtId, 600))
     : null,
   durationSeconds: entry.song.durationSeconds,
+  gainDb,
 })
 
 /**
@@ -140,7 +143,7 @@ const MAX_SKIPPED_IN_A_ROW = 3
 
 export function PlayerProvider({ children }: PlayerProviderProps) {
   const { user } = useAuth()
-  const { quality, preloadCount, volume, spokenSpeed } = useDeviceSettings()
+  const { quality, preloadCount, volume, volumeMode, spokenSpeed } = useDeviceSettings()
   const queryClient = useQueryClient()
   const [state, dispatch] = useReducer(playerReducer, initialPlayerState)
   const [progress, setProgress] = useState<PlayerProgress>(EMPTY_PROGRESS)
@@ -282,6 +285,10 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   const cacheSignature = useSyncExternalStore(localAudio.subscribe, getCacheSignature, getCacheSignature)
   const accessToken = useSyncExternalStore(keychainHelper.subscribe, keychainHelper.getCachedAccessToken, keychainHelper.getCachedAccessToken)
 
+  // Each song's volume, so quiet and loud ones sound about the same. Synced again as more of their levels are known
+  const username = user?.username ?? null
+  const { signature: levelsSignature, gainFor } = useSongLevels({ entries: playlistWindow.entries, mode: volumeMode, username, stateRef, getPosition })
+
   // Wire up the events of the engine in use. Switching engines (casting starting or stopping) stops the old one
   // and, unless the new one is adopted as it is, loads the current song there where it had got to (see EngineHandOver)
   useEffect(() => {
@@ -313,6 +320,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
         setProgress(progressRef.current)
 
         queueKeeper.progressed(getPosition())
+        songLevels.progressed()
 
         const outcome = advanceTracker(scrobbleRef.current, position)
 
@@ -422,7 +430,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
       }
 
       windowRef.current = playlistWindow
-      engine.setTracks(entries.map((entry, i) => toEngineTrack(entry, cachedUrls[i], quality)), currentIndex)
+      engine.setTracks(entries.map((entry, i) => toEngineTrack(entry, cachedUrls[i], quality, gainFor(entry, i === currentIndex))), currentIndex)
 
       const current = entries[currentIndex].song
 
@@ -449,7 +457,7 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
     return () => {
       cancelled = true
     }
-  }, [engine, playlistWindow, quality, cacheSignature, accessToken, loadRequest, queryClient])
+  }, [engine, playlistWindow, quality, cacheSignature, accessToken, levelsSignature, gainFor, loadRequest, queryClient])
 
   // Repeat one and a queue short enough to sit whole in the playlist loop natively; anything else loops via the queue
   const repeat = state.repeat
@@ -481,11 +489,10 @@ export function PlayerProvider({ children }: PlayerProviderProps) {
   }, [engine, volume])
 
   // The queue is kept on this device and in Navidrome, and brought back on sign in
-  const username = user?.username ?? null
   const { saveNow, loadCarQueue } = useSavedQueue({ username, state, stateRef, getPosition, dispatch })
 
   // Android Auto: the car gets the queue when it connects, and the app takes it back afterwards
-  useCarHandOff({ username, isPlaying: state.isPlaying, quality, stateRef, getPosition, engineRef, loadCarQueue })
+  useCarHandOff({ username, isPlaying: state.isPlaying, quality, volumeMode, stateRef, getPosition, engineRef, loadCarQueue })
 
   // A station never runs out: more songs and host clips are added as the queue runs low
   useStationRefill({ source: state.source, queueId: state.queueId, queueLength: queue.length, index, stateRef, dispatch, queryClient })
